@@ -29,7 +29,7 @@ CE205 , Final
 ## Installation
 
 ```
-git clone https://github.com/SametKaras/ce205-samet-karas-mehmet-ali-gumusler-eray-burak-cakir-suleyman-mert-almali-gokay-dervisoglu-cpp.git
+https://github.com/mehmetaligumusler/cen429-2025-2026-35-mehmetali-gumusler-cpp.git
 ```
 
 ## Usage
@@ -80,7 +80,7 @@ You can run 9-clean-project.bat to clean project outputs.
 
 - Süleyman Mert ALMALI, (suleymanmert_almali21@erdogan.edu.tr)
 
-- Samet KARAŞ , (samet_karas21@erdogan.edu.tr)
+- Ali EMRE, (ali_emre21@erdogan.edu.tr)
 
 - Eray Burak ÇAKIR , (erayburak_cakir21@erdogan.edu.tr)
 
@@ -149,7 +149,7 @@ Contact me if you have any questions.
 
 - Süleyman Mert ALMALI, (suleymanmert_almali21@erdogan.edu.tr)
 
-- Samet KARAŞ , (samet_karas21@erdogan.edu.tr)
+- Ali EMRE , (ali_emre21@erdogan.edu.tr)
 
 - Eray Burak ÇAKIR , (erayburak_cakir21@erdogan.edu.tr)
 
