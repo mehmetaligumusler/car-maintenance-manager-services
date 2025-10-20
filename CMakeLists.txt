@@ -1,6 +1,6 @@
 # Set the minimum required CMake version
 cmake_minimum_required(VERSION 3.12)
-project(carmaintenanceapp)
+project(carmaintenanceapp_simple)
 
 set(ROOT src)
 
@@ -9,7 +9,7 @@ message(STATUS "[${ROOT}] CMake version ${CMAKE_VERSION}")
 message(STATUS "[${ROOT}] System ${CMAKE_SYSTEM_NAME}")
 message(STATUS "[${ROOT}] Processor ${CMAKE_SYSTEM_PROCESSOR}")
 
-# GoogleTest requires at least C++11
+# C++11 required
 if(NOT "${CMAKE_CXX_STANDARD}")
   set(CMAKE_CXX_STANDARD 11)
   message(STATUS "[${ROOT}] Default C++ Standard Selected: ${CMAKE_CXX_STANDARD}")
@@ -26,34 +26,14 @@ message(STATUS "[${ROOT}] Folder is set to : ${CMAKE_INSTALL_PREFIX}")
 
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-# Enable testing
-enable_testing()
-
 # Set build configurations
 set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
 
-#crypto++ settings, disable testing, documentation generation, install and DLL generation
-set(CRYPTOPP_BUILD_TESTING OFF)
-set(CRYPTOPP_BUILD_DOCUMENTATION OFF)
-set(CRYPTOPP_INSTALL ON)
-set(CRYPTOPP_BUILD_SHARED OFF)
-set(CRYPTOPP_USE_MASTER_BRANCH FALSE)
+# Options
+option(ENABLE_CARMAINTENANCE_SIMPLE "Enable Simple Car Maintenance Module" ON)
+option(ENABLE_CARMAINTENANCE_APP_SIMPLE "Enable Simple Car Maintenance Application" ON)
 
-option(ENABLE_UTILITY "Enable Utility Module" ON)
-option(ENABLE_CARMAINTENANCE "Enable Calculator Module" ON)
-option(ENABLE_CARMAINTENANCE_APP "Enable Calculator Application" ON)
-option(ENABLE_TESTS "Enable All Tests" ON)
-
-# Configure tests
-add_compile_definitions(ENABLE_UTILITY_TEST)
-add_compile_definitions(ENABLE_CARMAINTENANCE_TEST)
-
-
-# Configure logs
-add_compile_definitions(ENABLE_UTILITY_LOGGER)
-add_compile_definitions(ENABLE_CARMAINTENANCE_LOGGER)
-
-# Set the output directories for Debug and Release configurations
+# Set the output directories
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG ${CMAKE_BINARY_DIR}/build/Debug)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE ${CMAKE_BINARY_DIR}/build/Release)
 
@@ -73,49 +53,114 @@ endif()
 # Set Debug and Release configuration flags
 if("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU" OR "${CMAKE_CXX_COMPILER_ID}" MATCHES "Clang")
   message(STATUS "[${ROOT}] Setting Ubuntu/MacOS C/C++ Flags")
-
   set(COMP_WARNINGS "-Wall -Wextra -Wunused-function -Wno-unknown-pragmas")
-  set(COMP_PROFILE "-fprofile-arcs -ftest-coverage")
-  set(COMP_OPTIMIZATION "-O0") #for debugging
-  set(COMP_SHARED "-shared -fPIC")
-
-  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -g ${COMP_OPTIMIZATION} ${COMP_WARNINGS} ${COMP_PROFILE}")
-  set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} -g ${COMP_OPTIMIZATION} ${COMP_WARNINGS} ${COMP_PROFILE}")
-
-  set(CMAKE_EXE_LINKER_FLAGS_DEBUG "${CMAKE_EXE_LINKER_FLAGS_DEBUG} ${COMP_WARNINGS} ${COMP_PROFILE}")
-  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${COMP_WARNINGS} ${COMP_PROFILE}")
+  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -g -O0 ${COMP_WARNINGS}")
+  set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} -g -O0 ${COMP_WARNINGS}")
+  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${COMP_WARNINGS}")
 
 elseif("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
   message(STATUS "[${ROOT}] Setting Windows C/C++ Flags")
-  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /MTd")
-  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /MT")
+  # Use /MD for dynamic runtime library to match SQLite
+  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /MDd")
+  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /MD")
+  set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} /MDd")
+  set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} /MD")
 else()
   message(WARNING "[${ROOT}] Not supported with the current compiler.")
 endif()
 
+# Find or Download SQLite3
+find_package(SQLite3)
 
-
-# Utility submodule
-if(ENABLE_UTILITY)
-	add_subdirectory(${ROOT}/utility)
+if(NOT SQLite3_FOUND)
+    message(STATUS "SQLite3 not found via find_package, trying pkg-config...")
+    find_package(PkgConfig)
+    if(PkgConfig_FOUND)
+        pkg_check_modules(SQLITE3 sqlite3)
+    endif()
 endif()
 
-# Logger submodule
-if(ENABLE_CARMAINTENANCE)
-	add_subdirectory(${ROOT}/carmaintenance)
+if(SQLite3_FOUND OR SQLITE3_FOUND)
+    message(STATUS "SQLite3 found!")
+    if(SQLite3_FOUND)
+        set(SQLITE3_INCLUDE_DIRS ${SQLite3_INCLUDE_DIRS})
+        set(SQLITE3_LIBRARIES ${SQLite3_LIBRARIES})
+    endif()
+else()
+    message(STATUS "SQLite3 not found, using FetchContent to download...")
+    include(FetchContent)
+    
+    FetchContent_Declare(
+        sqlite3
+        URL https://www.sqlite.org/2024/sqlite-amalgamation-3460100.zip
+        DOWNLOAD_EXTRACT_TIMESTAMP TRUE
+    )
+    
+    FetchContent_MakeAvailable(sqlite3)
+    
+    # Create SQLite3 library
+    add_library(sqlite3_lib STATIC ${sqlite3_SOURCE_DIR}/sqlite3.c)
+    target_include_directories(sqlite3_lib PUBLIC ${sqlite3_SOURCE_DIR})
+    set_target_properties(sqlite3_lib PROPERTIES 
+        POSITION_INDEPENDENT_CODE ON
+    )
+    
+    # Set runtime library to match main project
+    if(MSVC)
+        target_compile_options(sqlite3_lib PRIVATE /MD$<$<CONFIG:Debug>:d>)
+    endif()
+    
+    set(SQLITE3_INCLUDE_DIRS ${sqlite3_SOURCE_DIR})
+    set(SQLITE3_LIBRARIES sqlite3_lib)
+    
+    message(STATUS "SQLite3 downloaded and configured successfully!")
 endif()
 
-# BigInteger for Crypto submodule
-if(ENABLE_CARMAINTENANCE_APP)
-	add_subdirectory(${ROOT}/carmaintenanceapp)
+# Simple Car Maintenance Library
+if(ENABLE_CARMAINTENANCE_SIMPLE)
+    add_library(carmaintenance_simple STATIC
+        ${ROOT}/carmaintenance/src/database.cpp
+        ${ROOT}/carmaintenance/src/user_authentication_simple.cpp
+        ${ROOT}/carmaintenance/src/service_history_simple.cpp
+        ${ROOT}/carmaintenance/src/maintenance_reminders_simple.cpp
+        ${ROOT}/carmaintenance/src/expense_logging_simple.cpp
+        ${ROOT}/carmaintenance/src/fuel_efficiency_simple.cpp
+        ${ROOT}/carmaintenance/src/diagnostic_tool_simple.cpp
+        ${ROOT}/carmaintenance/src/component_status_simple.cpp
+        ${ROOT}/carmaintenance/src/carmaintenancemenu_simple.cpp
+    )
+    
+    target_include_directories(carmaintenance_simple PUBLIC 
+        ${ROOT}/carmaintenance/header
+        ${SQLITE3_INCLUDE_DIRS}
+    )
+    
+    target_link_libraries(carmaintenance_simple PUBLIC ${SQLITE3_LIBRARIES})
 endif()
 
-# Tests
-if(ENABLE_TESTS)
-	add_subdirectory(${ROOT}/tests)
+# Simple Car Maintenance Application
+if(ENABLE_CARMAINTENANCE_APP_SIMPLE)
+    add_executable(carmaintenanceapp_simple
+        ${ROOT}/carmaintenanceapp/src/carmaintenanceapp_simple.cpp
+    )
+    
+    target_include_directories(carmaintenanceapp_simple PRIVATE 
+        ${ROOT}/carmaintenance/header
+        ${SQLITE3_INCLUDE_DIRS}
+    )
+    
+    target_link_libraries(carmaintenanceapp_simple PRIVATE 
+        carmaintenance_simple
+        ${SQLITE3_LIBRARIES}
+    )
+    
+    # Install the executable
+    install(TARGETS carmaintenanceapp_simple 
+        RUNTIME DESTINATION bin
+    )
 endif()
 
-# Include the Google Test framework
-# add_subdirectory(src/tests/googletest)
-
-
+message(STATUS "========================================")
+message(STATUS "Simplified Car Maintenance App Configuration Complete")
+message(STATUS "SQLite3 will be linked")
+message(STATUS "========================================")
