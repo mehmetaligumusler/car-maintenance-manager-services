@@ -1,18 +1,38 @@
-# Calculator Project Library Generation and Testing Template
+# Car Maintenance Manager Services Application
 
 ## Overview
 
-This project provides a suite of modules aimed to show how Cmake used with Ctest. Also combines doxygen documentation and test coverage reports
+The Car Maintenance Manager application is a software tool designed to assist users in cataloging and managing their car maintenance records. With this application, users can organize vehicle maintenance logs, set up reminders for future services, manage expenses, and monitor diagnostics, promoting effective vehicle care.
 
-## Requirements
+## Platforms
 
-- CMake >= 3.12
-- C++ Standard >= 11
-- GoogleTest (for testing modules)
-- Visual Studio Communit Edition for Windows Generator
-- Ninja for WSL/Linux
+- ![Ubuntu badge](assets/badge-ubuntu.svg)
+- ![macOS badge](assets/badge-macos.svg)
+- ![Windows badge](assets/badge-windows.svg)
 
-## Setup Development Environment
+## Test Coverage
+
+| Coverage Type | Windows OS                                                         | Linux OS (WSL-Ubuntu 20.04)                                          |
+| ------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Line Based    | ![Line Coverage](assets/codecoveragelibwin/badge_linecoverage.svg) | ![Line Coverage](assets/codecoverageliblinux/badge_linecoverage.svg) |
+
+### Documentation Coverage Ratios
+
+|                    | Windows OS                                                        | Linux OS (WSL-Ubuntu 20.04)                                         |
+| ------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Coverage Ratio** | ![Line Coverage](assets/doccoveragelibwin/badge_linecoverage.svg) | ![Line Coverage](assets/doccoverageliblinux/badge_linecoverage.svg) |
+
+## Project Description
+
+CE205 , Final
+
+## Installation
+
+```
+git clone https://github.com/SametKaras/ce205-samet-karas-mehmet-ali-gumusler-eray-burak-cakir-suleyman-mert-almali-gokay-dervisoglu-cpp.git
+```
+
+## Usage
 
 ### Step-1 (Run on Windows, Can Effect on WSL)
 
@@ -34,19 +54,13 @@ Run 4-install-windows-enviroment.bat to install required applications.
 
 Open powershell as admin and enter WSL then goto project folder and run 4-install-wsl-environment.sh to setup WSL environment
 
-
-
 ## Generate Development Environment
 
 You can run 9-clean-configure-app-windows.bat to generate Visual Studio Communit Edition Project of this file. Or You can use Cmake project development with Visual Studio Community Edition
 
-
-
 ## Build, Test and Package Application on Windows
 
 Run 7-build-app-windows.bat to build, test and generate packed binaries for your application on windows.
-
-
 
 Also you can run 7-build-doc-windows.bat to only generate documentation and 8-build-test-windows.bat to only test application. 
 
@@ -54,104 +68,103 @@ Also you can run 7-build-doc-windows.bat to only generate documentation and 8-bu
 
 Run 7-build-app-linux.sh to build, test and generate packed binaries for your application on WSL environment.
 
-
-
 ## Clean Project
 
 You can run 9-clean-project.bat to clean project outputs. 
 
+## Contributing
 
+- Mehmet Ali GUMUSLER, (mehmetali_gumusler21@erdogan.edu.tr)
 
-## Supported Platforms
+- Gökay DERVISOĞLU, (gokay_dervisoglu21@erdogan.edu.tr)
 
-![Ubuntu badge](assets/badge-ubuntu.svg)
+- Süleyman Mert ALMALI, (suleymanmert_almali21@erdogan.edu.tr)
 
-![macOS badge](assets/badge-macos.svg)
+- Samet KARAŞ , (samet_karas21@erdogan.edu.tr)
 
-![Windows badge](assets/badge-windows.svg)
+- Eray Burak ÇAKIR , (erayburak_cakir21@erdogan.edu.tr)
 
-### Test Coverage Ratios
+## License
 
-> **Note** : There is a known bug on doxygen following badges are in different folder but has same name for this reason in doxygen html report use same image for all content [Images with same name overwrite each other in output directory · Issue #8362 · doxygen/doxygen · GitHub](https://github.com/doxygen/doxygen/issues/8362). README.md and WebPage show correct badges.
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for more information.
 
-| Coverage Type | Windows OS                                                             | Linux OS (WSL-Ubuntu 20.04)                                              |
-| ------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Line Based    | ![Line Coverage](assets/codecoveragelibwin/badge_linecoverage.svg)     | ![Line Coverage](assets/codecoverageliblinux/badge_linecoverage.svg)     |
-| Branch Based  | ![Branch Coverage](assets/codecoveragelibwin/badge_branchcoverage.svg) | ![Branch Coverage](assets/codecoverageliblinux/badge_branchcoverage.svg) |
-| Method Based  | ![Method Coverage](assets/codecoveragelibwin/badge_methodcoverage.svg) | ![Method Coverage](assets/codecoverageliblinux/badge_methodcoverage.svg) |
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
-### Documentation Coverage Ratios
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
-|                    | Windows OS                                                        | Linux OS (WSL-Ubuntu 20.04)                                         |
-| ------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
-| **Coverage Ratio** | ![Line Coverage](assets/doccoveragelibwin/badge_linecoverage.svg) | ![Line Coverage](assets/doccoverageliblinux/badge_linecoverage.svg) |
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
+## Dependencies
 
+- [Doxygen](https://www.doxygen.nl/)
 
-#### Install Test Results to HTML Converter
+- [Chocolatey](https://chocolatey.org/install)
 
-We are using [GitHub - inorton/junit2html: Turn Junit XML reports into self contained HTML reports](https://github.com/inorton/junit2html) to convert junit xml formatted test results to HTML page for reporting also we store logs during test. Use following commands to install this module with pip
+- [Scoop](https://scoop.sh/)
 
-```bash
-pip install junit2html
-```
+- [Reportgenerator ](https://reportgenerator.io/)
 
-### Github Actions
+## Features
 
-This project also compiled and tested with Github Actions. If there is a missing setup or problem follow github action script for both Windows and WSL under
+1. **Service History Management**  
+   
+   - Allows users to maintain detailed records of all vehicle services, including the ability to add, view, edit, and delete service entries. Using a B+ tree data structure ensures efficient management and retrieval of service records.
 
-`.github/workflows/cpp.yml`
+2. **Maintenance Reminders**  
+   
+   - Proactively notifies users of upcoming maintenance tasks, such as oil changes and tire rotations. A min heap prioritizes reminders based on their scheduled dates, ensuring timely alerts for essential tasks.
 
-Github actions take too much time more than 1 hour take to complete build for Windows, MacOS and Linux. Also its paid operation for this reason we use offline batch scripts easy to use. 
+3. **Expense Logging**  
+   
+   - Tracks all vehicle-related expenses, giving users insights into maintenance costs. A linked list structure supports dynamic entry addition and traversal, while sparse matrices and hashing techniques efficiently manage and compute total expenses.
 
-### Build App on Windows
+4. **Fuel Efficiency Tracking**  
+   
+   - Monitors fuel consumption to promote cost savings and environmental sustainability. Stack and queue structures facilitate efficient calculation and reporting of fuel efficiency over time.
 
-We have already configured script for build operations. `7-build-app-windows.bat` have complete all required tasks and copy outputs to release folder.  
+5. **Diagnostic Tools**  
+   
+   - Offers comprehensive diagnostics for identifying vehicle performance issues. It uses the Knuth-Morris-Pratt algorithm for fast searches within sensor data and BFS/DFS algorithms to analyze error logs.
 
-**Operation Completed in 11-15 minutes.**
+6. **Component Status**  
+   
+   - Provides real-time monitoring of vehicle component health. Strongly Connected Components (SCC) algorithms assess interconnected parts requiring maintenance, and an XOR linked list manages component history efficiently.
 
-- Clean project outputs
+Each module leverages advanced data structures and algorithms, enhancing the application’s performance, reliability, and scalability in managing comprehensive vehicle maintenance data.
 
-- Create required folders
+### Testing
 
-- Run doxygen for documentation
+Tests are Underdevelopment with Real Environment
 
-- Run coverxygen for document coverage report
+### Support
 
-- Run Report Generator for Documentation Coverage Report
+Project can be updated according issues.
+Contact me if you have any questions.
 
-- Configure project for Visual Studio Community Edition
+### Contact
 
-- Build Project Debug and Release
+- Mehmet Ali GUMUSLER, (mehmetali_gumusler21@erdogan.edu.tr)
 
-- Install/Copy Required Library and Headers
+- Gökay DERVISOĞLU, (gokay_dervisoglu21@erdogan.edu.tr)
 
-- Run Tests 
+- Süleyman Mert ALMALI, (suleymanmert_almali21@erdogan.edu.tr)
 
-- Run OpeCppCoverage for Coverage Data Collection
+- Samet KARAŞ , (samet_karas21@erdogan.edu.tr)
 
-- Run Reportgenerator for Test Coverage Report
+- Eray Burak ÇAKIR , (erayburak_cakir21@erdogan.edu.tr)
 
-- Copy output report to webpage folder
+### Instructor:
 
-- Run mkdocs to build webpage
+- Ugur CORUH
 
-- Compress outputs to release folder, everything is ready for deployment. 
+### Acknowledgments
 
-### Build App on WSL/Linux
+- [Microsoft](https://visualstudio.microsoft.com/tr/vs/community/)
 
-We are running WSL on Windows 10 and solve our virtual machine problem. We make cross-platform development. After development before commit we run and test app on Windows and WSL with this scripts. To run on WSL you need to install WSL first. 
+- [Github](https://github.com/)
 
-you can use our public notes
+- [Doxygen](https://www.doxygen.nl/)
 
-- https://github.com/coruhtech/vs-docker-wsl-cpp-development
+## About
 
-- [GitHub - ucoruh/ns3-wsl-win10-setup: ns3 windows 10 WSL2 setup and usage](https://github.com/ucoruh/ns3-wsl-win10-setup)
-
-After WSL installation, right click and open WSL bash and run `7-build-app-linux.sh` this will provide similart task with windows and will generate report and libraries on release folder. 
-
-
-
-----
-
-$End-Of-File$
+Car Maintenance Services is a comprehensive application designed to efficiently manage vehicle maintenance records, schedule reminders, track expenses, monitor fuel efficiency, and perform diagnostics. Developed in C and C++ with a CMake build system, it uses advanced data structures like B+ trees, min heaps, and linked lists to ensure fast data processing and reliable performance. With an intuitive GUI, SQL-based data storage, and robust backup features, this tool offers a seamless and user-friendly experience, making it invaluable for vehicle owners aiming to optimize maintenance and enhance vehicle longevity.
