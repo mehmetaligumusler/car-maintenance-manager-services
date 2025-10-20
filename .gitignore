@@ -11,6 +11,22 @@
 *.obj
 *.elf
 
+# macOS specific
+.DS_Store
+*.dSYM
+.AppleDouble
+.LSOverride
+._*
+
+# Python virtual environment
+venv/
+.venv/
+env/
+ENV/
+*.venv
+
+PROJE_DOKUMANI.md
+
 # Linker output
 *.ilk
 *.map
