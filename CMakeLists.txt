@@ -128,7 +128,9 @@ if(ENABLE_CARMAINTENANCE_SIMPLE)
         ${ROOT}/carmaintenance/src/diagnostic_tool_simple.cpp
         ${ROOT}/carmaintenance/src/component_status_simple.cpp
         ${ROOT}/carmaintenance/src/carmaintenancemenu_simple.cpp
-        ${ROOT}/carmaintenance/src/runtime_data_security.cpp  # Kişi-2: Runtime Data Security
+        ${ROOT}/carmaintenance/src/runtime_data_security.cpp     # Kişi-2: Runtime Data Security
+        ${ROOT}/carmaintenance/src/transport_security.cpp        # Kişi-3: Transport Security
+        ${ROOT}/carmaintenance/src/storage_encryption.cpp        # Kişi-3: Storage Encryption
     )
     
     target_include_directories(carmaintenance_simple PUBLIC 
@@ -136,7 +138,19 @@ if(ENABLE_CARMAINTENANCE_SIMPLE)
         ${SQLITE3_INCLUDE_DIRS}
     )
     
-    target_link_libraries(carmaintenance_simple PUBLIC ${SQLITE3_LIBRARIES})
+    # Platform-specific crypto libraries
+    if(WIN32)
+        target_link_libraries(carmaintenance_simple PUBLIC 
+            ${SQLITE3_LIBRARIES}
+            advapi32  # CryptoAPI
+            crypt32   # Certificate/Key storage
+        )
+    else()
+        target_link_libraries(carmaintenance_simple PUBLIC 
+            ${SQLITE3_LIBRARIES}
+            crypto    # OpenSSL libcrypto
+        )
+    endif()
 endif()
 
 # Simple Car Maintenance Application
