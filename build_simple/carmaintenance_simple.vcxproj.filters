@@ -28,6 +28,9 @@
     <ClCompile Include="C:\Users\merta\Desktop\güvenli_programlama\cen429-2025-2026-35-mehmetali-gumusler-cpp\src\carmaintenance\src\carmaintenancemenu_simple.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="C:\Users\merta\Desktop\güvenli_programlama\cen429-2025-2026-35-mehmetali-gumusler-cpp\src\carmaintenance\src\runtime_data_security.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <CustomBuild Include="C:\Users\merta\Desktop\güvenli_programlama\cen429-2025-2026-35-mehmetali-gumusler-cpp\CMakeLists.txt" />

@@ -128,6 +128,7 @@ if(ENABLE_CARMAINTENANCE_SIMPLE)
         ${ROOT}/carmaintenance/src/diagnostic_tool_simple.cpp
         ${ROOT}/carmaintenance/src/component_status_simple.cpp
         ${ROOT}/carmaintenance/src/carmaintenancemenu_simple.cpp
+        ${ROOT}/carmaintenance/src/runtime_data_security.cpp  # Kişi-2: Runtime Data Security
     )
     
     target_include_directories(carmaintenance_simple PUBLIC 

@@ -164,6 +164,7 @@ if %errorlevel% neq 0 goto :VCEnd</Command>
     <ClCompile Include="C:\Users\merta\Desktop\güvenli_programlama\cen429-2025-2026-35-mehmetali-gumusler-cpp\src\carmaintenance\src\diagnostic_tool_simple.cpp" />
     <ClCompile Include="C:\Users\merta\Desktop\güvenli_programlama\cen429-2025-2026-35-mehmetali-gumusler-cpp\src\carmaintenance\src\component_status_simple.cpp" />
     <ClCompile Include="C:\Users\merta\Desktop\güvenli_programlama\cen429-2025-2026-35-mehmetali-gumusler-cpp\src\carmaintenance\src\carmaintenancemenu_simple.cpp" />
+    <ClCompile Include="C:\Users\merta\Desktop\güvenli_programlama\cen429-2025-2026-35-mehmetali-gumusler-cpp\src\carmaintenance\src\runtime_data_security.cpp" />
   </ItemGroup>
   <ItemGroup />
   <ItemGroup>

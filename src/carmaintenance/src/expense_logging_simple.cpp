@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "carmaintenance_simple.h"
-#include "../runtime_data_security.h"
+#include "runtime_data_security.h"
 
 /**
  * @brief Log a new expense with secure data handling
