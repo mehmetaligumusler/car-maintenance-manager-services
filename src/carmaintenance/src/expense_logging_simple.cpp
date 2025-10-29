@@ -1,15 +1,22 @@
 /**
  * @file expense_logging_simple.cpp
  * @brief Simplified expense logging with SQLite
+ * 
+ * SECURITY: Added runtime data security for financial data
+ * @author Kişi-2 (Veri Güvenliği)
+ * @date 29 Ekim 2025
  */
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "carmaintenance_simple.h"
+#include "../runtime_data_security.h"
 
 /**
- * @brief Log a new expense
+ * @brief Log a new expense with secure data handling
+ * 
+ * @security Financial data (amounts, card info) protected with secure_wipe
  */
 void log_expense() {
     if (currentUserID == -1) {
@@ -21,6 +28,11 @@ void log_expense() {
     double amount;
     char description[256];
     char date[20];
+    
+    // Initialize buffers securely
+    secure_memset(category, 0, sizeof(category));
+    secure_memset(description, 0, sizeof(description));
+    secure_memset(date, 0, sizeof(date));
     
     printf("\n=== Log Expense ===\n");
     printf("Category (e.g., Fuel, Maintenance, Insurance): ");
@@ -52,11 +64,20 @@ void log_expense() {
         
         if (sqlite3_step(stmt) == SQLITE_DONE) {
             printf("\nExpense logged successfully!\n");
+            // Masked logging for security
+            printf("[LOG] Expense added: %s - $%.2f\n", 
+                   mask_sensitive_data(category, 2).c_str(), amount);
         } else {
             printf("\nFailed to log expense.\n");
         }
         sqlite3_finalize(stmt);
     }
+    
+    // SECURITY: Wipe sensitive financial data from memory
+    secure_wipe(category, sizeof(category));
+    secure_wipe(description, sizeof(description));
+    secure_wipe(&amount, sizeof(amount));
+    secure_wipe(date, sizeof(date));
 }
 
 /**
