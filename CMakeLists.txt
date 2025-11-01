@@ -198,6 +198,7 @@ if(ENABLE_CARMAINTENANCE_SIMPLE)
         ${ROOT}/carmaintenance/src/transport_security.cpp        # Kişi-3: Transport Security
         ${ROOT}/carmaintenance/src/storage_encryption.cpp        # Kişi-3: Storage Encryption
         ${ROOT}/carmaintenance/src/hardening.cpp                 # Kişi-4: Code Hardening
+        ${ROOT}/carmaintenance/src/rasp.cpp                      # Kişi-5: RASP
     )
     
     target_include_directories(carmaintenance_simple PUBLIC 
