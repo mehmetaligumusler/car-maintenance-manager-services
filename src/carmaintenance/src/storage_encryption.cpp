@@ -16,7 +16,13 @@
 #include <cstdio>
 #include <cstdlib>
 
-// Simple hex conversion
+/**
+ * @brief Converts binary bytes to hexadecimal string
+ * @param bytes Input binary data
+ * @param len Length of binary data
+ * @param hex Output hexadecimal string (must be 2*len + 1 bytes)
+ * @note Internal helper function
+ */
 static void bytes_to_hex(const unsigned char* bytes, size_t len, char* hex) {
     const char hex_chars[] = "0123456789abcdef";
     for (size_t i = 0; i < len; i++) {
@@ -26,6 +32,13 @@ static void bytes_to_hex(const unsigned char* bytes, size_t len, char* hex) {
     hex[len * 2] = '\0';
 }
 
+/**
+ * @brief Converts hexadecimal string to binary bytes
+ * @param hex Input hexadecimal string
+ * @param bytes Output binary buffer (must be hex_len / 2 bytes)
+ * @param byte_len Number of output bytes
+ * @note Internal helper function
+ */
 static void hex_to_bytes(const char* hex, unsigned char* bytes, size_t byte_len) {
     for (size_t i = 0; i < byte_len; i++) {
         sscanf(hex + i * 2, "%2hhx", &bytes[i]);
@@ -36,6 +49,23 @@ static void hex_to_bytes(const char* hex, unsigned char* bytes, size_t byte_len)
 // PASSWORD HASHING (STUB - Uses HMAC-SHA256)
 // =============================================================================
 
+/**
+ * @brief Hashes password with random salt for secure storage
+ * 
+ * Implements salted password hashing:
+ * 1. Generates cryptographically secure random salt
+ * 2. Computes HMAC-SHA256(salt, password)
+ * 3. Returns hex-encoded hash and salt
+ * 
+ * @param password User password (plaintext)
+ * @param hash_output Output buffer for hex hash (65 bytes: 64 hex + null)
+ * @param salt_output Output buffer for hex salt (SALT_SIZE*2 + 1 bytes)
+ * @return bool True if successful, false on error
+ * @security Uses random salt to prevent rainbow table attacks
+ * @security Uses HMAC-SHA256 (production should use PBKDF2/Argon2)
+ * @note This is a simplified implementation; production should use PBKDF2 with 100,000+ iterations
+ * @see verify_password_secure
+ */
 bool hash_password_secure(const char* password, 
                          char* hash_output, 
                          char* salt_output) {
@@ -71,6 +101,22 @@ bool hash_password_secure(const char* password,
     return true;
 }
 
+/**
+ * @brief Verifies password against stored hash and salt
+ * 
+ * Recomputes hash from provided password and compares with stored hash
+ * using constant-time comparison to prevent timing attacks.
+ * 
+ * @param password User-provided password to verify
+ * @param stored_hash Hex-encoded hash from database (64 hex chars)
+ * @param stored_salt Hex-encoded salt from database
+ * @return bool True if password matches, false otherwise
+ * @security Uses secure_memcmp for constant-time comparison (prevents timing attacks)
+ * @security Securely wipes computed hash after comparison
+ * @note Timing attacks can reveal password validity; constant-time comparison prevents this
+ * @see hash_password_secure
+ * @see secure_memcmp
+ */
 bool verify_password_secure(const char* password,
                            const char* stored_hash,
                            const char* stored_salt) {
@@ -108,6 +154,21 @@ bool verify_password_secure(const char* password,
 // FIELD ENCRYPTION (AES-256-GCM)
 // =============================================================================
 
+/**
+ * @brief Encrypts sensitive database field
+ * 
+ * Simplified encryption for demonstration (XOR-based).
+ * Production systems should use AES-256-GCM with proper authentication.
+ * 
+ * @param plaintext Input plaintext string
+ * @param ciphertext_hex Output hex-encoded ciphertext
+ * @param iv_hex Output hex-encoded initialization vector (32 hex chars)
+ * @return bool True if successful, false on error
+ * @security Generates random IV for each encryption
+ * @security Production should use AES-256-GCM (AEAD cipher)
+ * @note This is a STUB implementation; replace with OpenSSL EVP_aes_256_gcm() or Windows BCrypt
+ * @see decrypt_sensitive_field
+ */
 bool encrypt_sensitive_field(const char* plaintext,
                             char* ciphertext_hex,
                             char* iv_hex) {
@@ -155,6 +216,20 @@ bool encrypt_sensitive_field(const char* plaintext,
     return true;
 }
 
+/**
+ * @brief Decrypts sensitive database field
+ * 
+ * Reverses encryption performed by encrypt_sensitive_field.
+ * 
+ * @param ciphertext_hex Hex-encoded ciphertext from database
+ * @param iv_hex Hex-encoded initialization vector (32 hex chars)
+ * @param plaintext Output buffer for decrypted plaintext
+ * @return bool True if successful, false on error
+ * @security Uses same IV as encryption (IV must be stored with ciphertext)
+ * @security Securely wipes intermediate buffers
+ * @note Production should include authentication tag verification (GCM mode)
+ * @see encrypt_sensitive_field
+ */
 bool decrypt_sensitive_field(const char* ciphertext_hex,
                             const char* iv_hex,
                             char* plaintext) {

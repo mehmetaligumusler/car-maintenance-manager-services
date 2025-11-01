@@ -27,6 +27,19 @@
 // RANDOM NUMBER GENERATION
 // =============================================================================
 
+/**
+ * @brief Generates cryptographically secure random bytes
+ * 
+ * Uses platform-specific CSPRNGs:
+ * - Windows: CryptGenRandom (CryptoAPI)
+ * - Linux: OpenSSL RAND_bytes
+ * 
+ * @param buffer Output buffer for random bytes
+ * @param length Number of random bytes to generate
+ * @return bool True if successful, false on error
+ * @security Uses CSPRNG (Cryptographically Secure Pseudo-Random Number Generator)
+ * @note Buffer must be pre-allocated
+ */
 bool generate_random_bytes(unsigned char* buffer, size_t length) {
     if (!buffer || length == 0) {
         return false;
@@ -54,6 +67,23 @@ bool generate_random_bytes(unsigned char* buffer, size_t length) {
 // SESSION KEY MANAGEMENT
 // =============================================================================
 
+/**
+ * @brief Generates a new session key with encryption and HMAC keys
+ * 
+ * Creates a complete session context with:
+ * - Encryption key (32 bytes)
+ * - HMAC key (32 bytes)
+ * - Unique session ID
+ * - Expiration timestamp
+ * 
+ * @param key Output SessionKey structure
+ * @param session_lifetime_seconds Session validity duration in seconds
+ * @return bool True if successful, false on error
+ * @security Implements key separation principle (separate keys for encryption and HMAC)
+ * @security All keys are generated using CSPRNG
+ * @note On failure, any partially generated keys are securely wiped
+ * @see generate_random_bytes
+ */
 bool generate_session_key(SessionKey* key, uint32_t session_lifetime_seconds) {
     if (!key) {
         return false;
@@ -87,6 +117,26 @@ bool generate_session_key(SessionKey* key, uint32_t session_lifetime_seconds) {
     return true;
 }
 
+/**
+ * @brief Derives session key from master secret using HKDF-like algorithm
+ * 
+ * Implements simplified HKDF (HMAC-based Key Derivation Function):
+ * 1. HKDF-Extract: PRK = HMAC-Hash(salt, IKM)
+ * 2. HKDF-Expand: Derive encryption and HMAC keys from PRK
+ * 
+ * @param master_secret Input key material (e.g., password-derived key)
+ * @param master_secret_len Length of master secret in bytes
+ * @param salt Random salt for key derivation
+ * @param salt_len Length of salt in bytes
+ * @param info Context-specific information (can be NULL)
+ * @param info_len Length of info in bytes
+ * @param key Output SessionKey structure
+ * @return bool True if successful, false on error
+ * @security Implements RFC 5869 HKDF principles (simplified)
+ * @security Uses different counters for encryption and HMAC key derivation
+ * @note PRK and temporary buffers are securely wiped after use
+ * @see compute_hmac_sha256
+ */
 bool derive_session_key_hkdf(
     const unsigned char* master_secret, size_t master_secret_len,
     const unsigned char* salt, size_t salt_len,
@@ -138,6 +188,19 @@ bool derive_session_key_hkdf(
     return true;
 }
 
+/**
+ * @brief Validates session key for current use
+ * 
+ * Checks:
+ * 1. Key expiration timestamp
+ * 2. Sequence number overflow protection
+ * 
+ * @param key SessionKey to validate
+ * @return bool True if valid, false if expired or invalid
+ * @security Prevents replay attacks through sequence number monitoring
+ * @security Enforces time-based session expiration
+ * @note Logs security events on validation failure
+ */
 bool is_session_key_valid(const SessionKey* key) {
     if (!key) {
         return false;
@@ -160,6 +223,20 @@ bool is_session_key_valid(const SessionKey* key) {
     return true;
 }
 
+/**
+ * @brief Rotates (refreshes) session key
+ * 
+ * Creates a new session key while preserving remaining lifetime from old key.
+ * Used for periodic key rotation security practice.
+ * 
+ * @param old_key Current session key
+ * @param new_key Output for new session key
+ * @return bool True if successful, false on error
+ * @security Implements key rotation best practice (reduces exposure time)
+ * @note Old key should be destroyed after successful rotation
+ * @see generate_session_key
+ * @see destroy_session_key
+ */
 bool rotate_session_key(const SessionKey* old_key, SessionKey* new_key) {
     if (!old_key || !new_key) {
         return false;
@@ -176,6 +253,20 @@ bool rotate_session_key(const SessionKey* old_key, SessionKey* new_key) {
     return true;
 }
 
+/**
+ * @brief Securely destroys session key
+ * 
+ * Performs secure wiping of:
+ * - Encryption key
+ * - HMAC key
+ * - Entire SessionKey structure
+ * 
+ * @param key SessionKey to destroy
+ * @security Uses secure_wipe to prevent key recovery from memory
+ * @security Logs destruction event for audit trail
+ * @note Should be called when session ends or key is rotated
+ * @see secure_wipe
+ */
 void destroy_session_key(SessionKey* key) {
     if (!key) {
         return;

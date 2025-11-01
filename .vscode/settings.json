@@ -1,6 +1,9 @@
 {
     "files.associations": {
         "*.py": "python",
-        "cstring": "cpp"
+        "cstring": "cpp",
+        "cstdlib": "cpp",
+        "algorithm": "cpp",
+        "ctime": "cpp"
     }
 }
