@@ -13,6 +13,8 @@
 
 #include <iostream>
 #include <cassert>
+#include <chrono>
+#include <cstring>
 #include "runtime_data_security.h"
 
 using namespace std;

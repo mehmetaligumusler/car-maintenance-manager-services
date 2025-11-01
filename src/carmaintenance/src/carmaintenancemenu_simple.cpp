@@ -13,7 +13,8 @@ int currentUserID = -1;
 /**
  * @brief Clears the screen based on the operating system
  */
-void clear_screen() {
+void clear_screen()
+{
 #ifdef _WIN32
     system("cls");
 #else
@@ -22,40 +23,56 @@ void clear_screen() {
 }
 
 /**
+ * @brief Clears input buffer to prevent scanf issues
+ */
+void clear_input_buffer()
+{
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF)
+        ;
+}
+
+/**
  * @brief Pauses the screen and waits for user input
  */
-void pause_screen() {
+void pause_screen()
+{
     printf("\nPress Enter to continue...");
-    getchar();
+    clear_input_buffer();
     getchar();
 }
 
 /**
  * @brief Prints a centered title with a thin frame
  */
-void print_centered_frame(const char *title) {
+void print_centered_frame(const char *title)
+{
     clear_screen();
     int width = 80;
     int len = strlen(title);
     int padding = (width - len - 2) / 2;
 
-    for (int i = 0; i < 5; i++) printf("\n");
+    for (int i = 0; i < 5; i++)
+        printf("\n");
     printf("\n");
-    
-    for (int i = 0; i < width; i++) printf("-");
+
+    for (int i = 0; i < width; i++)
+        printf("-");
     printf("\n");
     printf("|%*s%*s|\n", width - 2, "", 0, "");
     printf("|%*s%s%*s|\n", padding, "", title, width - len - padding - 2, "");
     printf("|%*s%*s|\n", width - 2, "", 0, "");
-    
-    for (int i = 0; i < width; i++) printf("-");
+
+    for (int i = 0; i < width; i++)
+        printf("-");
     printf("\n");
 }
 
 /**
  * @brief Prints a centered menu option
  */
-void print_centered_option(const char *option) {
+void print_centered_option(const char *option)
+{
     int width = 80;
     int len = strlen(option);
     int padding = (width - len) / 2;
@@ -65,29 +82,40 @@ void print_centered_option(const char *option) {
 /**
  * @brief Displays the main menu
  */
-void main_menu() {
+void main_menu()
+{
     char choice[10];
 
-    while (1) {
+    while (1)
+    {
         print_centered_frame("Main Menu");
 
-        if (currentUserID == -1) {
+        if (currentUserID == -1)
+        {
             print_centered_option("1. User Authentication");
             print_centered_option("0. Exit");
             printf("\nPlease select an option: ");
             scanf("%9s", choice);
+            clear_input_buffer();
 
-            if (strcmp(choice, "1") == 0) {
+            if (strcmp(choice, "1") == 0)
+            {
                 user_authentication_menu();
-            } else if (strcmp(choice, "0") == 0) {
+            }
+            else if (strcmp(choice, "0") == 0)
+            {
                 printf("Exiting...\n");
                 pause_screen();
                 break;
-            } else {
+            }
+            else
+            {
                 printf("Invalid option, please try again.\n");
                 pause_screen();
             }
-        } else {
+        }
+        else
+        {
             print_centered_option("2. Service History Tracking");
             print_centered_option("3. Maintenance Reminders");
             print_centered_option("4. Expense Logging");
@@ -98,28 +126,46 @@ void main_menu() {
             print_centered_option("0. Exit");
             printf("\nPlease select an option: ");
             scanf("%9s", choice);
+            clear_input_buffer();
 
-            if (strcmp(choice, "2") == 0) {
+            if (strcmp(choice, "2") == 0)
+            {
                 service_history_menu();
-            } else if (strcmp(choice, "3") == 0) {
+            }
+            else if (strcmp(choice, "3") == 0)
+            {
                 maintenance_reminders_menu();
-            } else if (strcmp(choice, "4") == 0) {
+            }
+            else if (strcmp(choice, "4") == 0)
+            {
                 expense_logging_menu();
-            } else if (strcmp(choice, "5") == 0) {
+            }
+            else if (strcmp(choice, "5") == 0)
+            {
                 fuel_efficiency_menu();
-            } else if (strcmp(choice, "6") == 0) {
+            }
+            else if (strcmp(choice, "6") == 0)
+            {
                 diagnostic_tools_menu();
-            } else if (strcmp(choice, "7") == 0) {
+            }
+            else if (strcmp(choice, "7") == 0)
+            {
                 component_status_menu();
-            } else if (strcmp(choice, "8") == 0) {
+            }
+            else if (strcmp(choice, "8") == 0)
+            {
                 currentUserID = -1;
                 printf("Logged out successfully.\n");
                 pause_screen();
-            } else if (strcmp(choice, "0") == 0) {
+            }
+            else if (strcmp(choice, "0") == 0)
+            {
                 printf("Exiting...\n");
                 pause_screen();
                 break;
-            } else {
+            }
+            else
+            {
                 printf("Invalid option, please try again.\n");
                 pause_screen();
             }
@@ -130,7 +176,8 @@ void main_menu() {
 /**
  * @brief User authentication menu
  */
-void user_authentication_menu() {
+void user_authentication_menu()
+{
     clear_screen();
     char choice[10];
     print_centered_frame("User Authentication");
@@ -140,19 +187,29 @@ void user_authentication_menu() {
     print_centered_option("0. Back to Main Menu");
     printf("\nPlease select an option: ");
     scanf("%9s", choice);
+    clear_input_buffer();
 
-    if (strcmp(choice, "1") == 0) {
+    if (strcmp(choice, "1") == 0)
+    {
         login();
         pause_screen();
-    } else if (strcmp(choice, "2") == 0) {
+    }
+    else if (strcmp(choice, "2") == 0)
+    {
         register_user();
         pause_screen();
-    } else if (strcmp(choice, "3") == 0) {
+    }
+    else if (strcmp(choice, "3") == 0)
+    {
         guest_mode();
         pause_screen();
-    } else if (strcmp(choice, "0") == 0) {
+    }
+    else if (strcmp(choice, "0") == 0)
+    {
         return;
-    } else {
+    }
+    else
+    {
         printf("Invalid option.\n");
         pause_screen();
     }
@@ -161,11 +218,13 @@ void user_authentication_menu() {
 /**
  * @brief Service history menu
  */
-void service_history_menu() {
+void service_history_menu()
+{
     clear_screen();
     char choice[10];
 
-    if (currentUserID == -1) {
+    if (currentUserID == -1)
+    {
         printf("Please log in first.\n");
         pause_screen();
         return;
@@ -179,18 +238,30 @@ void service_history_menu() {
     print_centered_option("0. Back to Main Menu");
     printf("\nPlease select an option: ");
     scanf("%9s", choice);
+    clear_input_buffer();
 
-    if (strcmp(choice, "1") == 0) {
+    if (strcmp(choice, "1") == 0)
+    {
         log_service();
-    } else if (strcmp(choice, "2") == 0) {
+    }
+    else if (strcmp(choice, "2") == 0)
+    {
         view_service_history();
-    } else if (strcmp(choice, "3") == 0) {
+    }
+    else if (strcmp(choice, "3") == 0)
+    {
         edit_service_entry();
-    } else if (strcmp(choice, "4") == 0) {
+    }
+    else if (strcmp(choice, "4") == 0)
+    {
         delete_service_entry();
-    } else if (strcmp(choice, "0") == 0) {
+    }
+    else if (strcmp(choice, "0") == 0)
+    {
         return;
-    } else {
+    }
+    else
+    {
         printf("Invalid option.\n");
     }
 
@@ -200,11 +271,13 @@ void service_history_menu() {
 /**
  * @brief Maintenance reminders menu
  */
-void maintenance_reminders_menu() {
+void maintenance_reminders_menu()
+{
     clear_screen();
     char choice[10];
 
-    if (currentUserID == -1) {
+    if (currentUserID == -1)
+    {
         printf("Please log in first.\n");
         pause_screen();
         return;
@@ -218,18 +291,30 @@ void maintenance_reminders_menu() {
     print_centered_option("0. Back to Main Menu");
     printf("\nPlease select an option: ");
     scanf("%9s", choice);
+    clear_input_buffer();
 
-    if (strcmp(choice, "1") == 0) {
+    if (strcmp(choice, "1") == 0)
+    {
         add_reminder();
-    } else if (strcmp(choice, "2") == 0) {
+    }
+    else if (strcmp(choice, "2") == 0)
+    {
         view_reminders();
-    } else if (strcmp(choice, "3") == 0) {
+    }
+    else if (strcmp(choice, "3") == 0)
+    {
         edit_reminder();
-    } else if (strcmp(choice, "4") == 0) {
+    }
+    else if (strcmp(choice, "4") == 0)
+    {
         delete_reminder();
-    } else if (strcmp(choice, "0") == 0) {
+    }
+    else if (strcmp(choice, "0") == 0)
+    {
         return;
-    } else {
+    }
+    else
+    {
         printf("Invalid option.\n");
     }
 
@@ -239,11 +324,13 @@ void maintenance_reminders_menu() {
 /**
  * @brief Expense logging menu
  */
-void expense_logging_menu() {
+void expense_logging_menu()
+{
     clear_screen();
     char choice[10];
 
-    if (currentUserID == -1) {
+    if (currentUserID == -1)
+    {
         printf("Please log in first.\n");
         pause_screen();
         return;
@@ -256,16 +343,26 @@ void expense_logging_menu() {
     print_centered_option("0. Back to Main Menu");
     printf("\nPlease select an option: ");
     scanf("%9s", choice);
+    clear_input_buffer();
 
-    if (strcmp(choice, "1") == 0) {
+    if (strcmp(choice, "1") == 0)
+    {
         log_expense();
-    } else if (strcmp(choice, "2") == 0) {
+    }
+    else if (strcmp(choice, "2") == 0)
+    {
         view_expenses();
-    } else if (strcmp(choice, "3") == 0) {
+    }
+    else if (strcmp(choice, "3") == 0)
+    {
         generate_expense_report();
-    } else if (strcmp(choice, "0") == 0) {
+    }
+    else if (strcmp(choice, "0") == 0)
+    {
         return;
-    } else {
+    }
+    else
+    {
         printf("Invalid option.\n");
     }
 
@@ -275,11 +372,13 @@ void expense_logging_menu() {
 /**
  * @brief Fuel efficiency menu
  */
-void fuel_efficiency_menu() {
+void fuel_efficiency_menu()
+{
     clear_screen();
     char choice[10];
 
-    if (currentUserID == -1) {
+    if (currentUserID == -1)
+    {
         printf("Please log in first.\n");
         pause_screen();
         return;
@@ -291,14 +390,22 @@ void fuel_efficiency_menu() {
     print_centered_option("0. Back to Main Menu");
     printf("\nPlease select an option: ");
     scanf("%9s", choice);
+    clear_input_buffer();
 
-    if (strcmp(choice, "1") == 0) {
+    if (strcmp(choice, "1") == 0)
+    {
         add_fuel_record();
-    } else if (strcmp(choice, "2") == 0) {
+    }
+    else if (strcmp(choice, "2") == 0)
+    {
         generate_fuel_efficiency_report();
-    } else if (strcmp(choice, "0") == 0) {
+    }
+    else if (strcmp(choice, "0") == 0)
+    {
         return;
-    } else {
+    }
+    else
+    {
         printf("Invalid option.\n");
     }
 
@@ -308,11 +415,13 @@ void fuel_efficiency_menu() {
 /**
  * @brief Diagnostic tools menu
  */
-void diagnostic_tools_menu() {
+void diagnostic_tools_menu()
+{
     clear_screen();
     char choice[10];
 
-    if (currentUserID == -1) {
+    if (currentUserID == -1)
+    {
         printf("Please log in first.\n");
         pause_screen();
         return;
@@ -326,18 +435,30 @@ void diagnostic_tools_menu() {
     print_centered_option("0. Back to Main Menu");
     printf("\nPlease select an option: ");
     scanf("%9s", choice);
+    clear_input_buffer();
 
-    if (strcmp(choice, "1") == 0) {
+    if (strcmp(choice, "1") == 0)
+    {
         add_diagnostic_for_the_car();
-    } else if (strcmp(choice, "2") == 0) {
+    }
+    else if (strcmp(choice, "2") == 0)
+    {
         scan_performance_to_car();
-    } else if (strcmp(choice, "3") == 0) {
+    }
+    else if (strcmp(choice, "3") == 0)
+    {
         show_error_the_car();
-    } else if (strcmp(choice, "4") == 0) {
+    }
+    else if (strcmp(choice, "4") == 0)
+    {
         clear_log_the_car();
-    } else if (strcmp(choice, "0") == 0) {
+    }
+    else if (strcmp(choice, "0") == 0)
+    {
         return;
-    } else {
+    }
+    else
+    {
         printf("Invalid option.\n");
     }
 
@@ -347,11 +468,13 @@ void diagnostic_tools_menu() {
 /**
  * @brief Component status menu
  */
-void component_status_menu() {
+void component_status_menu()
+{
     clear_screen();
     char choice[10];
 
-    if (currentUserID == -1) {
+    if (currentUserID == -1)
+    {
         printf("Please log in first.\n");
         pause_screen();
         return;
@@ -365,18 +488,30 @@ void component_status_menu() {
     print_centered_option("0. Back to Main Menu");
     printf("\nPlease select an option: ");
     scanf("%9s", choice);
+    clear_input_buffer();
 
-    if (strcmp(choice, "1") == 0) {
+    if (strcmp(choice, "1") == 0)
+    {
         add_component_status();
-    } else if (strcmp(choice, "2") == 0) {
+    }
+    else if (strcmp(choice, "2") == 0)
+    {
         view_component_status();
-    } else if (strcmp(choice, "3") == 0) {
+    }
+    else if (strcmp(choice, "3") == 0)
+    {
         update_component_status();
-    } else if (strcmp(choice, "4") == 0) {
+    }
+    else if (strcmp(choice, "4") == 0)
+    {
         delete_component_status();
-    } else if (strcmp(choice, "0") == 0) {
+    }
+    else if (strcmp(choice, "0") == 0)
+    {
         return;
-    } else {
+    }
+    else
+    {
         printf("Invalid option.\n");
     }
 

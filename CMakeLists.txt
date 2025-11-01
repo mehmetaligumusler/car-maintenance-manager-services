@@ -100,6 +100,9 @@ elseif("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
   set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} /MDd")
   set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} /MD")
   
+  # Disable security warnings for legacy C functions
+  add_definitions(-D_CRT_SECURE_NO_WARNINGS)
+  
   # Kişi-4: Security Hardening Flags for Windows
   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /GS")              # Buffer Security Check (Stack Canary)
   set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /guard:cf")        # Control Flow Guard (CFG)
