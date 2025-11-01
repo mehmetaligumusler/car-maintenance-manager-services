@@ -54,9 +54,43 @@ endif()
 if("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU" OR "${CMAKE_CXX_COMPILER_ID}" MATCHES "Clang")
   message(STATUS "[${ROOT}] Setting Ubuntu/MacOS C/C++ Flags")
   set(COMP_WARNINGS "-Wall -Wextra -Wunused-function -Wno-unknown-pragmas")
-  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -g -O0 ${COMP_WARNINGS}")
-  set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} -g -O0 ${COMP_WARNINGS}")
-  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} ${COMP_WARNINGS}")
+  
+  # Kişi-4: Security Hardening Flags
+  set(SECURITY_FLAGS "")
+  set(SECURITY_FLAGS "${SECURITY_FLAGS} -fstack-protector-strong")   # Stack canary protection
+  set(SECURITY_FLAGS "${SECURITY_FLAGS} -D_FORTIFY_SOURCE=2")         # Buffer overflow detection
+  set(SECURITY_FLAGS "${SECURITY_FLAGS} -fPIE")                       # Position Independent Executable
+  set(SECURITY_FLAGS "${SECURITY_FLAGS} -Wformat -Wformat-security")  # Format string vulnerability detection
+  set(SECURITY_FLAGS "${SECURITY_FLAGS} -fno-strict-overflow")        # Prevent integer overflow optimizations
+  
+  # Additional hardening for Release
+  set(RELEASE_HARDENING "")
+  set(RELEASE_HARDENING "${RELEASE_HARDENING} -fvisibility=hidden")   # Hide symbols by default
+  set(RELEASE_HARDENING "${RELEASE_HARDENING} -ffunction-sections")   # Separate function sections
+  set(RELEASE_HARDENING "${RELEASE_HARDENING} -fdata-sections")       # Separate data sections
+  
+  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -g -O0 ${COMP_WARNINGS} ${SECURITY_FLAGS}")
+  set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} -g -O0 ${COMP_WARNINGS} ${SECURITY_FLAGS}")
+  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} -O2 ${COMP_WARNINGS} ${SECURITY_FLAGS} ${RELEASE_HARDENING} -DNDEBUG")
+  set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} -O2 ${COMP_WARNINGS} ${SECURITY_FLAGS} ${RELEASE_HARDENING} -DNDEBUG")
+  
+  # Linker security flags
+  if(APPLE)
+    # macOS specific linker flags
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,-pie")                    # PIE for executables
+    # Note: macOS linker doesn't support -z flags (those are GNU ld specific)
+    message(STATUS "[${ROOT}] macOS linker flags: PIE enabled")
+  else()
+    # Linux specific linker flags
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -pie")                    # PIE for executables
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,-z,relro")            # RELRO (Relocation Read-Only)
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,-z,now")              # Full RELRO (immediate binding)
+    set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -Wl,-z,noexecstack")      # Non-executable stack
+    set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} -Wl,--gc-sections")  # Remove unused sections
+    message(STATUS "[${ROOT}] Linux linker flags: PIE, RELRO, NX enabled")
+  endif()
+  
+  message(STATUS "[${ROOT}] Security flags enabled: Stack protection, PIE, RELRO, NX")
 
 elseif("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
   message(STATUS "[${ROOT}] Setting Windows C/C++ Flags")
@@ -65,8 +99,40 @@ elseif("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
   set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /MD")
   set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} /MDd")
   set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS_RELEASE} /MD")
+  
+  # Kişi-4: Security Hardening Flags for Windows
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /GS")              # Buffer Security Check (Stack Canary)
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /guard:cf")        # Control Flow Guard (CFG)
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /sdl")             # SDL checks (Security Development Lifecycle)
+  
+  # Release-specific hardening
+  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /Oi")     # Intrinsic functions
+  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /Gy")     # Function-level linking
+  set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /DNDEBUG")
+  
+  # Linker security flags for Windows
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} /NXCOMPAT")              # DEP (Data Execution Prevention)
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} /DYNAMICBASE")           # ASLR (Address Space Layout Randomization)
+  set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} /HIGHENTROPYVA")         # 64-bit ASLR
+  set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} /OPT:REF /OPT:ICF")  # Remove unused code
+  
+  message(STATUS "[${ROOT}] Security flags enabled: /GS, CFG, DEP, ASLR")
 else()
   message(WARNING "[${ROOT}] Not supported with the current compiler.")
+endif()
+
+# Find OpenSSL (for non-Windows platforms)
+if(NOT WIN32)
+    # macOS Homebrew OpenSSL path
+    if(APPLE)
+        set(OPENSSL_ROOT_DIR /opt/homebrew/opt/openssl@3)
+    endif()
+    find_package(OpenSSL REQUIRED)
+    if(OpenSSL_FOUND)
+        message(STATUS "OpenSSL found: ${OPENSSL_VERSION}")
+        message(STATUS "OpenSSL include: ${OPENSSL_INCLUDE_DIR}")
+        message(STATUS "OpenSSL libraries: ${OPENSSL_LIBRARIES}")
+    endif()
 endif()
 
 # Find or Download SQLite3
@@ -131,6 +197,7 @@ if(ENABLE_CARMAINTENANCE_SIMPLE)
         ${ROOT}/carmaintenance/src/runtime_data_security.cpp     # Kişi-2: Runtime Data Security
         ${ROOT}/carmaintenance/src/transport_security.cpp        # Kişi-3: Transport Security
         ${ROOT}/carmaintenance/src/storage_encryption.cpp        # Kişi-3: Storage Encryption
+        ${ROOT}/carmaintenance/src/hardening.cpp                 # Kişi-4: Code Hardening
     )
     
     target_include_directories(carmaintenance_simple PUBLIC 
@@ -146,9 +213,10 @@ if(ENABLE_CARMAINTENANCE_SIMPLE)
             crypt32   # Certificate/Key storage
         )
     else()
+        target_include_directories(carmaintenance_simple PUBLIC ${OPENSSL_INCLUDE_DIR})
         target_link_libraries(carmaintenance_simple PUBLIC 
             ${SQLITE3_LIBRARIES}
-            crypto    # OpenSSL libcrypto
+            OpenSSL::Crypto    # OpenSSL libcrypto
         )
     endif()
 endif()

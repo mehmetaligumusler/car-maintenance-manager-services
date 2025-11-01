@@ -371,7 +371,7 @@ class TransportSecurityContext {
 private:
     SessionKey current_key;
     bool is_initialized;
-    uint32_t max_sequence_gap;  // Max allowed sequence number gap
+    uint32_t max_sequence_gap __attribute__((unused));  // Max allowed sequence number gap (reserved for future use)
     
 public:
     TransportSecurityContext();

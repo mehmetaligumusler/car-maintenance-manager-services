@@ -469,6 +469,8 @@ bool sign_message_stub(
     const unsigned char* message, size_t message_len,
     unsigned char* signature, size_t* signature_len
 ) {
+    (void)private_key;  // Unused in stub implementation
+    
     // STUB: Future RSA/ECDSA implementation
     printf("[STUB] sign_message_stub called - Not implemented yet\n");
     printf("      Message length: %zu bytes\n", message_len);
@@ -488,6 +490,11 @@ bool verify_signature_stub(
     const unsigned char* message, size_t message_len,
     const unsigned char* signature, size_t signature_len
 ) {
+    (void)public_key;    // Unused in stub implementation
+    (void)message;       // Unused in stub implementation
+    (void)message_len;   // Unused in stub implementation
+    (void)signature;     // Unused in stub implementation
+    
     // STUB: Future RSA/ECDSA implementation
     printf("[STUB] verify_signature_stub called - Not implemented yet\n");
     printf("      Signature length: %zu bytes\n", signature_len);
