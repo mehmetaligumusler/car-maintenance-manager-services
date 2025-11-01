@@ -11,9 +11,9 @@ for %%A in ("%~dp0.") do (
 ::call 9-clean-project.bat
 
 echo Create the "release" folder and its contents
-mkdir publish_win
-mkdir release_win
-mkdir build_win
+mkdir publish_simple
+mkdir release_simple
+mkdir build_simple
 
 echo Create the "docs" folder and its contents
 mkdir docs
@@ -64,15 +64,15 @@ call reportgenerator "-reports:**/lcov_doxygen_test_win.info" "-targetdir:assets
 
 echo Testing Application with Coverage
 echo Configure CMAKE
-call cmake -B build_win -DCMAKE_BUILD_TYPE=Debug -G "Visual Studio 17 2022" -DCMAKE_INSTALL_PREFIX:PATH=publish_win
+call cmake -B build_simple -DCMAKE_BUILD_TYPE=Debug -G "Visual Studio 17 2022" -DCMAKE_INSTALL_PREFIX:PATH=publish_simple
 echo Build CMAKE Debug/Release
-call cmake --build build_win --config Debug -j4
-call cmake --build build_win --config Release -j4
-rem call cmake --install build_win --strip
-start "Install Debug" cmake --install build_win --config Debug --strip
-start "Install Release" cmake --install build_win --config Release --strip
+call cmake --build build_simple --config Debug -j4
+call cmake --build build_simple --config Release -j4
+rem call cmake --install build_simple --strip
+start "Install Debug" cmake --install build_simple --config Debug --strip
+start "Install Release" cmake --install build_simple --config Release --strip
 echo Test CMAKE
-cd build_win
+cd build_simple
 :: Test are already run with OpenCppCoverage...
 ::call ctest -C Debug -j4 --output-on-failure --output-log test_results_windows.log
 call ctest -C Debug -j4 --output-junit testResults_windows.xml --output-log test_results_windows.log
@@ -81,13 +81,13 @@ call copy testResults_windows.html "..\docs\testresultswin\index.html"
 cd ..
 
 echo Generate Test Coverage Data for Utility
-call OpenCppCoverage.exe --export_type=binary:utility_tests_unit_win.cov --sources src\utility\src --sources src\utility\header --sources src\tests\utility -- build_win\build\Debug\utility_tests.exe
+call OpenCppCoverage.exe --export_type=binary:utility_tests_unit_win.cov --sources src\utility\src --sources src\utility\header --sources src\tests\utility -- build_simple\build\Debug\utility_tests.exe
 
 echo Generate Test Coverage Data for Car Maintenance
-call OpenCppCoverage.exe --export_type=binary:carmaintenance_tests_unit_win.cov --sources src\carmaintenance\src --sources src\carmaintenance\header --sources src\tests\carmaintenance -- build_win\build\Debug\carmaintenance_tests.exe
+call OpenCppCoverage.exe --export_type=binary:carmaintenance_tests_unit_win.cov --sources src\carmaintenance\src --sources src\carmaintenance\header --sources src\tests\carmaintenance -- build_simple\build\Debug\carmaintenance_tests.exe
 
 echo Generate Test Coverage Data for Car Maintenance App and Combine Results
-call OpenCppCoverage.exe --input_coverage=utility_tests_unit_win.cov --input_coverage=carmaintenance_tests_unit_win.cov --export_type=cobertura:carmaintenanceapp_unit_win_cobertura.xml --sources src\utility\src --sources src\utility\header --sources src\carmaintenance\src --sources src\carmaintenance\header --sources src\carmaintenanceapp\src --sources src\carmaintenanceapp\header --sources src\tests\utility --sources src\tests\carmaintenance -- build_win\build\Debug\carmaintenanceapp.exe
+call OpenCppCoverage.exe --input_coverage=utility_tests_unit_win.cov --input_coverage=carmaintenance_tests_unit_win.cov --export_type=cobertura:carmaintenanceapp_unit_win_cobertura.xml --sources src\utility\src --sources src\utility\header --sources src\carmaintenance\src --sources src\carmaintenance\header --sources src\carmaintenanceapp\src --sources src\carmaintenanceapp\header --sources src\tests\utility --sources src\tests\carmaintenance -- build_simple\build\Debug\carmaintenanceapp.exe
 
 echo Generate Unit Test Coverage Report
 call reportgenerator "-title:Car Maintenance Library Unit Test Coverage Report (Windows)" "-targetdir:docs/coveragereportlibwin" "-reporttypes:Html" "-reports:**/carmaintenanceapp_unit_win_cobertura.xml" "-sourcedirs:src/utility/src;src/utility/header;src/carmaintenance/src;src/carmaintenance/header;src/carmaintenanceapp/src;src/carmaintenanceapp/header;src/tests/utility;src/tests/carmaintenance" "-filefilters:-*minkernel\*;-*gtest*;-*a\_work\*;-*gtest-*;-*gtest.cc;-*gtest.h;-*build*" "-historydir:report_test_hist_win"
@@ -120,37 +120,37 @@ rem echo Package MacOS Binaries
 rem call tar -czvf release/macos-binaries.tar.gz -C publish/macos .
 
 echo Package Publish Windows Binaries
-tar -czvf release_win\windows-publish-binaries.tar.gz -C publish_win .
+tar -czvf release_simple\windows-publish-binaries.tar.gz -C publish_simple .
 
 echo Package Publish Windows Binaries
-call robocopy src\utility\header "build_win\build\Release" /E
-call robocopy src\carmaintenance\header "build_win\build\Release" /E
-call robocopy src\carmaintenanceapp\header "build_win\build\Release" /E
-tar -czvf release_win\windows-release-binaries.tar.gz -C build_win\build\Release .
+call robocopy src\utility\header "build_simple\build\Release" /E
+call robocopy src\carmaintenance\header "build_simple\build\Release" /E
+call robocopy src\carmaintenanceapp\header "build_simple\build\Release" /E
+tar -czvf release_simple\windows-release-binaries.tar.gz -C build_simple\build\Release .
 
 echo Package Publish Debug Windows Binaries
-call robocopy src\utility\header "build_win\build\Debug" /E
-call robocopy src\carmaintenance\header "build_win\build\Debug" /E
-call robocopy src\carmaintenanceapp\header "build_win\build\Debug" /E
-tar -czvf release_win\windows-debug-binaries.tar.gz -C build_win\build\Debug .
+call robocopy src\utility\header "build_simple\build\Debug" /E
+call robocopy src\carmaintenance\header "build_simple\build\Debug" /E
+call robocopy src\carmaintenanceapp\header "build_simple\build\Debug" /E
+tar -czvf release_simple\windows-debug-binaries.tar.gz -C build_simple\build\Debug .
 
 echo Package Publish Test Coverage Report
-tar -czvf release_win\windows-test-coverage-report.tar.gz -C docs\coveragereportlibwin .
+tar -czvf release_simple\windows-test-coverage-report.tar.gz -C docs\coveragereportlibwin .
 
 echo Package Publish Library Doc Coverage Report
-tar -czvf release_win\windows-lib-doc-coverage-report.tar.gz -C docs\coverxygenlibwin .
+tar -czvf release_simple\windows-lib-doc-coverage-report.tar.gz -C docs\coverxygenlibwin .
 
 echo Package Publish Unit Test Doc Coverage Report
-tar -czvf release_win\windows-test-doc-coverage-report.tar.gz -C docs\coverxygentestwin .
+tar -czvf release_simple\windows-test-doc-coverage-report.tar.gz -C docs\coverxygentestwin .
 
 echo Package Publish Library Documentation
-tar -czvf release_win\windows-doxygen-lib-documentation.tar.gz -C docs\doxygenlibwin .
+tar -czvf release_simple\windows-doxygen-lib-documentation.tar.gz -C docs\doxygenlibwin .
 
 echo Package Publish Unit Test Documentation
-tar -czvf release_win\windows-doxygen-test-documentation.tar.gz -C docs\doxygentestwin .
+tar -czvf release_simple\windows-doxygen-test-documentation.tar.gz -C docs\doxygentestwin .
 
 echo Package Publish Test Results Report
-tar -czvf release_win\windows-test-results-report.tar.gz -C docs\testresultswin .
+tar -czvf release_simple\windows-test-results-report.tar.gz -C docs\testresultswin .
 
 echo ....................
 echo Operation Completed!
