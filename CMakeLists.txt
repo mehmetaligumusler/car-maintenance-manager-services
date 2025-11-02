@@ -353,11 +353,22 @@ if(BUILD_TESTS)
         RUNTIME DESTINATION tests
     )
     
+    # Enable CTest
+    enable_testing()
+    
+    # Add tests to CTest
+    add_test(NAME RuntimeSecurityTest COMMAND test_runtime_security)
+    add_test(NAME HardeningTest COMMAND test_hardening)
+    add_test(NAME TransportSecurityTest COMMAND test_transport_security)
+    add_test(NAME StorageEncryptionTest COMMAND test_storage_encryption)
+    add_test(NAME RASPTest COMMAND test_rasp)
+    
     message(STATUS "Test executables configured:")
     message(STATUS "  - test_runtime_security (Kişi-2)")
     message(STATUS "  - test_hardening (Kişi-4)")
     message(STATUS "  - test_transport_security (Kişi-3)")
     message(STATUS "  - test_storage_encryption (Kişi-3)")
     message(STATUS "  - test_rasp (Kişi-5)")
+    message(STATUS "CTest tests registered successfully")
     message(STATUS "========================================")
 endif()

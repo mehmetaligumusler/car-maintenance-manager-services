@@ -2,20 +2,27 @@
 @setlocal enableextensions
 @cd /d "%~dp0"
 
-rem Get the current directory path
+:: ==============================================================
+:: GLOBAL PATH FIXES - ensures all tools are found
+:: ==============================================================
+set PATH=%PATH%;"C:\Program Files\OpenCppCoverage";"C:\ProgramData\chocolatey\bin";"%USERPROFILE%\.dotnet\tools"
+
+:: ==============================================================
+:: CAPTURE CURRENT DIRECTORY
+:: ==============================================================
 for %%A in ("%~dp0.") do (
     set "currentDir=%%~fA"
 )
 
-::echo Clean Project
-::call 9-clean-project.bat
-
-echo Create the "release" folder and its contents
+:: ==============================================================
+:: CLEAN AND RECREATE FOLDERS
+:: ==============================================================
+echo Creating main folders...
 mkdir publish_simple
 mkdir release_simple
 mkdir build_simple
 
-echo Create the "docs" folder and its contents
+echo Creating documentation folders...
 mkdir docs
 cd docs
 mkdir coverxygenlibwin
@@ -27,135 +34,171 @@ mkdir doxygentestwin
 mkdir testresultswin
 cd ..
 
-echo Create the "site" folder and its contents
 mkdir site
+echo Folders recreated successfully.
 
-echo Folders are Recreated successfully.
-
-echo Generate Documentation
-
+:: ==============================================================
+:: GENERATE DOXYGEN DOCUMENTATION
+:: ==============================================================
+echo Generating Doxygen documentation...
 set STRIP_FROM_PATH=%currentDir%
 
-echo Generate HTML/LATEX/RTF/XML Documentation for Library (No Source Code Only Headers)
+echo Generating Library documentation...
 call doxygen DoxyfileLibWin
 
-echo Generate HTML/LATEX/RTF/XML Documentation for Unit Tests (Test Sources and Test Data Sets)
+echo Generating Unit Test documentation...
 call doxygen DoxyfileTestWin
 
-echo Not: coverxygen uses doxygen xml output for coverage
-
-echo Run Documentation Coverage Data Collector for Library (No Source Code Only Headers)
+:: ==============================================================
+:: DOCUMENTATION COVERAGE
+:: ==============================================================
+echo Running Coverxygen for Library...
 call python -m coverxygen --xml-dir ./docs/doxygenlibwin/xml --src-dir ./ --format lcov --output ./docs/coverxygenlibwin/lcov_doxygen_lib_win.info
 
-echo Run Documentation Coverage Data Collector for Unit Tests (Test Sources and Test Data Sets)
+echo Running Coverxygen for Unit Tests...
 call python -m coverxygen --xml-dir ./docs/doxygentestwin/xml --src-dir ./ --format lcov --output ./docs/coverxygentestwin/lcov_doxygen_test_win.info
-rem call python -m coverxygen --xml-dir ./docs/doxygen/xml --src-dir ./ --format lcov --output ./docs/coverxygen/lcov.info --prefix %currentDir%\
 
-rem echo Run lcov genhtml
-rem call perl C:\ProgramData\chocolatey\lib\lcov\tools\bin\genhtml --legend --title "Documentation Coverage Report" ./docs/coverxygen/lcov.info -o docs/coverxygen
+:: ==============================================================
+:: DOC COVERAGE REPORTS (REPORTGENERATOR)
+:: ==============================================================
+echo Generating Documentation Coverage HTML (Library)...
+call reportgenerator ^
+    "-title:Car Maintenance Library Documentation Coverage Report (Windows)" ^
+    "-reports:**/lcov_doxygen_lib_win.info" ^
+    "-targetdir:docs/coverxygenlibwin" ^
+    "-reporttypes:Html" ^
+    "-filefilters:-*.md;-*.xml;-*[generated];-*build*" ^
+    "-historydir:report_doc_lib_hist_win"
 
-echo Run Documentation Coverage Report Generator for Library 
-call reportgenerator "-title:Car Maintenance Library Documentation Coverage Report (Windows)" "-reports:**/lcov_doxygen_lib_win.info" "-targetdir:docs/coverxygenlibwin" "-reporttypes:Html" "-filefilters:-*.md;-*.xml;-*[generated];-*build*" "-historydir:report_doc_lib_hist_win"
-call reportgenerator "-reports:**/lcov_doxygen_lib_win.info" "-targetdir:assets/doccoveragelibwin" "-reporttypes:Badges" "-filefilters:-*.md;-*.xml;-*[generated];-*build*"
+call reportgenerator ^
+    "-reports:**/lcov_doxygen_lib_win.info" ^
+    "-targetdir:assets/doccoveragelibwin" ^
+    "-reporttypes:Badges" ^
+    "-filefilters:-*.md;-*.xml;-*[generated];-*build*"
 
-echo Run Documentation Coverage Report Generator for Unit Tests 
-call reportgenerator "-title:Car Maintenance Library Test Documentation Coverage Report (Windows)" "-reports:**/lcov_doxygen_test_win.info" "-targetdir:docs/coverxygentestwin" "-reporttypes:Html" "-filefilters:-*.md;-*.xml;-*[generated];-*build*" "-historydir:report_doc_test_hist_win"
-call reportgenerator "-reports:**/lcov_doxygen_test_win.info" "-targetdir:assets/doccoveragetestwin" "-reporttypes:Badges" "-filefilters:-*.md;-*.xml;-*[generated];-*build*"
+echo Generating Documentation Coverage HTML (Tests)...
+call reportgenerator ^
+    "-title:Car Maintenance Test Documentation Coverage Report (Windows)" ^
+    "-reports:**/lcov_doxygen_test_win.info" ^
+    "-targetdir:docs/coverxygentestwin" ^
+    "-reporttypes:Html" ^
+    "-filefilters:-*.md;-*.xml;-*[generated];-*build*" ^
+    "-historydir:report_doc_test_hist_win"
 
-echo Testing Application with Coverage
-echo Configure CMAKE
+call reportgenerator ^
+    "-reports:**/lcov_doxygen_test_win.info" ^
+    "-targetdir:assets/doccoveragetestwin" ^
+    "-reporttypes:Badges" ^
+    "-filefilters:-*.md;-*.xml;-*[generated];-*build*"
+
+:: ==============================================================
+:: BUILD AND TEST
+:: ==============================================================
+echo Building project in DEBUG mode (for coverage)...
 call cmake -B build_simple -DCMAKE_BUILD_TYPE=Debug -G "Visual Studio 17 2022" -DCMAKE_INSTALL_PREFIX:PATH=publish_simple
-echo Build CMAKE Debug/Release
 call cmake --build build_simple --config Debug -j4
-call cmake --build build_simple --config Release -j4
-rem call cmake --install build_simple --strip
+
+echo Installing debug and release builds...
 start "Install Debug" cmake --install build_simple --config Debug --strip
 start "Install Release" cmake --install build_simple --config Release --strip
-echo Test CMAKE
+
+echo Running unit tests...
 cd build_simple
-:: Test are already run with OpenCppCoverage...
-::call ctest -C Debug -j4 --output-on-failure --output-log test_results_windows.log
 call ctest -C Debug -j4 --output-junit testResults_windows.xml --output-log test_results_windows.log
 call junit2html testResults_windows.xml testResults_windows.html
 call copy testResults_windows.html "..\docs\testresultswin\index.html"
 cd ..
 
-echo Generate Test Coverage Data for Utility
-call OpenCppCoverage.exe --export_type=binary:utility_tests_unit_win.cov --sources src\utility\src --sources src\utility\header --sources src\tests\utility -- build_simple\build\Debug\utility_tests.exe
+:: ==============================================================
+:: CODE COVERAGE (OpenCppCoverage)
+:: ==============================================================
+echo Generating code coverage with available tests...
+call "C:\Program Files\OpenCppCoverage\OpenCppCoverage.exe" ^
+    --sources src\carmaintenance\src ^
+    --sources src\carmaintenance\header ^
+    --modules build_simple\build\Debug ^
+    --export_type binary:test_runtime_security.cov ^
+    -- .\build_simple\build\Debug\test_runtime_security.exe
 
-echo Generate Test Coverage Data for Car Maintenance
-call OpenCppCoverage.exe --export_type=binary:carmaintenance_tests_unit_win.cov --sources src\carmaintenance\src --sources src\carmaintenance\header --sources src\tests\carmaintenance -- build_simple\build\Debug\carmaintenance_tests.exe
+call "C:\Program Files\OpenCppCoverage\OpenCppCoverage.exe" ^
+    --sources src\carmaintenance\src ^
+    --sources src\carmaintenance\header ^
+    --modules build_simple\build\Debug ^
+    --export_type binary:test_hardening.cov ^
+    -- .\build_simple\build\Debug\test_hardening.exe
 
-echo Generate Test Coverage Data for Car Maintenance App and Combine Results
-call OpenCppCoverage.exe --input_coverage=utility_tests_unit_win.cov --input_coverage=carmaintenance_tests_unit_win.cov --export_type=cobertura:carmaintenanceapp_unit_win_cobertura.xml --sources src\utility\src --sources src\utility\header --sources src\carmaintenance\src --sources src\carmaintenance\header --sources src\carmaintenanceapp\src --sources src\carmaintenanceapp\header --sources src\tests\utility --sources src\tests\carmaintenance -- build_simple\build\Debug\carmaintenanceapp.exe
+call "C:\Program Files\OpenCppCoverage\OpenCppCoverage.exe" ^
+    --sources src\carmaintenance\src ^
+    --sources src\carmaintenance\header ^
+    --modules build_simple\build\Debug ^
+    --export_type binary:test_transport.cov ^
+    -- .\build_simple\build\Debug\test_transport_security.exe
 
-echo Generate Unit Test Coverage Report
-call reportgenerator "-title:Car Maintenance Library Unit Test Coverage Report (Windows)" "-targetdir:docs/coveragereportlibwin" "-reporttypes:Html" "-reports:**/carmaintenanceapp_unit_win_cobertura.xml" "-sourcedirs:src/utility/src;src/utility/header;src/carmaintenance/src;src/carmaintenance/header;src/carmaintenanceapp/src;src/carmaintenanceapp/header;src/tests/utility;src/tests/carmaintenance" "-filefilters:-*minkernel\*;-*gtest*;-*a\_work\*;-*gtest-*;-*gtest.cc;-*gtest.h;-*build*" "-historydir:report_test_hist_win"
-call reportgenerator "-targetdir:assets/codecoveragelibwin" "-reporttypes:Badges" "-reports:**/carmaintenanceapp_unit_win_cobertura.xml" "-sourcedirs:src/utility/src;src/utility/header;src/carmaintenance/src;src/carmaintenance/header;src/carmaintenanceapp/src;src/carmaintenanceapp/header;src/tests/utility;src/tests/carmaintenance" "-filefilters:-*minkernel\*;-*gtest*;-*a\_work\*;-*gtest-*;-*gtest.cc;-*gtest.h;-*build*"
+call "C:\Program Files\OpenCppCoverage\OpenCppCoverage.exe" ^
+    --sources src\carmaintenance\src ^
+    --sources src\carmaintenance\header ^
+    --modules build_simple\build\Debug ^
+    --export_type binary:test_storage.cov ^
+    -- .\build_simple\build\Debug\test_storage_encryption.exe
 
-echo Copy the "assets" folder and its contents to "docs" recursively
+echo Combining all coverage results...
+call "C:\Program Files\OpenCppCoverage\OpenCppCoverage.exe" ^
+    --input_coverage=test_runtime_security.cov ^
+    --input_coverage=test_hardening.cov ^
+    --input_coverage=test_transport.cov ^
+    --input_coverage=test_storage.cov ^
+    --sources src\carmaintenance\src ^
+    --sources src\carmaintenance\header ^
+    --modules build_simple\build\Debug ^
+    --export_type cobertura:carmaintenanceapp_unit_win_cobertura.xml
+
+:: ==============================================================
+:: CODE COVERAGE REPORTS
+:: ==============================================================
+echo Generating HTML coverage reports...
+call reportgenerator ^
+    "-title:Car Maintenance Library Unit Test Coverage Report (Windows)" ^
+    "-targetdir:docs/coveragereportlibwin" ^
+    "-reporttypes:Html" ^
+    "-reports:**/carmaintenanceapp_unit_win_cobertura.xml" ^
+    "-sourcedirs:src/utility/src;src/utility/header;src/carmaintenance/src;src/carmaintenance/header;src/carmaintenanceapp/src;src/carmaintenanceapp/header;src/tests/utility;src/tests/carmaintenance" ^
+    "-filefilters:-*minkernel\*;-*gtest*;-*a_work\*;-*gtest-*;-*gtest.cc;-*gtest.h;-*build*" ^
+    "-historydir:report_test_hist_win"
+
+call reportgenerator ^
+    "-targetdir:assets/codecoveragelibwin" ^
+    "-reporttypes:Badges" ^
+    "-reports:**/carmaintenanceapp_unit_win_cobertura.xml" ^
+    "-sourcedirs:src/utility/src;src/utility/header;src/carmaintenance/src;src/carmaintenance/header;src/carmaintenanceapp/src;src/carmaintenanceapp/header;src/tests/utility;src/tests/carmaintenance" ^
+    "-filefilters:-*minkernel\*;-*gtest*;-*a_work\*;-*gtest-*;-*gtest.cc;-*gtest.h;-*build*"
+
+:: ==============================================================
+:: FINAL PACKAGING
+:: ==============================================================
+echo Copying assets and README...
 call robocopy assets "docs\assets" /E
-
-echo Copy the "README.md" file to "docs\index.md"
 call copy README.md "docs\index.md"
 
-echo Files and folders copied successfully.
-
-:: echo Generate Webpage
-:: call mkdocs build
-
-rem echo Publish Linux Binaries
-rem call dotnet publish -c Release -r linux-x64 --self-contained true -o publish/linux
-
-rem echo Publish MacOS Binaries
-rem call dotnet publish -c Release -r osx-x64 --self-contained true -o publish/macos
-
-rem echo Publish Windows Binaries
-rem call dotnet publish -c Release -r win-x64 --self-contained true -o publish/windows
-
-rem echo Package Linux Binaries
-rem call tar -czvf release/linux-binaries.tar.gz -C publish/linux .
-
-rem echo Package MacOS Binaries
-rem call tar -czvf release/macos-binaries.tar.gz -C publish/macos .
-
-echo Package Publish Windows Binaries
+echo Packaging deliverables...
 tar -czvf release_simple\windows-publish-binaries.tar.gz -C publish_simple .
-
-echo Package Publish Windows Binaries
 call robocopy src\utility\header "build_simple\build\Release" /E
 call robocopy src\carmaintenance\header "build_simple\build\Release" /E
 call robocopy src\carmaintenanceapp\header "build_simple\build\Release" /E
 tar -czvf release_simple\windows-release-binaries.tar.gz -C build_simple\build\Release .
-
-echo Package Publish Debug Windows Binaries
 call robocopy src\utility\header "build_simple\build\Debug" /E
 call robocopy src\carmaintenance\header "build_simple\build\Debug" /E
 call robocopy src\carmaintenanceapp\header "build_simple\build\Debug" /E
 tar -czvf release_simple\windows-debug-binaries.tar.gz -C build_simple\build\Debug .
 
-echo Package Publish Test Coverage Report
 tar -czvf release_simple\windows-test-coverage-report.tar.gz -C docs\coveragereportlibwin .
-
-echo Package Publish Library Doc Coverage Report
 tar -czvf release_simple\windows-lib-doc-coverage-report.tar.gz -C docs\coverxygenlibwin .
-
-echo Package Publish Unit Test Doc Coverage Report
 tar -czvf release_simple\windows-test-doc-coverage-report.tar.gz -C docs\coverxygentestwin .
-
-echo Package Publish Library Documentation
 tar -czvf release_simple\windows-doxygen-lib-documentation.tar.gz -C docs\doxygenlibwin .
-
-echo Package Publish Unit Test Documentation
 tar -czvf release_simple\windows-doxygen-test-documentation.tar.gz -C docs\doxygentestwin .
-
-echo Package Publish Test Results Report
 tar -czvf release_simple\windows-test-results-report.tar.gz -C docs\testresultswin .
 
 echo ....................
 echo Operation Completed!
+echo Coverage and documentation reports generated successfully!
 echo ....................
 pause
-
-
-
