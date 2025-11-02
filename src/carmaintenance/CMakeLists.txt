@@ -18,7 +18,7 @@ source_group("header" FILES ${LIB_HEADERS})
 source_group("src" FILES ${LIB_SOURCES})
 
 # Set Properties->General->Configuration Type to Dynamic Library (.dll/.so/.dylib)
-add_library(${LIBNAME} STATIC ${LIB_HEADERS} ${LIB_SOURCES} "src/service_history.cpp" "src/maintenance_reminders.cpp" "src/expense_logging.cpp" "src/fuel_efficiency.cpp" "src/diagnostic_tool.cpp" "src/component_status.cpp" "src/carmaintenancemenu.cpp") # for dynamic library use SHARED
+add_library(${LIBNAME} STATIC ${LIB_HEADERS} ${LIB_SOURCES}) # for dynamic library use SHARED
 
 target_include_directories(${LIBNAME} PUBLIC
 						   ${CMAKE_CURRENT_SOURCE_DIR}/../utility/header
@@ -36,7 +36,7 @@ install(TARGETS ${LIBNAME}
         RUNTIME DESTINATION bin )
 		
 # Copy required header to the installation include folder		
-install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/header/carmaintenance.h
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/header/carmaintenance_simple.h
         DESTINATION include)
 
 # Export the crypto target so other modules can use it

@@ -33,7 +33,7 @@ echo Running Test Executable
 
 call .\publish_simple\bin\utility_tests.exe
 call .\publish_simple\bin\carmaintenance_tests.exe
-call .\publish_simple\bin\carmaintenanceapp.exe
+call .\publish_simple\bin\carmaintenanceapp_simple.exe
 
 echo Files and folders copied successfully.
 
