@@ -38,11 +38,12 @@
 
 ## 🎯 Genel Bakış
 
-**Car Maintenance Manager**, araç sahiplerinin bakım kayıtlarını, masraflarını, yakıt tüketimini ve tanılama bilgilerini sistematik bir şekilde yönetmelerine olanak tanıyan kapsamlı bir masaüstü uygulamasıdır. 
+**Car Maintenance Manager**, araç sahiplerinin bakım kayıtlarını, masraflarını, yakıt tüketimini ve tanılama bilgilerini sistematik bir şekilde yönetmelerine olanak tanıyan kapsamlı bir masaüstü uygulamasıdır.
 
 Proje, **C/C++** programlama dilleri ile geliştirilmiş olup, **CMake** build sistemi kullanmaktadır. Windows, Linux ve macOS platformlarında çalışabilir.
 
 ### Ana Hedefler:
+
 - 📝 Araç servis geçmişini detaylı şekilde kaydetmek
 - ⏰ Zamanında bakım için akıllı hatırlatıcılar oluşturmak
 - 💰 Tüm araç masraflarını kategorize ederek takip etmek
@@ -57,9 +58,11 @@ Proje, **C/C++** programlama dilleri ile geliştirilmiş olup, **CMake** build s
 Bu projede **iki farklı versiyon** bulunmaktadır:
 
 ### 1️⃣ **Karmaşık Versiyon (Complex - Eski)** - Version 1.0
+
 **Dosyalar:** `*_complex.cpp`, `carmaintenance.h`, `carmaintenanceapp.cpp`
 
 **Kullanılan İleri Seviye Algoritmalar:**
+
 - 🌳 **B+ Tree** - Servis kayıtlarını hızlı arama/ekleme/silme için
 - ⛰️ **Min Heap** - Hatırlatıcıları öncelik sırasına göre yönetmek için
 - 🔗 **Linked List** - Masraf kayıtlarını dinamik olarak saklamak için
@@ -71,25 +74,30 @@ Bu projede **iki farklı versiyon** bulunmaktadır:
 - 🕸️ **BFS/DFS & SCC Algorithms** - Bağlantılı parça analizi için
 
 **Avantajları:**
+
 - İleri düzey algoritma kullanımı
 - Bellek optimizasyonu
 - Hızlı veri erişimi
 - Akademik değer
 
 **Dezavantajları:**
+
 - Karmaşık kod yapısı
 - Bakım zorluğu
 - Öğrenme eğrisi yüksek
 
 ### 2️⃣ **Basitleştirilmiş Versiyon (Simple - Yeni)** - Version 2.0
+
 **Dosyalar:** `*_simple.cpp`, `carmaintenance_simple.h`, `carmaintenanceapp_simple.cpp`
 
 **Kullanılan Teknolojiler:**
+
 - 🗄️ **SQLite3** - İlişkisel veritabanı yönetimi
 - 📊 **CRUD İşlemleri** - Basit Create, Read, Update, Delete operasyonları
 - 🔐 **Prepared Statements** - SQL injection koruması
 
 **Kaldırılan Karmaşık Yapılar:**
+
 - ❌ Huffman encoding/decoding
 - ❌ XOR Linked List
 - ❌ KMP search algorithm
@@ -97,6 +105,7 @@ Bu projede **iki farklı versiyon** bulunmaktadır:
 - ❌ Binary dosya sıkıştırma
 
 **Avantajları:**
+
 - Temiz ve anlaşılır kod
 - Kolay bakım
 - Standart veritabanı kullanımı
@@ -104,6 +113,7 @@ Bu projede **iki farklı versiyon** bulunmaktadır:
 - %50 daha az kod satırı
 
 **Dezavantajları:**
+
 - Daha az algoritma çeşitliliği
 - SQLite'a bağımlılık
 
@@ -112,42 +122,49 @@ Bu projede **iki farklı versiyon** bulunmaktadır:
 ## ✨ Özellikler
 
 ### 1. 👤 **Kullanıcı Kimlik Doğrulama**
+
 - Kullanıcı kaydı (Register)
 - Giriş yapma (Login)
 - Misafir modu (Guest Mode)
 - Kullanıcı bazlı veri ayrımı
 
 ### 2. 📋 **Servis Geçmişi Yönetimi**
+
 - Tüm araç servislerinin detaylı kaydı
 - Servis kayıtlarını görüntüleme, düzenleme ve silme
 - Servis türü, tarih, kilometre ve maliyet takibi
 - B+ tree yapısı ile hızlı arama (Karmaşık versiyonda)
 
 ### 3. ⏰ **Bakım Hatırlatıcıları**
+
 - Yaklaşan bakımlar için otomatik hatırlatıcılar
 - Yağ değişimi, lastik rotasyonu gibi periyodik bakımlar
 - Kilometre bazlı hatırlatıcılar
 - Min heap ile öncelikli hatırlatıcı yönetimi (Karmaşık versiyonda)
 
 ### 4. 💰 **Masraf Kaydı**
+
 - Tüm araç masraflarının kategorik takibi
 - Masraf raporları ve toplamlar
 - Aylık/yıllık masraf analizi
 - Sparse matrix ile verimli hesaplama (Karmaşık versiyonda)
 
 ### 5. ⛽ **Yakıt Verimliliği Takibi**
+
 - Yakıt tüketimi kayıtları
 - Litre/100km hesaplamaları
 - Maliyet analizi
 - Stack/Queue ile veri yönetimi (Karmaşık versiyonda)
 
 ### 6. 🔧 **Tanılama Araçları**
+
 - Hata kodu kayıtları
 - Performans taraması
 - Hata log analizi
 - KMP algoritması ile hızlı arama (Karmaşık versiyonda)
 
 ### 7. 🔩 **Parça Durum Takibi**
+
 - Araç parçalarının sağlık durumu izleme
 - Parça değişim geçmişi
 - Bağlantılı parça analizi
@@ -245,9 +262,9 @@ cen429-2025-2026-12-mehmetali-gumusler-cpp/
 │   └── build/Release/
 │       └── carmaintenanceapp_simple.exe
 │
-├── 📂 build_win/                 # ❌ Complex versiyon build klasörü (Windows)
-├── 📂 publish_win/               # Publish klasörü (Windows)
-├── 📂 release_win/               # Release paketleri (Windows)
+├── 📂 build_simple/                 # ❌ Complex versiyon build klasörü (Windows)
+├── 📂 publish_simple/               # Publish klasörü (Windows)
+├── 📂 release_simple/               # Release paketleri (Windows)
 │
 ├── 📂 docs/                      # Dokümantasyon
 │   ├── architecture.md           # Mimari dokümantasyonu
@@ -290,6 +307,7 @@ cen429-2025-2026-12-mehmetali-gumusler-cpp/
 ```
 
 ### 📌 Dosya Adlandırma Sistemi:
+
 - `*_simple.*` → Basitleştirilmiş versiyon (SQLite tabanlı)
 - `*_complex.*` veya temel isim → Karmaşık versiyon (Algoritma tabanlı)
 - `*.orig` → Yedek/orijinal dosyalar
@@ -299,35 +317,40 @@ cen429-2025-2026-12-mehmetali-gumusler-cpp/
 ## 🛠️ Teknolojiler ve Bağımlılıklar
 
 ### Ana Teknolojiler:
+
 - **C/C++** (C++11 standardı)
 - **CMake** 3.12+ (Build sistemi)
 - **SQLite3** (Veritabanı - Simple versiyon)
 
 ### Geliştirme Araçları:
-| Araç | Amaç | Platform |
-|------|------|----------|
-| **Visual Studio 2022** | IDE & Compiler | Windows |
-| **GCC/G++** | Compiler | Linux |
-| **Clang** | Compiler | macOS |
-| **Doxygen** | Kod dokümantasyonu | Tümü |
-| **AStyle** | Kod formatlama | Tümü |
-| **OpenCppCoverage** | Test kapsama | Windows |
-| **ReportGenerator** | Kapsama raporları | Windows |
-| **Coverxygen** | Dokümantasyon kapsama | Tümü |
-| **MkDocs** | Web dokümantasyonu | Tümü |
-| **PlantUML** | UML diyagramları | Tümü |
+
+| Araç                   | Amaç                  | Platform |
+| ---------------------- | --------------------- | -------- |
+| **Visual Studio 2022** | IDE & Compiler        | Windows  |
+| **GCC/G++**            | Compiler              | Linux    |
+| **Clang**              | Compiler              | macOS    |
+| **Doxygen**            | Kod dokümantasyonu    | Tümü     |
+| **AStyle**             | Kod formatlama        | Tümü     |
+| **OpenCppCoverage**    | Test kapsama          | Windows  |
+| **ReportGenerator**    | Kapsama raporları     | Windows  |
+| **Coverxygen**         | Dokümantasyon kapsama | Tümü     |
+| **MkDocs**             | Web dokümantasyonu    | Tümü     |
+| **PlantUML**           | UML diyagramları      | Tümü     |
 
 ### Paket Yöneticileri:
+
 - **Chocolatey** (Windows)
 - **Scoop** (Windows)
 - **APT** (Linux/Ubuntu)
 - **Homebrew** (macOS)
 
 ### Test Araçları:
+
 - **CTest** (CMake test runner)
 - **Google Test** (Unit testing framework - opsiyonel)
 
 ### Versiyonlama ve Dağıtım:
+
 - **Git** & **GitHub**
 - **Git Hooks** (Pre-commit, Pre-push)
 
@@ -338,6 +361,7 @@ cen429-2025-2026-12-mehmetali-gumusler-cpp/
 ### Ön Gereksinimler
 
 #### Windows:
+
 ```batch
 # 1. Git yükleyin (https://git-scm.com/)
 # 2. Visual Studio 2022 Community Edition yükleyin
@@ -349,6 +373,7 @@ cen429-2025-2026-12-mehmetali-gumusler-cpp/
 ```
 
 #### Linux/WSL:
+
 ```bash
 # Temel araçları yükleyin
 sudo apt-get update
@@ -356,6 +381,7 @@ sudo apt-get install -y build-essential cmake git sqlite3 libsqlite3-dev
 ```
 
 #### macOS:
+
 ```bash
 # Homebrew ile
 brew install cmake git sqlite3
@@ -366,12 +392,14 @@ brew install cmake git sqlite3
 ### Adım Adım Kurulum
 
 #### 1️⃣ Projeyi Klonlayın
+
 ```bash
 git clone https://github.com/mehmetaligumusler/cen429-2025-2026-12-mehmetali-gumusler-cpp.git
 cd cen429-2025-2026-12-mehmetali-gumusler-cpp
 ```
 
 #### 2️⃣ Submodule'leri Başlatın (Eğer varsa)
+
 ```batch
 # Windows
 0-init-submodules.bat
@@ -381,6 +409,7 @@ git submodule update --init --recursive
 ```
 
 #### 3️⃣ Git Hooks'u Yapılandırın (Opsiyonel)
+
 ```batch
 # Windows
 1-configure-git-hooks.bat
@@ -393,6 +422,7 @@ chmod +x .git/hooks/pre-push
 ```
 
 #### 4️⃣ Paket Yöneticilerini Kurun (Sadece Windows)
+
 ```batch
 3-install-package-manager.bat
 ```
@@ -400,11 +430,13 @@ chmod +x .git/hooks/pre-push
 #### 5️⃣ Geliştirme Ortamını Kurun
 
 **Windows:**
+
 ```batch
 4-install-windows-enviroment.bat
 ```
 
 **Linux/WSL:**
+
 ```bash
 chmod +x 4-install-wsl-environment.sh
 ./4-install-wsl-environment.sh
@@ -413,6 +445,7 @@ chmod +x 4-install-wsl-environment.sh
 #### 6️⃣ SQLite Kurulumu
 
 **Windows:**
+
 ```batch
 # Otomatik
 install_sqlite.bat
@@ -424,11 +457,13 @@ choco install sqlite -y
 ```
 
 **Linux/WSL:**
+
 ```bash
 sudo apt-get install sqlite3 libsqlite3-dev
 ```
 
 **macOS:**
+
 ```bash
 brew install sqlite3
 ```
@@ -440,6 +475,7 @@ brew install sqlite3
 ### Basitleştirilmiş Versiyon (Önerilen - Başlangıç İçin)
 
 #### Windows:
+
 ```batch
 # Otomatik build ve çalıştırma
 build_simple_app.bat
@@ -455,6 +491,7 @@ cmake --build . --config Release
 ```
 
 #### Linux/WSL:
+
 ```bash
 # Build
 mkdir build_simple
@@ -469,6 +506,7 @@ make
 ### Karmaşık Versiyon (İleri Seviye Algoritmalar)
 
 #### Windows:
+
 ```batch
 # Tam build, test ve paketleme
 7-build-app-windows.bat
@@ -484,6 +522,7 @@ make
 ```
 
 #### Linux/WSL:
+
 ```bash
 chmod +x 7-build-app-linux.sh
 ./7-build-app-linux.sh
@@ -546,6 +585,7 @@ chmod +x 7-build-app-linux.sh
 ### SQLite Veritabanı: `carmaintenance.db`
 
 #### 1. **users** Tablosu
+
 ```sql
 CREATE TABLE users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -554,11 +594,13 @@ CREATE TABLE users (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 ```
+
 **Amaç:** Kullanıcı kimlik bilgilerini saklar
 
 ---
 
 #### 2. **services** Tablosu
+
 ```sql
 CREATE TABLE services (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -571,11 +613,13 @@ CREATE TABLE services (
     FOREIGN KEY(user_id) REFERENCES users(id)
 );
 ```
+
 **Amaç:** Servis kayıtlarını saklar (Yağ değişimi, fren bakımı vb.)
 
 ---
 
 #### 3. **reminders** Tablosu
+
 ```sql
 CREATE TABLE reminders (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -588,11 +632,13 @@ CREATE TABLE reminders (
     FOREIGN KEY(user_id) REFERENCES users(id)
 );
 ```
+
 **Amaç:** Bakım hatırlatıcılarını saklar
 
 ---
 
 #### 4. **expenses** Tablosu
+
 ```sql
 CREATE TABLE expenses (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -604,11 +650,13 @@ CREATE TABLE expenses (
     FOREIGN KEY(user_id) REFERENCES users(id)
 );
 ```
+
 **Amaç:** Masraf kayıtlarını kategorik olarak saklar
 
 ---
 
 #### 5. **fuel_records** Tablosu
+
 ```sql
 CREATE TABLE fuel_records (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -620,11 +668,13 @@ CREATE TABLE fuel_records (
     FOREIGN KEY(user_id) REFERENCES users(id)
 );
 ```
+
 **Amaç:** Yakıt tüketim verilerini saklar
 
 ---
 
 #### 6. **diagnostics** Tablosu
+
 ```sql
 CREATE TABLE diagnostics (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -637,11 +687,13 @@ CREATE TABLE diagnostics (
     FOREIGN KEY(user_id) REFERENCES users(id)
 );
 ```
+
 **Amaç:** Araç tanılama ve hata kodlarını saklar
 
 ---
 
 #### 7. **components** Tablosu
+
 ```sql
 CREATE TABLE components (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -654,11 +706,13 @@ CREATE TABLE components (
     FOREIGN KEY(user_id) REFERENCES users(id)
 );
 ```
+
 **Amaç:** Araç parçalarının durumunu takip eder
 
 ---
 
 ### Veritabanı İlişkileri:
+
 ```
 users (1) ──┬── (N) services
             ├── (N) reminders
@@ -675,6 +729,7 @@ users (1) ──┬── (N) services
 ### Build Komutları
 
 #### Simple Versiyon:
+
 ```batch
 # Windows - Otomatik
 build_simple_app.bat
@@ -692,6 +747,7 @@ make -j4
 ```
 
 #### Complex Versiyon:
+
 ```batch
 # Windows - Tam build + test + dokümantasyon
 7-build-app-windows.bat
@@ -710,7 +766,7 @@ make -j4
 
 ```batch
 # Windows
-cd build_win
+cd build_simple
 ctest -C Debug -j4 --output-on-failure
 
 # Linux
@@ -756,18 +812,19 @@ astyle --options=astyle-options.txt --recursive "src/*.cpp,*.h"
 
 ### Test Coverage (Kod Kapsama)
 
-| Coverage Type | Windows OS | Linux OS (WSL-Ubuntu 20.04) |
-|--------------|-----------|---------------------------|
+| Coverage Type     | Windows OS                                                         | Linux OS (WSL-Ubuntu 20.04)                                          |
+| ----------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------- |
 | **Line Coverage** | ![Line Coverage](assets/codecoveragelibwin/badge_linecoverage.svg) | ![Line Coverage](assets/codecoverageliblinux/badge_linecoverage.svg) |
 
 ### Documentation Coverage (Dokümantasyon Kapsama)
 
-| Platform | Coverage |
-|----------|----------|
-| **Windows** | ![Doc Coverage](assets/doccoveragelibwin/badge_linecoverage.svg) |
-| **Linux** | ![Doc Coverage](assets/doccoverageliblinux/badge_linecoverage.svg) |
+| Platform    | Coverage                                                           |
+| ----------- | ------------------------------------------------------------------ |
+| **Windows** | ![Doc Coverage](assets/doccoveragelibwin/badge_linecoverage.svg)   |
+| **Linux**   | ![Doc Coverage](assets/doccoverageliblinux/badge_linecoverage.svg) |
 
 ### Kapsama Raporları:
+
 - **Test Coverage:** `docs/coveragereportlibwin/index.html`
 - **Doc Coverage (Library):** `docs/coverxygenlibwin/index.html`
 - **Doc Coverage (Tests):** `docs/coverxygentestwin/index.html`
@@ -775,12 +832,12 @@ astyle --options=astyle-options.txt --recursive "src/*.cpp,*.h"
 
 ### İstatistikler
 
-| Metrik | Karmaşık Versiyon | Basit Versiyon |
-|--------|------------------|---------------|
-| **Kod Satırı** | ~3000+ | ~1500 |
-| **Algoritma Karmaşıklığı** | O(n log n) | O(1) - O(n) |
-| **Dosya Sayısı** | 18+ | 9 |
-| **Veri Yönetimi** | Binary dosyalar | SQLite DB |
+| Metrik                     | Karmaşık Versiyon | Basit Versiyon |
+| -------------------------- | ----------------- | -------------- |
+| **Kod Satırı**             | ~3000+            | ~1500          |
+| **Algoritma Karmaşıklığı** | O(n log n)        | O(1) - O(n)    |
+| **Dosya Sayısı**           | 18+               | 9              |
+| **Veri Yönetimi**          | Binary dosyalar   | SQLite DB      |
 
 ---
 
@@ -788,15 +845,15 @@ astyle --options=astyle-options.txt --recursive "src/*.cpp,*.h"
 
 ### 🚫 KLASÖR İSİMLERİNİ DEĞİŞTİRMEYİN!
 
-**UYARI:** Bu projedeki klasör ve dosya isimleri, `.bat` dosyaları içindeki otomasyonlarda **sabit kodlanmış** (hardcoded) olarak kullanılmaktadır. 
+**UYARI:** Bu projedeki klasör ve dosya isimleri, `.bat` dosyaları içindeki otomasyonlarda **sabit kodlanmış** (hardcoded) olarak kullanılmaktadır.
 
 Aşağıdaki klasör isimlerini değiştirirseniz, bat dosyaları **ÇALIŞMAZ**:
 
 ```batch
-❌ build_win/              # 7-build-app-windows.bat içinde kullanılıyor
+❌ build_simple/              # 7-build-app-windows.bat içinde kullanılıyor
 ❌ build_simple/           # build_simple_app.bat içinde kullanılıyor
-❌ publish_win/            # 7-build-app-windows.bat içinde kullanılıyor
-❌ release_win/            # 7-build-app-windows.bat içinde kullanılıyor
+❌ publish_simple/            # 7-build-app-windows.bat içinde kullanılıyor
+❌ release_simple/            # 7-build-app-windows.bat içinde kullanılıyor
 ❌ docs/                   # Tüm dokümantasyon scriptlerinde
 ❌ assets/                 # Badge ve görsel dosyaları için
 ❌ src/carmaintenance/     # CMakeLists.txt ve bat dosyalarında
@@ -804,15 +861,17 @@ Aşağıdaki klasör isimlerini değiştirirseniz, bat dosyaları **ÇALIŞMAZ**
 ```
 
 **Neden?**
+
 ```batch
 # Örnek: 7-build-app-windows.bat içinde
-mkdir build_win
-cd build_win
-cmake -B build_win -DCMAKE_BUILD_TYPE=Debug ...
-tar -czvf release_win\windows-release-binaries.tar.gz ...
+mkdir build_simple
+cd build_simple
+cmake -B build_simple -DCMAKE_BUILD_TYPE=Debug ...
+tar -czvf release_simple\windows-release-binaries.tar.gz ...
 ```
 
 Bu bat dosyaları bu klasör isimlerini **doğrudan** kullanır. İsimleri değiştirirseniz:
+
 - ✅ Build başarısız olur
 - ✅ Dosyalar yanlış yere kaydedilir
 - ✅ Paketleme çalışmaz
@@ -825,14 +884,14 @@ Eğer mutlaka değiştirmek istiyorsanız, **tüm `.bat` dosyalarını** manuel 
 
 ### 🔄 Hangi Versiyonu Kullanmalıyım?
 
-| Durum | Önerilen Versiyon |
-|-------|------------------|
-| Başlangıç seviyesi C++ | ✅ **Simple** |
-| Hızlı prototipleme | ✅ **Simple** |
-| Production kullanım | ✅ **Simple** (güvenlik iyileştirmeleriyle) |
-| Algoritma öğrenme | ✅ **Complex** |
-| Akademik proje | ✅ **Complex** |
-| Bellek optimizasyonu | ✅ **Complex** |
+| Durum                  | Önerilen Versiyon                           |
+| ---------------------- | ------------------------------------------- |
+| Başlangıç seviyesi C++ | ✅ **Simple**                               |
+| Hızlı prototipleme     | ✅ **Simple**                               |
+| Production kullanım    | ✅ **Simple** (güvenlik iyileştirmeleriyle) |
+| Algoritma öğrenme      | ✅ **Complex**                              |
+| Akademik proje         | ✅ **Complex**                              |
+| Bellek optimizasyonu   | ✅ **Complex**                              |
 
 ---
 
@@ -841,14 +900,17 @@ Eğer mutlaka değiştirmek istiyorsanız, **tüm `.bat` dosyalarını** manuel 
 ### ⚠️ Bilinen Güvenlik Sorunları (Simple Versiyon)
 
 1. **Şifre Güvenliği:**
+
    - ❌ Şifreler düz metin olarak saklanıyor
    - ✅ **Çözüm:** SHA-256 veya bcrypt ile hashleme ekleyin
 
 2. **SQL Injection:**
+
    - ✅ Prepared statements kullanılıyor (Güvenli)
    - ⚠️ Kullanıcı inputlarını doğrulamayı unutmayın
 
 3. **Input Validation:**
+
    - ⚠️ Minimal input doğrulama
    - ✅ **Çözüm:** Tüm kullanıcı inputlarını validate edin
 
@@ -930,6 +992,7 @@ bool authenticate_user_db(const char *username, const char *password) {
 </table>
 
 ### Danışman:
+
 - **Uğur CORUH** - Proje Danışmanı
 
 ---
@@ -991,6 +1054,7 @@ Bu projenin geliştirilmesinde katkıda bulunan herkese teşekkür ederiz:
 ### Katkıda Bulunun
 
 Projeye katkıda bulunmak isterseniz:
+
 1. Fork edin
 2. Feature branch oluşturun (`git checkout -b feature/AmazingFeature`)
 3. Değişikliklerinizi commit edin (`git commit -m 'Add some AmazingFeature'`)
@@ -1002,6 +1066,7 @@ Projeye katkıda bulunmak isterseniz:
 ## 📚 Ek Kaynaklar
 
 ### Dokümantasyon:
+
 - [Mimari Dokümantasyonu](docs/architecture.md)
 - [Geliştirici Kılavuzu](docs/developers.md)
 - [Güvenlik Politikası](docs/security.md)
@@ -1009,6 +1074,7 @@ Projeye katkıda bulunmak isterseniz:
 - [Proje Özet Raporu](PROJE_OZET.md)
 
 ### Dış Bağlantılar:
+
 - [CMake Documentation](https://cmake.org/documentation/)
 - [SQLite Documentation](https://www.sqlite.org/docs.html)
 - [Doxygen Manual](https://www.doxygen.nl/manual/)
@@ -1029,16 +1095,16 @@ Projeye katkıda bulunmak isterseniz:
 
 ## 📈 Proje Durumu
 
-| Özellik | Durum |
-|---------|-------|
-| ✅ Basit Versiyon (Simple) | Tamamlandı & Test Edildi |
+| Özellik                        | Durum                    |
+| ------------------------------ | ------------------------ |
+| ✅ Basit Versiyon (Simple)     | Tamamlandı & Test Edildi |
 | ✅ Karmaşık Versiyon (Complex) | Tamamlandı & Test Edildi |
-| ✅ SQLite Entegrasyonu | Çalışıyor |
-| ✅ Windows Build | Başarılı |
-| ✅ Linux Build | Başarılı |
-| ⏳ macOS Build | Test Edilmedi |
-| ⏳ Unit Tests | Devam Ediyor |
-| ⏳ Güvenlik İyileştirmeleri | Planlı |
+| ✅ SQLite Entegrasyonu         | Çalışıyor                |
+| ✅ Windows Build               | Başarılı                 |
+| ✅ Linux Build                 | Başarılı                 |
+| ⏳ macOS Build                 | Test Edilmedi            |
+| ⏳ Unit Tests                  | Devam Ediyor             |
+| ⏳ Güvenlik İyileştirmeleri    | Planlı                   |
 
 ---
 
@@ -1053,7 +1119,6 @@ Projeye katkıda bulunmak isterseniz:
 - **Algoritma Sayısı (Complex):** 10+
 
 ---
-
 
 ---
 

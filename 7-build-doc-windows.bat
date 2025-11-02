@@ -11,9 +11,9 @@ for %%A in ("%~dp0.") do (
 ::call 9-clean-project.bat
 
 echo Create the "release" folder and its contents
-mkdir publish_win
-mkdir release_win
-mkdir build_win
+mkdir publish_simple
+mkdir release_simple
+mkdir build_simple
 
 echo Create the "docs" folder and its contents
 mkdir docs
@@ -70,16 +70,16 @@ call copy README.md "docs\index.md"
 echo Files and folders copied successfully.
 
 echo Package Publish Library Doc Coverage Report
-tar -czvf release_win\windows-lib-doc-coverage-report.tar.gz -C docs\coverxygenlibwin .
+tar -czvf release_simple\windows-lib-doc-coverage-report.tar.gz -C docs\coverxygenlibwin .
 
 echo Package Publish Unit Test Doc Coverage Report
-tar -czvf release_win\windows-test-doc-coverage-report.tar.gz -C docs\coverxygentestwin .
+tar -czvf release_simple\windows-test-doc-coverage-report.tar.gz -C docs\coverxygentestwin .
 
 echo Package Publish Library Documentation
-tar -czvf release_win\windows-doxygen-lib-documentation.tar.gz -C docs\doxygenlibwin .
+tar -czvf release_simple\windows-doxygen-lib-documentation.tar.gz -C docs\doxygenlibwin .
 
 echo Package Publish Unit Test Documentation
-tar -czvf release_win\windows-doxygen-test-documentation.tar.gz -C docs\doxygentestwin .
+tar -czvf release_simple\windows-doxygen-test-documentation.tar.gz -C docs\doxygentestwin .
 
 echo ....................
 echo Operation Completed!
