@@ -50,5 +50,6 @@ endif()
 # Car Maintenance tests
 if(ENABLE_CARMAINTENANCE_SIMPLE)
 	add_subdirectory(carmaintenance)
+	add_subdirectory(carmaintenanceapp)
 endif()
 
