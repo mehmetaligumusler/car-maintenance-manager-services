@@ -253,122 +253,28 @@ message(STATUS "SQLite3 will be linked")
 message(STATUS "========================================")
 
 # ==============================================================================
-# TEST EXECUTABLES (Code Coverage & Validation)
+# TEST EXECUTABLES (Unified Google Test Suite)
 # ==============================================================================
 
-option(BUILD_TESTS "Build test executables for code coverage" ON)
+option(BUILD_TESTS "Build test executables with Google Test" ON)
 
 if(BUILD_TESTS)
     message(STATUS "========================================")
-    message(STATUS "Building Test Executables")
+    message(STATUS "Building Unified Test Suite")
     message(STATUS "========================================")
-    
-    # Test: Runtime Data Security
-    add_executable(test_runtime_security
-        ${ROOT}/test_runtime_security.cpp
-        ${ROOT}/carmaintenance/src/runtime_data_security.cpp
-    )
-    
-    target_include_directories(test_runtime_security PRIVATE 
-        ${ROOT}/carmaintenance/header
-    )
-    
-    # Test: Code Hardening
-    add_executable(test_hardening
-        ${ROOT}/test_hardening.cpp
-        ${ROOT}/carmaintenance/src/hardening.cpp
-        ${ROOT}/carmaintenance/src/runtime_data_security.cpp
-    )
-    
-    target_include_directories(test_hardening PRIVATE 
-        ${ROOT}/carmaintenance/header
-    )
-    
-    # Test: Transport Security
-    add_executable(test_transport_security
-        ${ROOT}/test_transport_security.cpp
-        ${ROOT}/carmaintenance/src/transport_security.cpp
-        ${ROOT}/carmaintenance/src/runtime_data_security.cpp
-    )
-    
-    target_include_directories(test_transport_security PRIVATE 
-        ${ROOT}/carmaintenance/header
-    )
-    
-    # Platform-specific crypto libraries for transport test
-    if(WIN32)
-        target_link_libraries(test_transport_security PRIVATE advapi32 crypt32)
-    else()
-        target_include_directories(test_transport_security PRIVATE ${OPENSSL_INCLUDE_DIR})
-        target_link_libraries(test_transport_security PRIVATE OpenSSL::Crypto)
-    endif()
-    
-    # Test: Storage Encryption
-    add_executable(test_storage_encryption
-        ${ROOT}/test_storage_encryption.cpp
-        ${ROOT}/carmaintenance/src/storage_encryption.cpp
-        ${ROOT}/carmaintenance/src/transport_security.cpp
-        ${ROOT}/carmaintenance/src/runtime_data_security.cpp
-    )
-    
-    target_include_directories(test_storage_encryption PRIVATE 
-        ${ROOT}/carmaintenance/header
-    )
-    
-    # Platform-specific crypto libraries for storage test
-    if(WIN32)
-        target_link_libraries(test_storage_encryption PRIVATE advapi32 crypt32)
-    else()
-        target_include_directories(test_storage_encryption PRIVATE ${OPENSSL_INCLUDE_DIR})
-        target_link_libraries(test_storage_encryption PRIVATE OpenSSL::Crypto)
-    endif()
-    
-    # Test: RASP (Runtime Application Self-Protection)
-    add_executable(test_rasp
-        ${ROOT}/test_rasp.cpp
-        ${ROOT}/carmaintenance/src/rasp.cpp
-        ${ROOT}/carmaintenance/src/hardening.cpp
-        ${ROOT}/carmaintenance/src/runtime_data_security.cpp
-    )
-    
-    target_include_directories(test_rasp PRIVATE 
-        ${ROOT}/carmaintenance/header
-    )
-    
-    # Platform-specific libraries for RASP test
-    if(WIN32)
-        target_link_libraries(test_rasp PRIVATE advapi32 crypt32)
-    else()
-        target_include_directories(test_rasp PRIVATE ${OPENSSL_INCLUDE_DIR})
-        target_link_libraries(test_rasp PRIVATE OpenSSL::Crypto)
-    endif()
-    
-    # Install test executables
-    install(TARGETS 
-        test_runtime_security
-        test_hardening
-        test_transport_security
-        test_storage_encryption
-        test_rasp
-        RUNTIME DESTINATION tests
-    )
     
     # Enable CTest
     enable_testing()
     
-    # Add tests to CTest
-    add_test(NAME RuntimeSecurityTest COMMAND test_runtime_security)
-    add_test(NAME HardeningTest COMMAND test_hardening)
-    add_test(NAME TransportSecurityTest COMMAND test_transport_security)
-    add_test(NAME StorageEncryptionTest COMMAND test_storage_encryption)
-    add_test(NAME RASPTest COMMAND test_rasp)
+    # Add tests subdirectory
+    add_subdirectory(${ROOT}/tests)
     
-    message(STATUS "Test executables configured:")
-    message(STATUS "  - test_runtime_security (Kişi-2)")
-    message(STATUS "  - test_hardening (Kişi-4)")
-    message(STATUS "  - test_transport_security (Kişi-3)")
-    message(STATUS "  - test_storage_encryption (Kişi-3)")
-    message(STATUS "  - test_rasp (Kişi-5)")
-    message(STATUS "CTest tests registered successfully")
+    message(STATUS "Unified test suite configured:")
+    message(STATUS "  - carmaintenance_tests (All Security & Functional Tests)")
+    message(STATUS "  - Runtime Data Security (Kişi-2)")
+    message(STATUS "  - Transport Security (Kişi-3)")
+    message(STATUS "  - Storage Encryption (Kişi-3)")
+    message(STATUS "  - Code Hardening (Kişi-4)")
+    message(STATUS "  - RASP Protection (Kişi-5)")
     message(STATUS "========================================")
 endif()
