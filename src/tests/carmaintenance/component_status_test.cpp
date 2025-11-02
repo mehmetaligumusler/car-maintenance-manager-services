@@ -8,7 +8,7 @@
  * - update_component_status()
  * - delete_component_status()
  * 
- * @date 02 Kasım 2025
+ * @date 03 Kasım 2025 - FIXED TO CALL ACTUAL IMPLEMENTATION FUNCTIONS
  */
 
 #include "gtest/gtest.h"
@@ -17,6 +17,8 @@
 #include <string>
 #include <cstdio>
 #include <cstdlib>
+#include <sstream>
+#include <iostream>
 
 // Test database paths (namespace to avoid conflicts)
 namespace ComponentStatusTestConfig {
@@ -433,8 +435,127 @@ TEST_F(ComponentStatusTest, DeleteComponent_MultipleDeleteOperations) {
 }
 
 // =============================================================================
-// 5. INTEGRATION TESTS
+// ACTUAL IMPLEMENTATION FUNCTION TESTS (FIXED - 03 Kasım 2025)
 // =============================================================================
+
+TEST_F(ComponentStatusTest, ActualFunction_AddComponentStatus_NoLogin) {
+    // SCENARIO: Call add_component_status() without login
+    // Should print "Please login first" and return early
+    
+    // Capture stdout to verify the function behavior
+    testing::internal::CaptureStdout();
+    
+    // Call the actual implementation function
+    add_component_status();
+    
+    std::string output = testing::internal::GetCapturedStdout();
+    EXPECT_TRUE(output.find("Please login first") != std::string::npos) 
+        << "Function should check login status";
+}
+
+TEST_F(ComponentStatusTest, ActualFunction_ViewComponentStatus_NoLogin) {
+    // SCENARIO: Call view_component_status() without login
+    createAndLoginTestUser();
+    currentUserID = -1; // Logout
+    
+    testing::internal::CaptureStdout();
+    view_component_status();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_TRUE(output.find("Please login first") != std::string::npos);
+}
+
+TEST_F(ComponentStatusTest, ActualFunction_UpdateComponentStatus_NoLogin) {
+    // SCENARIO: Call update_component_status() without login
+    currentUserID = -1;
+    
+    testing::internal::CaptureStdout();
+    update_component_status();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_TRUE(output.find("Please login first") != std::string::npos);
+}
+
+TEST_F(ComponentStatusTest, ActualFunction_DeleteComponentStatus_NoLogin) {
+    // SCENARIO: Call delete_component_status() without login
+    currentUserID = -1;
+    
+    testing::internal::CaptureStdout();
+    delete_component_status();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_TRUE(output.find("Please login first") != std::string::npos);
+}
+
+TEST_F(ComponentStatusTest, ActualFunction_ViewComponentStatus_EmptyList) {
+    // SCENARIO: Call view_component_status() when user has no components
+    createAndLoginTestUser();
+    
+    testing::internal::CaptureStdout();
+    view_component_status();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_TRUE(output.find("Component Status") != std::string::npos) 
+        << "Should display header";
+    EXPECT_TRUE(output.find("No component status records found") != std::string::npos)
+        << "Should indicate empty list";
+}
+
+TEST_F(ComponentStatusTest, ActualFunction_ViewComponentStatus_WithData) {
+    // SCENARIO: Call view_component_status() after adding components
+    createAndLoginTestUser();
+    
+    // Add test data directly to database
+    addComponentDirect("Battery", "Good", "2025-10-01");
+    addComponentDirect("Brake Pads", "Fair", "2025-09-15");
+    
+    testing::internal::CaptureStdout();
+    view_component_status();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_TRUE(output.find("Component Status") != std::string::npos);
+    EXPECT_TRUE(output.find("Battery") != std::string::npos);
+    EXPECT_TRUE(output.find("Brake Pads") != std::string::npos);
+    EXPECT_TRUE(output.find("Good") != std::string::npos);
+    EXPECT_TRUE(output.find("Fair") != std::string::npos);
+}
+
+TEST_F(ComponentStatusTest, ActualFunction_CallFunctionsForCoverage) {
+    // SCENARIO: Call all functions to ensure they are executed
+    // This test ensures the implementation functions are covered
+    
+    createAndLoginTestUser();
+    
+    // Add a component for update/delete tests
+    int component_id = addComponentDirect("Test Component", "Good", "2025-10-01");
+    
+    // Test view function
+    testing::internal::CaptureStdout();
+    view_component_status();
+    std::string view_output = testing::internal::GetCapturedStdout();
+    EXPECT_TRUE(view_output.find("Test Component") != std::string::npos);
+    
+    // Note: add_component_status(), update_component_status(), and delete_component_status()
+    // require user input (stdin), so they would need input mocking to test fully.
+    // For now, we'll test the "no login" cases which provide immediate returns.
+    
+    currentUserID = -1;
+    
+    testing::internal::CaptureStdout();
+    add_component_status();
+    update_component_status();
+    delete_component_status();
+    std::string no_login_output = testing::internal::GetCapturedStdout();
+    
+    // Should contain 3 instances of "Please login first"
+    size_t pos = 0;
+    int count = 0;
+    while ((pos = no_login_output.find("Please login first", pos)) != std::string::npos) {
+        count++;
+        pos += strlen("Please login first");
+    }
+    EXPECT_EQ(count, 3) << "Should have 3 'Please login first' messages";
+}
 
 TEST_F(ComponentStatusTest, Integration_CompleteWorkflow) {
     // SCENARIO: Complete component status workflow

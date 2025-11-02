@@ -202,6 +202,7 @@ if(ENABLE_CARMAINTENANCE_SIMPLE)
         ${ROOT}/carmaintenance/src/diagnostic_tool_simple.cpp
         ${ROOT}/carmaintenance/src/component_status_simple.cpp
         ${ROOT}/carmaintenance/src/carmaintenancemenu_simple.cpp
+        ${ROOT}/carmaintenance/src/password_utils.cpp            # Kişi-2: Password Utilities  
         ${ROOT}/carmaintenance/src/runtime_data_security.cpp     # Kişi-2: Runtime Data Security
         ${ROOT}/carmaintenance/src/transport_security.cpp        # Kişi-3: Transport Security
         ${ROOT}/carmaintenance/src/storage_encryption.cpp        # Kişi-3: Storage Encryption

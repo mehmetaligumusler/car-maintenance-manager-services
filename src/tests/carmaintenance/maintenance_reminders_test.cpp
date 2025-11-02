@@ -289,3 +289,112 @@ TEST_F(MaintenanceRemindersTest, Integration_MaintenanceSchedule) {
     
     EXPECT_EQ(upcoming, 2);
 }
+
+// =============================================================================
+// 6. ACTUAL FUNCTION TESTS - Call implementation functions for coverage
+// =============================================================================
+
+TEST_F(MaintenanceRemindersTest, ActualFunction_AddReminder_NoLogin) {
+    // SCENARIO: Call add_reminder() without login
+    testing::internal::CaptureStdout();
+    add_reminder();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(MaintenanceRemindersTest, ActualFunction_ViewReminders_NoLogin) {
+    // SCENARIO: Call view_reminders() without login
+    testing::internal::CaptureStdout();
+    view_reminders();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(MaintenanceRemindersTest, ActualFunction_EditReminder_NoLogin) {
+    // SCENARIO: Call edit_reminder() without login
+    testing::internal::CaptureStdout();
+    edit_reminder();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(MaintenanceRemindersTest, ActualFunction_DeleteReminder_NoLogin) {
+    // SCENARIO: Call delete_reminder() without login
+    testing::internal::CaptureStdout();
+    delete_reminder();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(MaintenanceRemindersTest, ActualFunction_ViewReminders_EmptyList) {
+    // SCENARIO: Call view_reminders() with no reminders
+    createAndLoginTestUser();
+    
+    testing::internal::CaptureStdout();
+    view_reminders();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Maintenance Reminders"), std::string::npos) 
+        << "Function should show reminders header";
+    EXPECT_NE(output.find("No reminders found"), std::string::npos) 
+        << "Function should show empty message";
+}
+
+TEST_F(MaintenanceRemindersTest, ActualFunction_ViewReminders_WithData) {
+    // SCENARIO: Call view_reminders() with existing reminders
+    createAndLoginTestUser();
+    
+    // Add some test data
+    addReminderDirect("Oil Change", "Change engine oil", "2025-11-01", 15000);
+    addReminderDirect("Tire Rotation", "Rotate tires", "2025-11-15", 16000);
+    
+    testing::internal::CaptureStdout();
+    view_reminders();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Maintenance Reminders"), std::string::npos) 
+        << "Function should show reminders header";
+    EXPECT_NE(output.find("Oil Change"), std::string::npos) 
+        << "Function should show oil change reminder";
+    EXPECT_NE(output.find("Tire Rotation"), std::string::npos) 
+        << "Function should show tire rotation reminder";
+    EXPECT_NE(output.find("Pending"), std::string::npos) 
+        << "Function should show pending status";
+}
+
+TEST_F(MaintenanceRemindersTest, ActualFunction_CallAllFunctionsForCoverage) {
+    // SCENARIO: Call all maintenance reminder functions to ensure coverage
+    // Without login first
+    testing::internal::CaptureStdout();
+    add_reminder();
+    view_reminders();
+    edit_reminder();
+    delete_reminder();
+    std::string output1 = testing::internal::GetCapturedStdout();
+    
+    // Should get login messages for all functions
+    EXPECT_NE(output1.find("Please login first"), std::string::npos);
+    
+    // With login and data
+    createAndLoginTestUser();
+    addReminderDirect("Test Reminder", "Test description", "2025-11-01", 15000);
+    
+    testing::internal::CaptureStdout();
+    view_reminders();
+    std::string output2 = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output2.find("Maintenance Reminders"), std::string::npos);
+    EXPECT_NE(output2.find("Test Reminder"), std::string::npos);
+}

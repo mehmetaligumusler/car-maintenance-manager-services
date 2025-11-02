@@ -598,20 +598,20 @@ TEST(RuntimeSecurityTest, MaskSensitiveData) {
 // 10. HARDENING TESTS
 // =============================================================================
 
-TEST(HardeningTest, InitializeHardening) {
+TEST(BasicHardeningTest, InitializeHardening) {
     // SCENARIO: Initialize hardening subsystem
     hardening::initialize_hardening();
     // Should not crash
     SUCCEED();
 }
 
-TEST(HardeningTest, StackGuardProtection) {
+TEST(BasicHardeningTest, StackGuardProtection) {
     // SCENARIO: Stack guard detects no overflow
     hardening::StackGuard guard;
     EXPECT_TRUE(guard.check()) << "Stack guard should be intact";
 }
 
-TEST(HardeningTest, StackGuardScope) {
+TEST(BasicHardeningTest, StackGuardScope) {
     // SCENARIO: Stack guard in scope
     {
         hardening::StackGuard guard;
@@ -621,26 +621,26 @@ TEST(HardeningTest, StackGuardScope) {
     SUCCEED();
 }
 
-TEST(HardeningTest, OpaquePredicate) {
+TEST(BasicHardeningTest, OpaquePredicate) {
     // SCENARIO: Opaque predicate always true
     EXPECT_TRUE(hardening::opaque_predicate_true());
     EXPECT_TRUE(hardening::opaque_predicate_true()); // Still true
 }
 
-TEST(HardeningTest, BuildMode) {
+TEST(BasicHardeningTest, BuildMode) {
     // SCENARIO: Check build mode
     const char* mode = hardening::get_build_mode();
     EXPECT_NE(mode, nullptr);
     EXPECT_TRUE(strcmp(mode, "DEBUG") == 0 || strcmp(mode, "RELEASE") == 0);
 }
 
-TEST(HardeningTest, VerifyHardeningFeatures) {
+TEST(BasicHardeningTest, VerifyHardeningFeatures) {
     // SCENARIO: Verify hardening is active
     bool verified = hardening::verify_hardening_features();
     EXPECT_TRUE(verified) << "Hardening features should be verified";
 }
 
-TEST(HardeningTest, ObfuscatedString) {
+TEST(BasicHardeningTest, ObfuscatedString) {
     // SCENARIO: String obfuscation
     // Note: OBFUSCATED_STRING is a compile-time feature
     // It encrypts strings at compile time and decrypts at runtime
@@ -663,13 +663,13 @@ TEST(HardeningTest, ObfuscatedString) {
 // 11. RASP (Runtime Application Self-Protection) TESTS
 // =============================================================================
 
-TEST(RASPTest, GlobalInitialization) {
+TEST(BasicRASPTest, GlobalInitialization) {
     // SCENARIO: Initialize RASP globally
     EXPECT_TRUE(rasp::rasp_initialize_global());
     rasp::rasp_shutdown_global();
 }
 
-TEST(RASPTest, SecurityCheck) {
+TEST(BasicRASPTest, SecurityCheck) {
     // SCENARIO: Run security check
     // Note: In test environment, binary tampering detection may fail
     // because test executable path differs from production
@@ -688,7 +688,7 @@ TEST(RASPTest, SecurityCheck) {
     rasp::rasp_shutdown_global();
 }
 
-TEST(RASPTest, SecurityScore) {
+TEST(BasicRASPTest, SecurityScore) {
     // SCENARIO: Get security score (0-100)
     rasp::rasp_initialize_global();
     rasp::RASPManager& mgr = rasp::get_global_rasp_manager();
@@ -698,7 +698,7 @@ TEST(RASPTest, SecurityScore) {
     rasp::rasp_shutdown_global();
 }
 
-TEST(RASPTest, MultipleSecurityChecks) {
+TEST(BasicRASPTest, MultipleSecurityChecks) {
     // SCENARIO: Multiple security checks
     // Note: Test environment limitations apply (see SecurityCheck test)
     rasp::rasp_initialize_global();

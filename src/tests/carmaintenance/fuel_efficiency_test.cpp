@@ -227,3 +227,112 @@ TEST_F(FuelEfficiencyTest, Integration_LongTermAnalysis) {
     EXPECT_DOUBLE_EQ(total_liters, 650.0);
     sqlite3_finalize(stmt);
 }
+
+// =============================================================================
+// 6. ACTUAL FUNCTION TESTS - Call implementation functions for coverage
+// =============================================================================
+
+TEST_F(FuelEfficiencyTest, ActualFunction_AddFuelRecord_NoLogin) {
+    // SCENARIO: Call add_fuel_record() without login
+    testing::internal::CaptureStdout();
+    add_fuel_record();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(FuelEfficiencyTest, ActualFunction_GenerateReport_NoLogin) {
+    // SCENARIO: Call generate_fuel_efficiency_report() without login
+    testing::internal::CaptureStdout();
+    generate_fuel_efficiency_report();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(FuelEfficiencyTest, ActualFunction_GenerateReport_EmptyData) {
+    // SCENARIO: Call generate_fuel_efficiency_report() with no data
+    createAndLoginTestUser();
+    
+    testing::internal::CaptureStdout();
+    generate_fuel_efficiency_report();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Fuel Efficiency Report"), std::string::npos) 
+        << "Function should show report header";
+    EXPECT_NE(output.find("No fuel records found"), std::string::npos) 
+        << "Function should show empty message";
+}
+
+TEST_F(FuelEfficiencyTest, ActualFunction_GenerateReport_WithData) {
+    // SCENARIO: Call generate_fuel_efficiency_report() with existing data
+    createAndLoginTestUser();
+    
+    // Add test data
+    addFuelRecordDirect("2025-10-15", 10000, 50.0, 65.00);
+    addFuelRecordDirect("2025-10-22", 10500, 48.0, 62.40);
+    addFuelRecordDirect("2025-10-29", 11000, 47.0, 61.10);
+    
+    testing::internal::CaptureStdout();
+    generate_fuel_efficiency_report();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Fuel Efficiency Report"), std::string::npos) 
+        << "Function should show report header";
+    EXPECT_NE(output.find("Total Records: 3"), std::string::npos) 
+        << "Function should show correct record count";
+    EXPECT_NE(output.find("Total Liters: 145.00"), std::string::npos) 
+        << "Function should show correct total liters";
+    EXPECT_NE(output.find("Total Cost: $188.50"), std::string::npos) 
+        << "Function should show correct total cost";
+    EXPECT_NE(output.find("Consumption:"), std::string::npos) 
+        << "Function should calculate consumption";
+}
+
+TEST_F(FuelEfficiencyTest, ActualFunction_GenerateReport_ConsumptionCalculation) {
+    // SCENARIO: Test consumption calculation between records
+    createAndLoginTestUser();
+    
+    // Add records with known distance/consumption
+    addFuelRecordDirect("2025-10-15", 10000, 50.0, 65.00);
+    addFuelRecordDirect("2025-10-22", 10500, 48.0, 62.40); // 500km with 48L = 10.42 km/L
+    
+    testing::internal::CaptureStdout();
+    generate_fuel_efficiency_report();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Fuel Efficiency Report"), std::string::npos);
+    EXPECT_NE(output.find("Consumption:"), std::string::npos) 
+        << "Function should show consumption calculation";
+    EXPECT_NE(output.find("10.42"), std::string::npos) 
+        << "Function should calculate 10.42 km/L consumption";
+}
+
+TEST_F(FuelEfficiencyTest, ActualFunction_CallAllFunctionsForCoverage) {
+    // SCENARIO: Call all fuel efficiency functions to ensure coverage
+    // Without login first
+    testing::internal::CaptureStdout();
+    add_fuel_record();
+    generate_fuel_efficiency_report();
+    std::string output1 = testing::internal::GetCapturedStdout();
+    
+    // Should get login messages for all functions
+    EXPECT_NE(output1.find("Please login first"), std::string::npos);
+    
+    // With login and data
+    createAndLoginTestUser();
+    addFuelRecordDirect("2025-10-15", 10000, 50.0, 65.00);
+    addFuelRecordDirect("2025-10-22", 10500, 48.0, 62.40);
+    
+    testing::internal::CaptureStdout();
+    generate_fuel_efficiency_report();
+    std::string output2 = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output2.find("Fuel Efficiency Report"), std::string::npos);
+    EXPECT_NE(output2.find("Total Records: 2"), std::string::npos);
+    EXPECT_NE(output2.find("Consumption:"), std::string::npos);
+}

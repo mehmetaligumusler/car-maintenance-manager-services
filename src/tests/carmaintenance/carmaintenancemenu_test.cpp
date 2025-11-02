@@ -242,3 +242,161 @@ TEST_F(CarMaintenanceMenuTest, StringLength_CenteredOptions) {
     print_centered_option("1. Very Long Option Text That Tests Centering");
     SUCCEED() << "Various option lengths handled correctly";
 }
+
+// =============================================================================
+// 5. ACTUAL FUNCTION TESTS - Call implementation functions for coverage
+// =============================================================================
+
+TEST_F(CarMaintenanceMenuTest, ActualFunction_ClearScreen) {
+    // SCENARIO: Call clear_screen() function
+    testing::internal::CaptureStdout();
+    clear_screen();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    // clear_screen() outputs system-specific clear command
+    // We just verify it can be called without crashing
+    SUCCEED() << "clear_screen() function executed successfully";
+}
+
+TEST_F(CarMaintenanceMenuTest, ActualFunction_PrintCenteredFrame) {
+    // SCENARIO: Call print_centered_frame() with various titles
+    testing::internal::CaptureStdout();
+    print_centered_frame("Test Title");
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Test Title"), std::string::npos) 
+        << "Function should display the title";
+    EXPECT_NE(output.find("|"), std::string::npos) 
+        << "Function should display frame borders";
+    
+    // Test with different title lengths
+    testing::internal::CaptureStdout();
+    print_centered_frame("Very Long Title That Tests Frame Sizing");
+    std::string output2 = testing::internal::GetCapturedStdout();
+    EXPECT_NE(output2.find("Very Long Title"), std::string::npos);
+}
+
+TEST_F(CarMaintenanceMenuTest, ActualFunction_PrintCenteredOption) {
+    // SCENARIO: Call print_centered_option() with various options
+    testing::internal::CaptureStdout();
+    print_centered_option("1. Test Option");
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("1. Test Option"), std::string::npos) 
+        << "Function should display the option text";
+    
+    // Test with different option lengths
+    testing::internal::CaptureStdout();
+    print_centered_option("2. Another Longer Test Option");
+    std::string output2 = testing::internal::GetCapturedStdout();
+    EXPECT_NE(output2.find("2. Another Longer Test Option"), std::string::npos);
+}
+
+TEST_F(CarMaintenanceMenuTest, ActualFunction_ServiceHistoryMenu) {
+    // SCENARIO: Call service_history_menu() without login
+    testing::internal::CaptureStdout();
+    service_history_menu();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Menu should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(CarMaintenanceMenuTest, ActualFunction_MaintenanceRemindersMenu) {
+    // SCENARIO: Call maintenance_reminders_menu() without login
+    testing::internal::CaptureStdout();
+    maintenance_reminders_menu();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Menu should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(CarMaintenanceMenuTest, ActualFunction_ExpenseLoggingMenu) {
+    // SCENARIO: Call expense_logging_menu() without login
+    testing::internal::CaptureStdout();
+    expense_logging_menu();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Menu should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(CarMaintenanceMenuTest, ActualFunction_FuelEfficiencyMenu) {
+    // SCENARIO: Call fuel_efficiency_menu() without login
+    testing::internal::CaptureStdout();
+    fuel_efficiency_menu();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Menu should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(CarMaintenanceMenuTest, ActualFunction_DiagnosticToolsMenu) {
+    // SCENARIO: Call diagnostic_tools_menu() without login
+    testing::internal::CaptureStdout();
+    diagnostic_tools_menu();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Menu should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(CarMaintenanceMenuTest, ActualFunction_ComponentStatusMenu) {
+    // SCENARIO: Call component_status_menu() without login
+    testing::internal::CaptureStdout();
+    component_status_menu();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Menu should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(CarMaintenanceMenuTest, ActualFunction_UserAuthenticationMenu) {
+    // SCENARIO: Call user_authentication_menu()
+    testing::internal::CaptureStdout();
+    user_authentication_menu();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("User Authentication"), std::string::npos) 
+        << "Function should show authentication menu";
+    EXPECT_NE(output.find("1. Login"), std::string::npos) 
+        << "Function should show login option";
+    EXPECT_NE(output.find("2. Register"), std::string::npos) 
+        << "Function should show register option";
+}
+
+TEST_F(CarMaintenanceMenuTest, ActualFunction_CallAllMenuFunctionsForCoverage) {
+    // SCENARIO: Call all menu functions to ensure coverage
+    testing::internal::CaptureStdout();
+    
+    // Utility functions
+    clear_screen();
+    print_centered_frame("Coverage Test");
+    print_centered_option("Test Option");
+    
+    // Authentication menu (doesn't require login)
+    user_authentication_menu();
+    
+    // Menu functions that require login (will show login message)
+    service_history_menu();
+    maintenance_reminders_menu();
+    expense_logging_menu();
+    fuel_efficiency_menu();
+    diagnostic_tools_menu();
+    component_status_menu();
+    
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    // Should show various menu elements
+    EXPECT_NE(output.find("Coverage Test"), std::string::npos);
+    EXPECT_NE(output.find("Test Option"), std::string::npos);
+    EXPECT_NE(output.find("User Authentication"), std::string::npos);
+    EXPECT_NE(output.find("Please login first"), std::string::npos);
+}

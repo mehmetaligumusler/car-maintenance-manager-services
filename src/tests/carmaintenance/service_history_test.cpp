@@ -283,3 +283,113 @@ TEST_F(ServiceHistoryTest, Integration_YearlyMaintenance) {
     
     EXPECT_DOUBLE_EQ(total, 550.00);
 }
+
+// =============================================================================
+// 6. ACTUAL FUNCTION TESTS - Call implementation functions for coverage
+// =============================================================================
+
+TEST_F(ServiceHistoryTest, ActualFunction_LogService_NoLogin) {
+    // SCENARIO: Call log_service() without login
+    testing::internal::CaptureStdout();
+    log_service();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(ServiceHistoryTest, ActualFunction_ViewServiceHistory_NoLogin) {
+    // SCENARIO: Call view_service_history() without login
+    testing::internal::CaptureStdout();
+    view_service_history();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(ServiceHistoryTest, ActualFunction_EditServiceEntry_NoLogin) {
+    // SCENARIO: Call edit_service_entry() without login
+    testing::internal::CaptureStdout();
+    edit_service_entry();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(ServiceHistoryTest, ActualFunction_DeleteServiceEntry_NoLogin) {
+    // SCENARIO: Call delete_service_entry() without login
+    testing::internal::CaptureStdout();
+    delete_service_entry();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(ServiceHistoryTest, ActualFunction_ViewServiceHistory_EmptyList) {
+    // SCENARIO: Call view_service_history() with no services
+    createAndLoginTestUser();
+    
+    testing::internal::CaptureStdout();
+    view_service_history();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Service History"), std::string::npos) 
+        << "Function should show service history header";
+    EXPECT_NE(output.find("No service records found"), std::string::npos) 
+        << "Function should show empty message";
+}
+
+TEST_F(ServiceHistoryTest, ActualFunction_ViewServiceHistory_WithData) {
+    // SCENARIO: Call view_service_history() with existing services
+    createAndLoginTestUser();
+    
+    // Add some test data
+    addServiceDirect("Oil Change", "Regular maintenance", 75.00, "2025-10-15", 15000);
+    addServiceDirect("Tire Rotation", "Quarterly service", 50.00, "2025-10-22", 15500);
+    
+    testing::internal::CaptureStdout();
+    view_service_history();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Service History"), std::string::npos) 
+        << "Function should show service history header";
+    EXPECT_NE(output.find("Oil Change"), std::string::npos) 
+        << "Function should show oil change service";
+    EXPECT_NE(output.find("Tire Rotation"), std::string::npos) 
+        << "Function should show tire rotation service";
+    EXPECT_NE(output.find("75.00"), std::string::npos) 
+        << "Function should show service cost";
+}
+
+TEST_F(ServiceHistoryTest, ActualFunction_CallAllFunctionsForCoverage) {
+    // SCENARIO: Call all service history functions to ensure coverage
+    // Without login first
+    testing::internal::CaptureStdout();
+    log_service();
+    view_service_history();
+    edit_service_entry();
+    delete_service_entry();
+    std::string output1 = testing::internal::GetCapturedStdout();
+    
+    // Should get login messages for all functions
+    EXPECT_NE(output1.find("Please login first"), std::string::npos);
+    
+    // With login and data
+    createAndLoginTestUser();
+    addServiceDirect("Test Service", "Test description", 100.00, "2025-10-15", 15000);
+    
+    testing::internal::CaptureStdout();
+    view_service_history();
+    std::string output2 = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output2.find("Service History"), std::string::npos);
+    EXPECT_NE(output2.find("Test Service"), std::string::npos);
+    EXPECT_NE(output2.find("100.00"), std::string::npos);
+}

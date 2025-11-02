@@ -461,3 +461,127 @@ TEST_F(DiagnosticToolTest, Integration_RecurringIssue) {
     EXPECT_EQ(getDiagnosticCount(), 2) << "Both occurrences in history";
     EXPECT_EQ(getDiagnosticCount(true), 1) << "Only recurrence active";
 }
+
+// =============================================================================
+// 6. ACTUAL FUNCTION TESTS - Call implementation functions for coverage
+// =============================================================================
+
+TEST_F(DiagnosticToolTest, ActualFunction_AddDiagnostic_NoLogin) {
+    // SCENARIO: Call add_diagnostic_for_the_car() without login
+    // Capture stdout to verify the "Please login first" message
+    testing::internal::CaptureStdout();
+    add_diagnostic_for_the_car();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(DiagnosticToolTest, ActualFunction_ScanPerformance_NoLogin) {
+    // SCENARIO: Call scan_performance_to_car() without login
+    testing::internal::CaptureStdout();
+    scan_performance_to_car();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(DiagnosticToolTest, ActualFunction_ShowError_NoLogin) {
+    // SCENARIO: Call show_error_the_car() without login
+    testing::internal::CaptureStdout();
+    show_error_the_car();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(DiagnosticToolTest, ActualFunction_ClearLog_NoLogin) {
+    // SCENARIO: Call clear_log_the_car() without login
+    testing::internal::CaptureStdout();
+    clear_log_the_car();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(DiagnosticToolTest, ActualFunction_ScanPerformance_WithLogin) {
+    // SCENARIO: Call scan_performance_to_car() with valid login
+    createAndLoginTestUser();
+    
+    testing::internal::CaptureStdout();
+    scan_performance_to_car();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Performance Scan"), std::string::npos) 
+        << "Function should show performance scan";
+    EXPECT_NE(output.find("Engine: OK"), std::string::npos) 
+        << "Function should show engine status";
+    EXPECT_GT(currentUserID, 0) << "Should be logged in";
+}
+
+TEST_F(DiagnosticToolTest, ActualFunction_ShowError_EmptyList) {
+    // SCENARIO: Call show_error_the_car() with no errors
+    createAndLoginTestUser();
+    
+    testing::internal::CaptureStdout();
+    show_error_the_car();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Active Error Codes"), std::string::npos) 
+        << "Function should show error header";
+    EXPECT_NE(output.find("No active error codes found"), std::string::npos) 
+        << "Function should show empty message";
+}
+
+TEST_F(DiagnosticToolTest, ActualFunction_ShowError_WithData) {
+    // SCENARIO: Call show_error_the_car() with existing errors
+    createAndLoginTestUser();
+    
+    // Add some test data
+    addDiagnosticDirect("2025-10-15", "Engine", "P0420", "Catalyst issue");
+    addDiagnosticDirect("2025-10-16", "Transmission", "P0700", "Trans issue");
+    
+    testing::internal::CaptureStdout();
+    show_error_the_car();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Active Error Codes"), std::string::npos) 
+        << "Function should show error header";
+    EXPECT_NE(output.find("P0420"), std::string::npos) 
+        << "Function should show error code P0420";
+    EXPECT_NE(output.find("P0700"), std::string::npos) 
+        << "Function should show error code P0700";
+}
+
+TEST_F(DiagnosticToolTest, ActualFunction_CallAllFunctionsForCoverage) {
+    // SCENARIO: Call all diagnostic functions to ensure coverage
+    // Without login first
+    testing::internal::CaptureStdout();
+    add_diagnostic_for_the_car();
+    scan_performance_to_car();
+    show_error_the_car();
+    clear_log_the_car();
+    std::string output1 = testing::internal::GetCapturedStdout();
+    
+    // Should get login messages for all functions
+    EXPECT_NE(output1.find("Please login first"), std::string::npos);
+    
+    // With login
+    createAndLoginTestUser();
+    addDiagnosticDirect("2025-10-15", "Engine", "P0420", "Test error");
+    
+    testing::internal::CaptureStdout();
+    show_error_the_car();
+    scan_performance_to_car();
+    std::string output2 = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output2.find("Active Error Codes"), std::string::npos);
+    EXPECT_NE(output2.find("Performance Scan"), std::string::npos);
+}

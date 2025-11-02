@@ -243,3 +243,143 @@ TEST_F(ExpenseLoggingTest, SecurityFeatures_DataWiping) {
     int id = addExpenseDirect("Fuel", 50.00, "Sensitive data", "2025-10-15");
     EXPECT_GT(id, 0);
 }
+
+// =============================================================================
+// 7. ACTUAL FUNCTION TESTS - Call implementation functions for coverage
+// =============================================================================
+
+TEST_F(ExpenseLoggingTest, ActualFunction_LogExpense_NoLogin) {
+    // SCENARIO: Call log_expense() without login
+    testing::internal::CaptureStdout();
+    log_expense();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(ExpenseLoggingTest, ActualFunction_ViewExpenses_NoLogin) {
+    // SCENARIO: Call view_expenses() without login
+    testing::internal::CaptureStdout();
+    view_expenses();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(ExpenseLoggingTest, ActualFunction_GenerateReport_NoLogin) {
+    // SCENARIO: Call generate_expense_report() without login
+    testing::internal::CaptureStdout();
+    generate_expense_report();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Please login first"), std::string::npos) 
+        << "Function should require login";
+    EXPECT_EQ(currentUserID, -1) << "Should not be logged in";
+}
+
+TEST_F(ExpenseLoggingTest, ActualFunction_ViewExpenses_EmptyList) {
+    // SCENARIO: Call view_expenses() with no expenses
+    createAndLoginTestUser();
+    
+    testing::internal::CaptureStdout();
+    view_expenses();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Expense Log"), std::string::npos) 
+        << "Function should show expense header";
+    EXPECT_NE(output.find("No expenses found"), std::string::npos) 
+        << "Function should show empty message";
+}
+
+TEST_F(ExpenseLoggingTest, ActualFunction_ViewExpenses_WithData) {
+    // SCENARIO: Call view_expenses() with existing expenses
+    createAndLoginTestUser();
+    
+    // Add some test data
+    addExpenseDirect("Fuel", 50.00, "Gas station", "2025-10-15");
+    addExpenseDirect("Maintenance", 150.00, "Oil change", "2025-10-16");
+    
+    testing::internal::CaptureStdout();
+    view_expenses();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Expense Log"), std::string::npos) 
+        << "Function should show expense header";
+    EXPECT_NE(output.find("Fuel"), std::string::npos) 
+        << "Function should show fuel expense";
+    EXPECT_NE(output.find("Maintenance"), std::string::npos) 
+        << "Function should show maintenance expense";
+    EXPECT_NE(output.find("Total Expenses: $200.00"), std::string::npos) 
+        << "Function should show correct total";
+}
+
+TEST_F(ExpenseLoggingTest, ActualFunction_GenerateReport_EmptyData) {
+    // SCENARIO: Call generate_expense_report() with no data
+    createAndLoginTestUser();
+    
+    testing::internal::CaptureStdout();
+    generate_expense_report();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Expense Report by Category"), std::string::npos) 
+        << "Function should show report header";
+    EXPECT_NE(output.find("TOTAL"), std::string::npos) 
+        << "Function should show total line";
+}
+
+TEST_F(ExpenseLoggingTest, ActualFunction_GenerateReport_WithData) {
+    // SCENARIO: Call generate_expense_report() with existing data
+    createAndLoginTestUser();
+    
+    // Add test data with different categories
+    addExpenseDirect("Fuel", 100.00, "Gas 1", "2025-10-15");
+    addExpenseDirect("Fuel", 80.00, "Gas 2", "2025-10-16");
+    addExpenseDirect("Maintenance", 150.00, "Service", "2025-10-17");
+    addExpenseDirect("Insurance", 200.00, "Monthly", "2025-10-18");
+    
+    testing::internal::CaptureStdout();
+    generate_expense_report();
+    std::string output = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output.find("Expense Report by Category"), std::string::npos) 
+        << "Function should show report header";
+    EXPECT_NE(output.find("Fuel"), std::string::npos) 
+        << "Function should show fuel category";
+    EXPECT_NE(output.find("Maintenance"), std::string::npos) 
+        << "Function should show maintenance category";
+    EXPECT_NE(output.find("Insurance"), std::string::npos) 
+        << "Function should show insurance category";
+    EXPECT_NE(output.find("$530.00"), std::string::npos) 
+        << "Function should show correct grand total";
+}
+
+TEST_F(ExpenseLoggingTest, ActualFunction_CallAllFunctionsForCoverage) {
+    // SCENARIO: Call all expense functions to ensure coverage
+    // Without login first
+    testing::internal::CaptureStdout();
+    log_expense();
+    view_expenses();
+    generate_expense_report();
+    std::string output1 = testing::internal::GetCapturedStdout();
+    
+    // Should get login messages for all functions
+    EXPECT_NE(output1.find("Please login first"), std::string::npos);
+    
+    // With login and data
+    createAndLoginTestUser();
+    addExpenseDirect("Fuel", 75.00, "Test expense", "2025-10-15");
+    addExpenseDirect("Maintenance", 125.00, "Test service", "2025-10-16");
+    
+    testing::internal::CaptureStdout();
+    view_expenses();
+    generate_expense_report();
+    std::string output2 = testing::internal::GetCapturedStdout();
+    
+    EXPECT_NE(output2.find("Expense Log"), std::string::npos);
+    EXPECT_NE(output2.find("Expense Report by Category"), std::string::npos);
+    EXPECT_NE(output2.find("$200.00"), std::string::npos);
+}
