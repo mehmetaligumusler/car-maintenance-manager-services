@@ -26,12 +26,17 @@ message(STATUS "[${ROOT}] Folder is set to : ${CMAKE_INSTALL_PREFIX}")
 
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
+# Enable testing
+enable_testing()
+
 # Set build configurations
 set(CMAKE_CONFIGURATION_TYPES "Debug;Release" CACHE STRING "" FORCE)
 
 # Options
+option(ENABLE_UTILITY "Enable Utility Module" ON)
 option(ENABLE_CARMAINTENANCE_SIMPLE "Enable Simple Car Maintenance Module" ON)
 option(ENABLE_CARMAINTENANCE_APP_SIMPLE "Enable Simple Car Maintenance Application" ON)
+option(ENABLE_TESTS "Enable All Tests" ON)
 
 # Set the output directories
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG ${CMAKE_BINARY_DIR}/build/Debug)
@@ -252,29 +257,15 @@ message(STATUS "Simplified Car Maintenance App Configuration Complete")
 message(STATUS "SQLite3 will be linked")
 message(STATUS "========================================")
 
-# ==============================================================================
-# TEST EXECUTABLES (Unified Google Test Suite)
-# ==============================================================================
+# Utility submodule
+if(ENABLE_UTILITY)
+	add_subdirectory(${ROOT}/utility)
+endif()
 
-option(BUILD_TESTS "Build test executables with Google Test" ON)
+# Car Maintenance submodule (already added above as carmaintenance_simple)
+# Tests are handled in src/tests/CMakeLists.txt
 
-if(BUILD_TESTS)
-    message(STATUS "========================================")
-    message(STATUS "Building Unified Test Suite")
-    message(STATUS "========================================")
-    
-    # Enable CTest
-    enable_testing()
-    
-    # Add tests subdirectory
-    add_subdirectory(${ROOT}/tests)
-    
-    message(STATUS "Unified test suite configured:")
-    message(STATUS "  - carmaintenance_tests (All Security & Functional Tests)")
-    message(STATUS "  - Runtime Data Security (Kişi-2)")
-    message(STATUS "  - Transport Security (Kişi-3)")
-    message(STATUS "  - Storage Encryption (Kişi-3)")
-    message(STATUS "  - Code Hardening (Kişi-4)")
-    message(STATUS "  - RASP Protection (Kişi-5)")
-    message(STATUS "========================================")
+# Tests
+if(ENABLE_TESTS)
+	add_subdirectory(${ROOT}/tests)
 endif()

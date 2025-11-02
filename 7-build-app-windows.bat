@@ -110,47 +110,15 @@ call copy testResults_windows.html "..\docs\testresultswin\index.html"
 cd ..
 
 :: ==============================================================
-:: CODE COVERAGE (OpenCppCoverage)
+:: CODE COVERAGE (OpenCppCoverage) - Unified Google Test Suite
 :: ==============================================================
-echo Generating code coverage with available tests...
+echo Generating code coverage with unified test suite...
 call "C:\Program Files\OpenCppCoverage\OpenCppCoverage.exe" ^
     --sources src\carmaintenance\src ^
     --sources src\carmaintenance\header ^
     --modules build_simple\build\Debug ^
-    --export_type binary:test_runtime_security.cov ^
-    -- .\build_simple\build\Debug\test_runtime_security.exe
-
-call "C:\Program Files\OpenCppCoverage\OpenCppCoverage.exe" ^
-    --sources src\carmaintenance\src ^
-    --sources src\carmaintenance\header ^
-    --modules build_simple\build\Debug ^
-    --export_type binary:test_hardening.cov ^
-    -- .\build_simple\build\Debug\test_hardening.exe
-
-call "C:\Program Files\OpenCppCoverage\OpenCppCoverage.exe" ^
-    --sources src\carmaintenance\src ^
-    --sources src\carmaintenance\header ^
-    --modules build_simple\build\Debug ^
-    --export_type binary:test_transport.cov ^
-    -- .\build_simple\build\Debug\test_transport_security.exe
-
-call "C:\Program Files\OpenCppCoverage\OpenCppCoverage.exe" ^
-    --sources src\carmaintenance\src ^
-    --sources src\carmaintenance\header ^
-    --modules build_simple\build\Debug ^
-    --export_type binary:test_storage.cov ^
-    -- .\build_simple\build\Debug\test_storage_encryption.exe
-
-echo Combining all coverage results...
-call "C:\Program Files\OpenCppCoverage\OpenCppCoverage.exe" ^
-    --input_coverage=test_runtime_security.cov ^
-    --input_coverage=test_hardening.cov ^
-    --input_coverage=test_transport.cov ^
-    --input_coverage=test_storage.cov ^
-    --sources src\carmaintenance\src ^
-    --sources src\carmaintenance\header ^
-    --modules build_simple\build\Debug ^
-    --export_type cobertura:carmaintenanceapp_unit_win_cobertura.xml
+    --export_type cobertura:carmaintenanceapp_unit_win_cobertura.xml ^
+    -- .\build_simple\build\Debug\carmaintenance_tests.exe
 
 :: ==============================================================
 :: CODE COVERAGE REPORTS
