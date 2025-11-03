@@ -92,6 +92,10 @@ typedef struct {
 void save_users_to_file();
 /// @brief Loads user data from database
 void load_users_from_file();
+/// @brief Securely clears the user table from memory
+void secure_clear_user_table();
+/// @brief Initializes the authentication system
+bool init_authentication_system();
 
 // ==================== Service History Functions ====================
 /// @brief Logs a new service entry

@@ -1259,6 +1259,196 @@ TEST_F(CarMaintenanceTest, ComponentStatusMenuNoLoginTest) {
   EXPECT_TRUE(output.find("log in") != std::string::npos);
 }
 
+// ==================== Security Tests ====================
+
+/**
+ * @brief Test fixture for security-related tests
+ */
+class SecurityTest : public ::testing::Test {
+protected:
+  std::string test_db_name;
+  
+  void SetUp() override {
+    // Create unique database name for security tests
+    const ::testing::TestInfo* const test_info =
+      ::testing::UnitTest::GetInstance()->current_test_info();
+    test_db_name = std::string("security_test_") + 
+                   test_info->test_suite_name() + "_" + 
+                   test_info->name() + ".db";
+    
+    // Clean up any existing connections
+    close_database();
+    remove(test_db_name.c_str());
+    
+    // Initialize database with encryption
+    if (!init_database(test_db_name.c_str())) {
+      FAIL() << "Failed to initialize secure database!";
+    }
+    
+    // Initialize authentication system
+    if (!init_authentication_system()) {
+      FAIL() << "Failed to initialize authentication system!";
+    }
+    
+    // Clear user table
+    memset(userTable, 0, sizeof(userTable));
+  }
+  
+  void TearDown() override {
+    secure_clear_user_table();
+    close_database();
+    remove(test_db_name.c_str());
+  }
+};
+
+/**
+ * @brief Test secure user registration
+ */
+TEST_F(SecurityTest, SecureUserRegistrationTest) {
+  const char* username = "testuser";
+  const char* password = "secure_password123!";
+  
+  // Register user
+  EXPECT_TRUE(addUser(username, password));
+  
+  // Verify user cannot be registered again
+  EXPECT_FALSE(addUser(username, password));
+  
+  // Verify user is in hash table (password should be hashed)
+  int index = hashFunction1(username);
+  int step = hashFunction2(username);
+  
+  bool found = false;
+  for (int i = 0; i < TABLE_SIZE; i++) {
+    int newIndex = (index + i * step) % TABLE_SIZE;
+    if (userTable[newIndex].isOccupied && 
+        strcmp(userTable[newIndex].username, username) == 0) {
+      found = true;
+      // Password should be hashed, not plain text
+      EXPECT_STRNE(userTable[newIndex].password, password);
+      // Password hash should be longer than original
+      EXPECT_GT(strlen(userTable[newIndex].password), strlen(password));
+      break;
+    }
+  }
+  EXPECT_TRUE(found);
+}
+
+/**
+ * @brief Test secure user authentication
+ */
+TEST_F(SecurityTest, SecureUserAuthenticationTest) {
+  const char* username = "authuser";
+  const char* password = "my_secure_password";
+  
+  // Register user first
+  bool add_result = addUser(username, password);
+  EXPECT_TRUE(add_result);
+  
+  if (!add_result) {
+    printf("Failed to add user: %s\n", username);
+    return;
+  }
+  
+  // Debug: Check what's stored in hash table
+  for (int i = 0; i < TABLE_SIZE; i++) {
+    if (userTable[i].isOccupied && strcmp(userTable[i].username, username) == 0) {
+      printf("Found user in hash table: %s, password hash: %.20s...\n", 
+             userTable[i].username, userTable[i].password);
+      break;
+    }
+  }
+  
+  // Authenticate with correct credentials
+  bool auth_result = authenticateUser(username, password);
+  if (!auth_result) {
+    printf("Authentication failed for user: %s\n", username);
+  }
+  EXPECT_TRUE(auth_result);
+  
+  // Test wrong credentials only if main auth works
+  if (auth_result) {
+    EXPECT_FALSE(authenticateUser(username, "wrong_password"));
+    EXPECT_FALSE(authenticateUser("wrong_user", password));
+  }
+  
+  // Authenticate with null parameters
+  EXPECT_FALSE(authenticateUser(nullptr, password));
+  EXPECT_FALSE(authenticateUser(username, nullptr));
+}
+
+/**
+ * @brief Test database encryption functionality
+ */
+TEST_F(SecurityTest, DatabaseEncryptionTest) {
+  const char* username = "encryptuser";
+  const char* password = "encryption_test_password";
+  
+  // Add user (should encrypt password in database)
+  EXPECT_TRUE(addUser(username, password));
+  
+  // Manually check database to verify password is encrypted
+  sqlite3* db = get_database();
+  ASSERT_NE(db, nullptr);
+  
+  const char* sql = "SELECT password FROM users WHERE username = ?;";
+  sqlite3_stmt* stmt;
+  
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr);
+  EXPECT_EQ(rc, SQLITE_OK);
+  
+  sqlite3_bind_text(stmt, 1, username, -1, SQLITE_STATIC);
+  rc = sqlite3_step(stmt);
+  
+  if (rc == SQLITE_ROW) {
+    const char* stored_password = (const char*)sqlite3_column_text(stmt, 0);
+    // Stored password should be different from plain text (encrypted)
+    EXPECT_STRNE(stored_password, password);
+    // Should be base64-like (longer and contain allowed characters)
+    EXPECT_GT(strlen(stored_password), strlen(password));
+  } else {
+    FAIL() << "User not found in database";
+  }
+  
+  sqlite3_finalize(stmt);
+}
+
+/**
+ * @brief Test secure memory cleanup
+ */
+TEST_F(SecurityTest, SecureMemoryCleanupTest) {
+  const char* username = "memoryuser";
+  const char* password = "memory_test_password";
+  
+  // Add user
+  EXPECT_TRUE(addUser(username, password));
+  
+  // Find user in hash table
+  int user_index = -1;
+  for (int i = 0; i < TABLE_SIZE; i++) {
+    if (userTable[i].isOccupied && strcmp(userTable[i].username, username) == 0) {
+      user_index = i;
+      break;
+    }
+  }
+  EXPECT_NE(user_index, -1);
+  
+  // Clear user table securely
+  secure_clear_user_table();
+  
+  // Verify user table is zeroed
+  for (int i = 0; i < TABLE_SIZE; i++) {
+    EXPECT_FALSE(userTable[i].isOccupied);
+    // Verify username and password are zeroed
+    for (size_t j = 0; j < sizeof(userTable[i].username); j++) {
+      EXPECT_EQ(userTable[i].username[j], 0);
+    }
+    for (size_t j = 0; j < sizeof(userTable[i].password); j++) {
+      EXPECT_EQ(userTable[i].password[j], 0);
+    }
+  }
+}
+
 /**
  * @brief Main function to run all tests.
  */

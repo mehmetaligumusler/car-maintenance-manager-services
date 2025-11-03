@@ -10,13 +10,15 @@
 
 #include <sqlite3.h>
 #include <stdbool.h>
+#include <cstddef>
+#include <cstdlib>
 
 /**
  * @brief Initializes database connection and creates tables
  * @param dbFilePath Database file path (uses default if NULL)
  * @return True if successful, false otherwise
  */
-bool init_database(const char* dbFilePath = NULL);
+bool init_database(const char* dbFilePath = nullptr);
 
 /**
  * @brief Closes database connection
@@ -39,13 +41,22 @@ bool create_users_table();
 /**
  * @brief Adds a user
  * @param username Username
- * @param password Password
+ * @param password_hash Pre-hashed password
  * @return True if successful, false otherwise
  */
-bool db_add_user(const char* username, const char* password);
+bool db_add_user(const char* username, const char* password_hash);
 
 /**
- * @brief Authenticates a user
+ * @brief Retrieves encrypted password hash for a user
+ * @param username Username to look up
+ * @param password_hash Output buffer for decrypted password hash
+ * @param hash_size Size of output buffer
+ * @return True if successful and user found
+ */
+bool db_get_user_password_hash(const char* username, char* password_hash, size_t hash_size);
+
+/**
+ * @brief Authenticates a user (deprecated)
  * @param username Username
  * @param password Password
  * @return True if authentication successful, false otherwise
