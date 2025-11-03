@@ -1,25 +1,41 @@
 /**
  * @file namespaces.dox
- * @brief File containing the Doxygen documentation for namespaces.
+ * @brief File containing the Doxygen documentation for the Car Maintenance System.
  */
 
 /**
- * @namespace Coruh
- * @brief Root namespace for all Coruh-related code.
- *
- * This is the top-level namespace for all components, classes, and functions related to the Coruh library.
- */
- 
- /**
- * @namespace Coruh::Utility
- * @brief Namespace for general utility functions and classes.
- *
- * This namespace contains a collection of utility functions and classes that provide commonly-used functionality.
- */
-
- /**
- * @namespace Coruh::Calculator
- * @brief Namespace for calculator functions and classes.
- *
- * This namespace contains a collection of calculator functions and classes that provide commonly-used functionality.
+ * @mainpage Car Maintenance Service System
+ * 
+ * @section intro_sec Introduction
+ * 
+ * This is a simple and straightforward Car Maintenance Service System that helps users
+ * track and manage various aspects of their vehicle maintenance.
+ * 
+ * @section features_sec Key Features
+ * 
+ * - **User Authentication**: Login, registration, and guest mode support
+ * - **Service History**: Track all service records with dates, types, providers, and costs
+ * - **Maintenance Reminders**: Set and manage maintenance reminders with priority levels
+ * - **Expense Logging**: Log and track all vehicle-related expenses by category
+ * - **Fuel Efficiency**: Monitor fuel consumption and calculate efficiency reports
+ * - **Diagnostic Tools**: Track diagnostic data and search for error codes
+ * - **Component Status**: Manage and monitor the status of vehicle components
+ * 
+ * @section design_sec Design Philosophy
+ * 
+ * This system is built with simplicity in mind:
+ * - Uses simple array-based data structures for easy understanding
+ * - Binary file I/O for data persistence
+ * - No complex algorithms or data compression
+ * - Straightforward string matching using standard library functions
+ * 
+ * @section modules_sec Main Modules
+ * 
+ * - @ref user_authentication.cpp "User Authentication Module"
+ * - @ref service_history.cpp "Service History Module"
+ * - @ref maintenance_reminders.cpp "Maintenance Reminders Module"
+ * - @ref expense_logging.cpp "Expense Logging Module"
+ * - @ref fuel_efficiency.cpp "Fuel Efficiency Module"
+ * - @ref diagnostic_tool.cpp "Diagnostic Tools Module"
+ * - @ref component_status.cpp "Component Status Module"
  */

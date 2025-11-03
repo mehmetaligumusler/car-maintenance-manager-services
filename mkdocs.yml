@@ -1,19 +1,19 @@
 # Project information
-site_name: 'CALCULATOR APP'
+site_name: 'Car Maintenance Service'
 docs_dir: docs  # Where to find the English markdown files
 site_dir: site  # Where to put the English HTML files
-site_author: 'Asst. Prof. Dr. Uğur CORUH'
-site_url: 'https://coruhtech.github.io/6g-lock-model-cpp/'
+site_author: 'Mehmet Ali Gümüşler'
+site_url: 'https://mehmetaligumusler.github.io/cen429-2025-2026-12-mehmetali-gumusler-cpp/'
 site_description: >-
-    CALCULATOR APP
+    Car Maintenance Service
 
 # Repository
 repo_name: 'GitHub'
-repo_url: 'https://github.com/coruhtech/6g-lock-model-cpp'
+repo_url: 'https://github.com/mehmetaligumusler/cen429-2025-2026-12-mehmetali-gumusler-cpp'
 edit_uri: ''
 
 # Copyright
-copyright: Copyright &copy; 2019 - 2023 CORUH ARGE VE TEKNOLOJI
+copyright: Copyright &copy; 2025 Mehmet Ali Gümüşler
 
 theme:
   name: material

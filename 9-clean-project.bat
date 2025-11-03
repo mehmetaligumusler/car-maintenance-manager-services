@@ -12,7 +12,9 @@ del /Q /F "doxygen_test_linux.log"
 del /Q /F "utility_tests_unit_win.cov"
 del /Q /F "carmaintenance_tests_unit_win.cov"
 
+del /Q /F "carmaintenanceapp_unit_win_cobertura.xml"
 
+del /Q /F "test_input.txt"
 del /Q /F "utility_tests_unit_linux.cov"
 del /Q /F "carmaintenance_tests_unit_linux.cov"
 

@@ -14,137 +14,93 @@
 #define COMPONENT_DATA_FILENAME "component_data.bin"
 
 /**
- * @brief XOR Linked List Node for storing component statuses.
+ * @brief Array to store component statuses.
  */
-ComponentNode *head = NULL; /**< Head of the XOR linked list */
+ComponentStatus components[MAX_COMPONENTS];
+int componentCount = 0;  /**< Current count of components */
+int currentComponentID = 1; /**< Starting unique ID for components */
 
 /**
- * @brief XORs two pointers to obtain the link for XOR Linked List.
- * @param prev Previous node.
- * @param next Next node.
- * @return The XORed result of the two pointers.
- */
-ComponentNode *XOR(ComponentNode *prev, ComponentNode *next) {
-  return (ComponentNode *)((uintptr_t)prev ^ (uintptr_t)next);
-}
-
-/**
- * @brief Adds a new component to the XOR linked list.
+ * @brief Adds a new component to the array.
  */
 void add_component_status() {
-  ComponentStatus component;
-  printf("Enter component name: ");
-  scanf("%49s", component.name);
-  printf("Enter component status (e.g., New, Used, Needs Repair): ");
-  scanf("%49s", component.status);
-  ComponentNode *newNode = (ComponentNode *)malloc(sizeof(ComponentNode));
-
-  if (newNode == NULL) {
-    printf("Failed to allocate memory for new component.\n");
+  if (componentCount >= MAX_COMPONENTS) {
+    printf("Component list is full.\n");
     return;
   }
 
-  // Directly copy values
-  newNode->data.id = component.id;
-  strcpy(newNode->data.name, component.name);
-  strcpy(newNode->data.status, component.status);
-  newNode->npx = XOR(NULL, head);
-
-  if (head != NULL) {
-    ComponentNode *headPrevNpx = XOR(NULL, head->npx);
-    head->npx = XOR(newNode, headPrevNpx);
-  }
-
-  head = newNode;
+  ComponentStatus component;
+  component.id = currentComponentID++;
+  printf("Enter component name: ");
+  scanf("%49s", component.name);
+  printf("Enter component status (e.g., New, Used, Needs Repair): ");
+  scanf("%19s", component.status);
+  components[componentCount++] = component;
   printf("Component '%s' added successfully.\n", component.name);
   save_components_to_file();
 }
 
 /**
- * @brief Deletes a component from the XOR linked list by name.
+ * @brief Deletes a component from the array by name.
  */
 void delete_component_status() {
   char name[50];
   printf("Enter component name to delete: ");
   scanf("%49s", name);
-  ComponentNode *curr = head;
-  ComponentNode *prev = NULL;
-  ComponentNode *next = NULL;
 
-  while (curr != NULL) {
-    next = XOR(prev, curr->npx);
-
-    if (strcmp(curr->data.name, name) == 0) {
-      if (prev != NULL) {
-        prev->npx = XOR(XOR(prev->npx, curr), next);
+  for (int i = 0; i < componentCount; i++) {
+    if (strcmp(components[i].name, name) == 0) {
+      // Shift all elements after this one to the left
+      for (int j = i; j < componentCount - 1; j++) {
+        components[j] = components[j + 1];
       }
 
-      if (next != NULL) {
-        next->npx = XOR(XOR(next->npx, curr), prev);
-      }
-
-      if (curr == head) {
-        head = next;
-      }
-
-      free(curr);
+      componentCount--;
       printf("Component '%s' deleted successfully.\n", name);
       save_components_to_file();
       return;
     }
-
-    prev = curr;
-    curr = next;
   }
 
   printf("Component not found.\n");
 }
 
 /**
- * @brief Updates the status of a component in the XOR linked list by name.
+ * @brief Updates the status of a component in the array by name.
  */
 void update_component_status() {
   char name[50];
-  char status[50];
+  char status[20];
   printf("Enter component name to update: ");
   scanf("%49s", name);
   printf("Enter new status: ");
-  scanf("%49s", status);
-  ComponentNode *curr = head;
-  ComponentNode *prev = NULL;
-  ComponentNode *next = NULL;
+  scanf("%19s", status);
 
-  while (curr != NULL) {
-    next = XOR(prev, curr->npx);
-
-    if (strcmp(curr->data.name, name) == 0) {
-      strcpy(curr->data.status, status);
+  for (int i = 0; i < componentCount; i++) {
+    if (strcmp(components[i].name, name) == 0) {
+      strcpy(components[i].status, status);
       printf("Component '%s' updated successfully.\n", name);
       save_components_to_file();
       return;
     }
-
-    prev = curr;
-    curr = next;
   }
 
   printf("Component not found.\n");
 }
 
 /**
- * @brief Views the current statuses of all components in the XOR linked list.
+ * @brief Views the current statuses of all components.
  */
 void view_component_status() {
-  ComponentNode *curr = head;
-  ComponentNode *prev = NULL;
-  ComponentNode *next = NULL;
+  if (componentCount == 0) {
+    printf("\nNo components available.\n");
+    return;
+  }
+
   printf("\nCurrent Component Statuses:\n");
 
-  while (curr != NULL) {
-    next = XOR(prev, curr->npx);
-    printf("Name: %s, Status: %s\n", curr->data.name, curr->data.status);
-    prev = curr;
-    curr = next;
+  for (int i = 0; i < componentCount; i++) {
+    printf("ID: %d, Name: %s, Status: %s\n", components[i].id, components[i].name, components[i].status);
   }
 }
 
@@ -159,52 +115,25 @@ void save_components_to_file() {
     return;
   }
 
-  ComponentNode *curr = head;
-  ComponentNode *prev = NULL;
-  ComponentNode *next = NULL;
-
-  while (curr != NULL) {
-    next = XOR(prev, curr->npx);
-    fwrite(&curr->data, sizeof(ComponentStatus), 1, file);
-    prev = curr;
-    curr = next;
-  }
-
+  fwrite(&componentCount, sizeof(int), 1, file);
+  fwrite(&currentComponentID, sizeof(int), 1, file);
+  fwrite(components, sizeof(ComponentStatus), componentCount, file);
   fclose(file);
-  printf("Components saved to file.\n");
 }
 
 /**
- * @brief Loads component statuses from a binary file and populates the XOR linked list.
+ * @brief Loads component statuses from a binary file.
  */
 void load_components_from_file() {
   FILE *file = fopen(COMPONENT_DATA_FILENAME, "rb");
 
   if (!file) {
-    perror("Error opening file");
+    // File doesn't exist yet, that's okay
     return;
   }
 
-  ComponentStatus data;
-
-  while (fread(&data, sizeof(ComponentStatus), 1, file)) {
-    ComponentNode *newNode = (ComponentNode *)malloc(sizeof(ComponentNode));
-
-    if (!newNode) {
-      printf("Failed to allocate memory for component.\n");
-      continue;
-    }
-
-    newNode->data = data;
-    newNode->npx = XOR(NULL, head);
-
-    if (head != NULL) {
-      head->npx = XOR(newNode, XOR(NULL, head->npx));
-    }
-
-    head = newNode;
-  }
-
+  fread(&componentCount, sizeof(int), 1, file);
+  fread(&currentComponentID, sizeof(int), 1, file);
+  fread(components, sizeof(ComponentStatus), componentCount, file);
   fclose(file);
-  printf("Components loaded from file.\n");
 }

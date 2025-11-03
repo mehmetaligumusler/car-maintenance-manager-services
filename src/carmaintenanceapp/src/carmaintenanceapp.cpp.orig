@@ -9,17 +9,13 @@
 #include <string.h>
 #include "carmaintenance.h"
 
-// Global variable to store the current user ID
-int currentUserID = -1;
 
 /**
  * @brief Main function that initializes the application and displays the main menu.
  * @return Returns 0 upon successful execution.
  */
 int main() {
-
-    // Display main menu
-    main_menu();
-
-    return 0;
+  // Display main menu
+  main_menu();
+  return 0;
 }

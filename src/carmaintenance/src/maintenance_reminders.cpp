@@ -22,22 +22,10 @@ typedef struct {
   int priority;          /**< Priority level (e.g., based on mileage or date) */
 } Reminder;
 
-/** Array for reminders organized in a Min Heap structure and a counter */
-Reminder reminderHeap[MAX_REMINDERS];
+/** Array for reminders */
+Reminder reminders[MAX_REMINDERS];
 int reminderCount = 0;        /**< Current count of reminders */
 int currentReminderID = 1;    /**< Starting unique identifier for reminders */
-
-/**
- * @brief Adjusts the heap upwards to maintain Min Heap properties.
- * @param index Index of the element to heapify up.
- */
-void heapifyUp(int index);
-
-/**
- * @brief Adjusts the heap downwards to maintain Min Heap properties.
- * @param index Index of the element to heapify down.
- */
-void heapifyDown(int index);
 
 /**
  * @brief Saves all reminders to a binary file.
@@ -50,7 +38,7 @@ void save_reminders_to_file();
 void load_reminders_from_file();
 
 /**
- * @brief Adds a new reminder to the Min Heap.
+ * @brief Adds a new reminder.
  */
 void add_reminder() {
   if (reminderCount >= MAX_REMINDERS) {
@@ -64,59 +52,13 @@ void add_reminder() {
   scanf(" %[^\n]s", newReminder.description);
   printf("Enter reminder priority (e.g., mileage or date): ");
   scanf("%d", &newReminder.priority);
-  reminderHeap[reminderCount] = newReminder;
-  heapifyUp(reminderCount);
-  reminderCount++;
+  reminders[reminderCount++] = newReminder;
   printf("Reminder added successfully.\n");
-  save_reminders_to_file();  // Save new reminder to file
+  save_reminders_to_file();
 }
 
 /**
- * @brief Moves a reminder upwards in the Min Heap to maintain heap order.
- * @param index The index of the element to move up.
- */
-void heapifyUp(int index) {
-  while (index > 0) {
-    int parentIndex = (index - 1) / 2;
-
-    if (reminderHeap[index].priority >= reminderHeap[parentIndex].priority) {
-      break;
-    }
-
-    Reminder temp = reminderHeap[index];
-    reminderHeap[index] = reminderHeap[parentIndex];
-    reminderHeap[parentIndex] = temp;
-    index = parentIndex;
-  }
-}
-
-/**
- * @brief Moves a reminder downwards in the Min Heap to maintain heap order.
- * @param index The index of the element to move down.
- */
-void heapifyDown(int index) {
-  while (2 * index + 1 < reminderCount) {
-    int leftChild = 2 * index + 1;
-    int rightChild = 2 * index + 2;
-    int minIndex = leftChild;
-
-    if (rightChild < reminderCount && reminderHeap[rightChild].priority < reminderHeap[leftChild].priority) {
-      minIndex = rightChild;
-    }
-
-    if (reminderHeap[index].priority <= reminderHeap[minIndex].priority) {
-      break;
-    }
-
-    Reminder temp = reminderHeap[index];
-    reminderHeap[index] = reminderHeap[minIndex];
-    reminderHeap[minIndex] = temp;
-    index = minIndex;
-  }
-}
-
-/**
- * @brief Displays all reminders in the Min Heap.
+ * @brief Displays all reminders.
  */
 void view_reminders() {
   if (reminderCount == 0) {
@@ -127,7 +69,7 @@ void view_reminders() {
   printf("\n--- Maintenance Reminders ---\n");
 
   for (int i = 0; i < reminderCount; i++) {
-    printf("ID: %d, Description: %s, Priority: %d\n", reminderHeap[i].id, reminderHeap[i].description, reminderHeap[i].priority);
+    printf("ID: %d, Description: %s, Priority: %d\n", reminders[i].id, reminders[i].description, reminders[i].priority);
   }
 }
 
@@ -140,15 +82,13 @@ void edit_reminder() {
   scanf("%d", &id);
 
   for (int i = 0; i < reminderCount; i++) {
-    if (reminderHeap[i].id == id) {
+    if (reminders[i].id == id) {
       printf("Enter new description: ");
-      scanf(" %[^\n]s", reminderHeap[i].description);
+      scanf(" %[^\n]s", reminders[i].description);
       printf("Enter new priority: ");
-      scanf("%d", &reminderHeap[i].priority);
-      heapifyUp(i);
-      heapifyDown(i);
+      scanf("%d", &reminders[i].priority);
       printf("Reminder updated successfully.\n");
-      save_reminders_to_file();  // Save changes to file
+      save_reminders_to_file();
       return;
     }
   }
@@ -163,25 +103,22 @@ void delete_reminder() {
   int id;
   printf("Enter the ID of the reminder to delete: ");
   scanf("%d", &id);
-  int index = -1;
 
   for (int i = 0; i < reminderCount; i++) {
-    if (reminderHeap[i].id == id) {
-      index = i;
-      break;
+    if (reminders[i].id == id) {
+      // Shift all elements after this one to the left
+      for (int j = i; j < reminderCount - 1; j++) {
+        reminders[j] = reminders[j + 1];
+      }
+
+      reminderCount--;
+      printf("Reminder deleted successfully.\n");
+      save_reminders_to_file();
+      return;
     }
   }
 
-  if (index == -1) {
-    printf("Reminder not found.\n");
-    return;
-  }
-
-  reminderHeap[index] = reminderHeap[--reminderCount];
-  heapifyUp(index);
-  heapifyDown(index);
-  printf("Reminder deleted successfully.\n");
-  save_reminders_to_file();  // Save changes to file
+  printf("Reminder not found.\n");
 }
 
 /**
@@ -195,7 +132,9 @@ void save_reminders_to_file() {
     return;
   }
 
-  fwrite(reminderHeap, sizeof(Reminder), reminderCount, file);
+  fwrite(&reminderCount, sizeof(int), 1, file);
+  fwrite(&currentReminderID, sizeof(int), 1, file);
+  fwrite(reminders, sizeof(Reminder), reminderCount, file);
   fclose(file);
 }
 
@@ -206,17 +145,12 @@ void load_reminders_from_file() {
   FILE *file = fopen(REMINDERS_FILENAME, "rb");
 
   if (!file) {
-    perror("Error opening file for reading");
+    // File doesn't exist yet, that's okay
     return;
   }
 
-  reminderCount = fread(reminderHeap, sizeof(Reminder), MAX_REMINDERS, file);
+  fread(&reminderCount, sizeof(int), 1, file);
+  fread(&currentReminderID, sizeof(int), 1, file);
+  fread(reminders, sizeof(Reminder), reminderCount, file);
   fclose(file);
-
-  // Update unique ID
-  for (int i = 0; i < reminderCount; i++) {
-    if (reminderHeap[i].id >= currentReminderID) {
-      currentReminderID = reminderHeap[i].id + 1;
-    }
-  }
 }

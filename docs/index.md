@@ -12,9 +12,9 @@ The Car Maintenance Manager application is a software tool designed to assist us
 
 ## Test Coverage
 
-| Coverage Type | Windows OS                                                             | Linux OS (WSL-Ubuntu 20.04)                                              |
-| ------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| Line Based    | ![Line Coverage](assets/codecoveragelibwin/badge_linecoverage.svg)     | ![Line Coverage](assets/codecoverageliblinux/badge_linecoverage.svg)     |
+| Coverage Type | Windows OS                                                         | Linux OS (WSL-Ubuntu 20.04)                                          |
+| ------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| Line Based    | ![Line Coverage](assets/codecoveragelibwin/badge_linecoverage.svg) | ![Line Coverage](assets/codecoverageliblinux/badge_linecoverage.svg) |
 
 ### Documentation Coverage Ratios
 
@@ -24,12 +24,12 @@ The Car Maintenance Manager application is a software tool designed to assist us
 
 ## Project Description
 
-CEN207-CE205 , Midterm
+CE205 , Final
 
 ## Installation
 
 ```
-git clone https://github.com/mehmetaligumusler/cen429-2025-2026-12-mehmetali-gumusler-cpp.git
+https://github.com/mehmetaligumusler/cen429-2025-2026-12-mehmetali-gumusler-cpp.git
 ```
 
 ## Usage
@@ -149,7 +149,7 @@ Contact me if you have any questions.
 
 - Süleyman Mert ALMALI, (suleymanmert_almali21@erdogan.edu.tr)
 
-- Ali EMRE, (ali_emre21@erdogan.edu.tr)
+- Ali EMRE , (ali_emre21@erdogan.edu.tr)
 
 - Eray Burak ÇAKIR , (erayburak_cakir21@erdogan.edu.tr)
 

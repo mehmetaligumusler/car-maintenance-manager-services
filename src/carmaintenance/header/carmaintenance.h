@@ -77,72 +77,6 @@ void register_user();
 void guest_mode();
 
 /**
- * @brief Huffman encoding node structure.
- */
-typedef struct HuffmanNode {
-  unsigned char symbol; /**< Symbol represented by the node */
-  int frequency; /**< Frequency of the symbol */
-  struct HuffmanNode *left; /**< Left child */
-  struct HuffmanNode *right; /**< Right child */
-} HuffmanNode;
-
-/**
- * @brief Structure to store Huffman codes.
- */
-typedef struct {
-  int bits[256]; /**< Bits array for Huffman codes */
-  int length; /**< Length of the code */
-} Code;
-
-/**
- * @brief Counts symbol frequencies in the input data.
- * @param input Input data buffer.
- * @param inputSize Size of the input buffer.
- * @param frequencies Output array to store symbol frequencies.
- */
-void countFrequencies(const unsigned char *input, size_t inputSize, int *frequencies);
-
-/**
- * @brief Builds a Huffman tree based on symbol frequencies.
- * @param frequencies Array of symbol frequencies.
- * @return The root of the generated Huffman tree.
- */
-HuffmanNode *buildHuffmanTree(int *frequencies);
-
-/**
- * @brief Generates Huffman codes for symbols.
- * @param node Root node of the Huffman tree.
- * @param codes Array to store generated codes.
- * @param code Array to hold the temporary code.
- * @param codeLength Length of the code.
- */
-void generateCodes(HuffmanNode *node, Code *codes, int *code, int codeLength);
-
-/**
- * @brief Frees memory allocated for the Huffman tree.
- * @param node Root node of the Huffman tree.
- */
-void freeHuffmanTree(HuffmanNode *node);
-
-/**
- * @brief Compresses a buffer using Huffman encoding.
- * @param input Input data buffer.
- * @param inputSize Size of the input buffer.
- * @param output Compressed output buffer.
- * @param outputSize Size of the output buffer.
- */
-void compress_buffer(const unsigned char *input, size_t inputSize, unsigned char **output, size_t *outputSize);
-
-/**
- * @brief Decompresses a buffer using Huffman decoding.
- * @param input Compressed input buffer.
- * @param inputSize Size of the compressed buffer.
- * @param output Decompressed output buffer.
- * @param outputSize Size of the output buffer.
- */
-void decompress_buffer(const unsigned char *input, size_t inputSize, unsigned char **output, size_t *outputSize);
-
-/**
  * @brief Structure to hold component status information.
  */
 typedef struct {
@@ -150,14 +84,6 @@ typedef struct {
   char name[50]; /**< Name of the component */
   char status[20]; /**< Status of the component */
 } ComponentStatus;
-
-/**
- * @brief XOR linked list node for component statuses.
- */
-typedef struct ComponentNode {
-  ComponentStatus data; /**< Component data */
-  struct ComponentNode *npx; /**< XOR of previous and next node pointers */
-} ComponentNode;
 
 // User data management functions
 void save_users_to_file();
@@ -197,22 +123,6 @@ void show_error_the_car();
 void clear_log_the_car();
 void save_diagnostic_data();
 void load_diagnostic_data();
-
-/**
- * @brief Knuth-Morris-Pratt search function for pattern matching.
- * @param text Text to search in.
- * @param pattern Pattern to search for.
- * @return Index of the pattern in text, or -1 if not found.
- */
-int KMP_search(const char *text, const char *pattern);
-
-/**
- * @brief Computes LPS array for KMP algorithm.
- * @param pattern Pattern for which to compute LPS array.
- * @param m Length of the pattern.
- * @param lps Array to store computed LPS values.
- */
-void computeLPSArray(const char *pattern, int m, int *lps);
 
 // Component status functions
 void add_component_status();

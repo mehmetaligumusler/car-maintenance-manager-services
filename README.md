@@ -29,7 +29,7 @@ CE205 , Final
 ## Installation
 
 ```
-https://github.com/mehmetaligumusler/cen429-2025-2026-35-mehmetali-gumusler-cpp.git
+https://github.com/mehmetaligumusler/cen429-2025-2026-12-mehmetali-gumusler-cpp.git
 ```
 
 ## Usage

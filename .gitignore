@@ -5,6 +5,8 @@
 # Prerequisites
 *.d
 
+test_input.txt
+
 # Object files
 *.o
 *.ko
