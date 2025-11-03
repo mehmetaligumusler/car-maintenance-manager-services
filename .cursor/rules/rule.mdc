@@ -113,7 +113,7 @@ Cursor'un yalnızca kullanıcı tarafından verilen prompt'ta belirtilen görevl
 
 ## Doxygen Yorum Satırları Zorunlu
 
-Yazılan tüm kodda Doxygen stilinde yorum satırları eklenmelidir:
+Yazılan tüm kodda Doxygen stilinde yorum satırları eklenmelidir (İngilizce olmalı):
 
 ### Fonksiyonlar İçin
 ```cpp

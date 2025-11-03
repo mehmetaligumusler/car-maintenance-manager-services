@@ -81,17 +81,17 @@ call copy testResults_windows.html "..\docs\testresultswin\index.html"
 cd ..
 
 echo Generate Test Coverage Data for Utility
-call OpenCppCoverage.exe --export_type=binary:utility_tests_unit_win.cov --sources src\utility\src --sources src\utility\header --sources src\tests\utility -- build_win\build\Debug\utility_tests.exe
+call OpenCppCoverage.exe --export_type=binary:utility_tests_unit_win.cov --sources src\utility\src --sources src\utility\header --sources src\tests\utility --excluded_sources *sqlite3.c --excluded_sources *sqlite3.h --excluded_sources *shell.c -- build_win\build\Debug\utility_tests.exe
 
 echo Generate Test Coverage Data for Car Maintenance
-call OpenCppCoverage.exe --export_type=binary:carmaintenance_tests_unit_win.cov --sources src\carmaintenance\src --sources src\carmaintenance\header --sources src\tests\carmaintenance -- build_win\build\Debug\carmaintenance_tests.exe
-
+call OpenCppCoverage.exe --export_type=binary:carmaintenance_tests_unit_win.cov --sources src\carmaintenance\src --sources src\carmaintenance\header --sources src\tests\carmaintenance --excluded_sources *sqlite3.c --excluded_sources *sqlite3.h --excluded_sources *shell.c -- build_win\build\Debug\carmaintenance_tests.exe
+pause
 echo Generate Test Coverage Data for Car Maintenance App and Combine Results
-call OpenCppCoverage.exe --input_coverage=utility_tests_unit_win.cov --input_coverage=carmaintenance_tests_unit_win.cov --export_type=cobertura:carmaintenanceapp_unit_win_cobertura.xml --sources src\utility\src --sources src\utility\header --sources src\carmaintenance\src --sources src\carmaintenance\header --sources src\carmaintenanceapp\src --sources src\carmaintenanceapp\header --sources src\tests\utility --sources src\tests\carmaintenance -- build_win\build\Debug\carmaintenanceapp.exe
+call OpenCppCoverage.exe --input_coverage=utility_tests_unit_win.cov --input_coverage=carmaintenance_tests_unit_win.cov --export_type=cobertura:carmaintenanceapp_unit_win_cobertura.xml --sources src\utility\src --sources src\utility\header --sources src\carmaintenance\src --sources src\carmaintenance\header --sources src\carmaintenanceapp\src --sources src\carmaintenanceapp\header --sources src\tests\utility --sources src\tests\carmaintenance --excluded_sources *sqlite3.c --excluded_sources *sqlite3.h --excluded_sources *shell.c -- build_win\build\Debug\carmaintenanceapp.exe
 
 echo Generate Unit Test Coverage Report
-call reportgenerator "-title:Car Maintenance Library Unit Test Coverage Report (Windows)" "-targetdir:docs/coveragereportlibwin" "-reporttypes:Html" "-reports:**/carmaintenanceapp_unit_win_cobertura.xml" "-sourcedirs:src/utility/src;src/utility/header;src/carmaintenance/src;src/carmaintenance/header;src/carmaintenanceapp/src;src/carmaintenanceapp/header;src/tests/utility;src/tests/carmaintenance" "-filefilters:-*minkernel\*;-*gtest*;-*a\_work\*;-*gtest-*;-*gtest.cc;-*gtest.h;-*build*" "-historydir:report_test_hist_win"
-call reportgenerator "-targetdir:assets/codecoveragelibwin" "-reporttypes:Badges" "-reports:**/carmaintenanceapp_unit_win_cobertura.xml" "-sourcedirs:src/utility/src;src/utility/header;src/carmaintenance/src;src/carmaintenance/header;src/carmaintenanceapp/src;src/carmaintenanceapp/header;src/tests/utility;src/tests/carmaintenance" "-filefilters:-*minkernel\*;-*gtest*;-*a\_work\*;-*gtest-*;-*gtest.cc;-*gtest.h;-*build*"
+call reportgenerator "-title:Car Maintenance Library Unit Test Coverage Report (Windows)" "-targetdir:docs/coveragereportlibwin" "-reporttypes:Html" "-reports:**/carmaintenanceapp_unit_win_cobertura.xml" "-sourcedirs:src/utility/src;src/utility/header;src/carmaintenance/src;src/carmaintenance/header;src/carmaintenanceapp/src;src/carmaintenanceapp/header;src/tests/utility;src/tests/carmaintenance" "-filefilters:-*minkernel\*;-*gtest*;-*a\_work\*;-*gtest-*;-*gtest.cc;-*gtest.h;-*build*;-*sqlite3*;-*shell.c" "-historydir:report_test_hist_win"
+call reportgenerator "-targetdir:assets/codecoveragelibwin" "-reporttypes:Badges" "-reports:**/carmaintenanceapp_unit_win_cobertura.xml" "-sourcedirs:src/utility/src;src/utility/header;src/carmaintenance/src;src/carmaintenance/header;src/carmaintenanceapp/src;src/carmaintenanceapp/header;src/tests/utility;src/tests/carmaintenance" "-filefilters:-*minkernel\*;-*gtest*;-*a\_work\*;-*gtest-*;-*gtest.cc;-*gtest.h;-*build*;-*sqlite3*;-*shell.c"
 
 echo Copy the "assets" folder and its contents to "docs" recursively
 call robocopy assets "docs\assets" /E

@@ -8,8 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "carmaintenance.h"
-
-#define USER_DATA_FILENAME "user_data.bin" /**< File name for user data */
+#include "database.h"
 
 // Global user table
 User userTable[TABLE_SIZE];
@@ -66,19 +65,15 @@ int generateUserID(const char *username) {
  * @return True if the user was added successfully, false if the username already exists.
  */
 bool addUser(const char *username, const char *password) {
+  // Add to database first
+  if (!db_add_user(username, password)) {
+    return false; // User already exists or error occurred
+  }
+
+  // Also add to hash table
   int index = hashFunction1(username);
   int step = hashFunction2(username);
 
-  // Check if the username already exists
-  for (int i = 0; i < TABLE_SIZE; i++) {
-    int checkIndex = (index + i * step) % TABLE_SIZE;
-
-    if (userTable[checkIndex].isOccupied && strcmp(userTable[checkIndex].username, username) == 0) {
-      return false; // Deny if username already exists
-    }
-  }
-
-  // Add the new user if username does not exist
   for (int i = 0; i < TABLE_SIZE; i++) {
     int newIndex = (index + i * step) % TABLE_SIZE;
 
@@ -86,7 +81,6 @@ bool addUser(const char *username, const char *password) {
       strcpy(userTable[newIndex].username, username);
       strcpy(userTable[newIndex].password, password);
       userTable[newIndex].isOccupied = true;
-      save_users_to_file();  // Save to .huf file
       return true;
     }
   }
@@ -101,19 +95,8 @@ bool addUser(const char *username, const char *password) {
  * @return True if authentication succeeds, false otherwise.
  */
 bool authenticateUser(const char *username, const char *password) {
-  load_users_from_file(); // Load latest data from .huf file
-  int index = hashFunction1(username);
-  int step = hashFunction2(username);
-
-  for (int i = 0; i < TABLE_SIZE; i++) {
-    int newIndex = (index + i * step) % TABLE_SIZE;
-
-    if (userTable[newIndex].isOccupied && strcmp(userTable[newIndex].username, username) == 0) {
-      return strcmp(userTable[newIndex].password, password) == 0;
-    }
-  }
-
-  return false; // User not found
+  // Authenticate directly from database
+  return db_authenticate_user(username, password);
 }
 
 /**
@@ -158,33 +141,17 @@ void guest_mode() {
 }
 
 /**
- * @brief Saves users to a binary file.
+ * @brief Saves users to database (deprecated - database saves automatically).
  */
 void save_users_to_file() {
-  FILE *file = fopen(USER_DATA_FILENAME, "wb");
-
-  if (!file) {
-    perror("Failed to open file for writing");
-    return;
-  }
-
-  // Save the entire user table
-  fwrite(userTable, sizeof(User), TABLE_SIZE, file);
-  fclose(file);
+  // No longer using binary files, SQLite saves automatically
+  // This function kept for backward compatibility
 }
 
 /**
- * @brief Loads users from a binary file.
+ * @brief Loads users from database.
  */
 void load_users_from_file() {
-  FILE *file = fopen(USER_DATA_FILENAME, "rb");
-
-  if (!file) {
-    // File doesn't exist yet, that's okay
-    return;
-  }
-
-  // Load the entire user table
-  fread(userTable, sizeof(User), TABLE_SIZE, file);
-  fclose(file);
+  // Load users from database
+  db_load_all_users(userTable, TABLE_SIZE);
 }

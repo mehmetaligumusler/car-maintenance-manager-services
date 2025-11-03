@@ -8,9 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "carmaintenance.h"
-
-// Global file path variable
-static const char *FILE_PATH = "diagnostic_tool.bin";
+#include "database.h"
 
 /**
  * @brief Diagnostic data structure.
@@ -58,9 +56,19 @@ void add_diagnostic_for_the_car() {
     scanf("%c", &addError);
   } while (addError == 'y');
 
+  // Add to database
+  if (!db_add_diagnostic(newdiagnostic.id, newdiagnostic.name, newdiagnostic.enginePerformance)) {
+    printf("Failed to add diagnostic to database.\n");
+    return;
+  }
+  
+  // Add error logs
+  for (int i = 0; i < newdiagnostic.errorCount; i++) {
+    db_add_diagnostic_error(newdiagnostic.id, newdiagnostic.errorLog[i]);
+  }
+  
   diagnostics[diagnosticCount++] = newdiagnostic;
   printf("Diagnostic added successfully.\n");
-  save_diagnostic_data();
 }
 
 /**
@@ -123,42 +131,29 @@ void show_error_the_car() {
  * @brief Clears all logs from each diagnostic.
  */
 void clear_log_the_car() {
+  // Clear all error logs from database
+  db_clear_all_diagnostic_logs();
+  
+  // Also clear from memory
   for (int i = 0; i < diagnosticCount; i++) {
     diagnostics[i].errorCount = 0;
   }
 
   printf("All logs cleared.\n");
-  save_diagnostic_data();
 }
 
 /**
- * @brief Saves the diagnostic data to a binary file.
+ * @brief Saves the diagnostic data to database (deprecated - no longer used).
  */
 void save_diagnostic_data() {
-  FILE *file = fopen(FILE_PATH, "wb");
-
-  if (file == NULL) {
-    perror("Error opening file");
-    return;
-  }
-
-  fwrite(&diagnosticCount, sizeof(int), 1, file);
-  fwrite(diagnostics, sizeof(diagnostic), diagnosticCount, file);
-  fclose(file);
+  // No longer using binary files, SQLite saves automatically
+  // This function kept for backward compatibility
 }
 
 /**
- * @brief Loads the diagnostic data from a binary file.
+ * @brief Loads the diagnostic data from database.
  */
 void load_diagnostic_data() {
-  FILE *file = fopen(FILE_PATH, "rb");
-
-  if (file == NULL) {
-    // File doesn't exist yet, that's okay
-    return;
-  }
-
-  fread(&diagnosticCount, sizeof(int), 1, file);
-  fread(diagnostics, sizeof(diagnostic), diagnosticCount, file);
-  fclose(file);
+  // Load diagnostics from database
+  diagnosticCount = db_load_diagnostics(diagnostics, 100);
 }

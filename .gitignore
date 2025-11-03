@@ -5,6 +5,8 @@
 # Prerequisites
 *.d
 
+carmaintenance.db
+
 test_input.txt
 
 # Object files

@@ -9,9 +9,9 @@
 #include <string.h>
 #include <stdbool.h>
 #include "carmaintenance.h"
+#include "database.h"
 
 #define MAX_EXPENSES 100
-#define EXPENSES_FILENAME "expense_log.bin"
 
 /**
  * @brief Structure for an expense entry.
@@ -47,16 +47,23 @@ void log_expense() {
   }
 
   Expense newExpense;
-  newExpense.id = currentExpenseID++;
   printf("Enter expense category (e.g., Fuel, Repair, Insurance): ");
   scanf("%29s", newExpense.category);
   printf("Enter expense date (YYYY-MM): ");
   scanf("%14s", newExpense.date);
   printf("Enter expense amount: ");
   scanf("%lf", &newExpense.amount);
+  
+  // Add to database
+  int id = db_add_expense(newExpense.category, newExpense.date, newExpense.amount);
+  if (id < 0) {
+    printf("Failed to add expense to database.\n");
+    return;
+  }
+  
+  newExpense.id = id;
   expenses[expenseCount++] = newExpense;
   printf("Expense logged successfully.\n");
-  save_expenses_to_file();
 }
 
 /**
@@ -97,35 +104,28 @@ void generate_expense_report() {
 }
 
 /**
- * @brief Saves all expenses to a binary file.
+ * @brief Saves all expenses to database (deprecated - no longer used).
  */
 void save_expenses_to_file() {
-  FILE *file = fopen(EXPENSES_FILENAME, "wb");
-
-  if (!file) {
-    perror("Error opening file for writing");
-    return;
-  }
-
-  fwrite(&expenseCount, sizeof(int), 1, file);
-  fwrite(&currentExpenseID, sizeof(int), 1, file);
-  fwrite(expenses, sizeof(Expense), expenseCount, file);
-  fclose(file);
+  // No longer using binary files, SQLite saves automatically
+  // This function kept for backward compatibility
 }
 
 /**
- * @brief Loads all expenses from a binary file.
+ * @brief Loads all expenses from database.
  */
 void load_expenses_from_file() {
-  FILE *file = fopen(EXPENSES_FILENAME, "rb");
-
-  if (!file) {
-    // File doesn't exist yet, that's okay
-    return;
+  // Load expenses from database
+  expenseCount = db_load_expenses(expenses, MAX_EXPENSES);
+  
+  // Set currentExpenseID to one more than the last ID
+  if (expenseCount > 0) {
+    int maxId = 0;
+    for (int i = 0; i < expenseCount; i++) {
+      if (expenses[i].id > maxId) {
+        maxId = expenses[i].id;
+      }
+    }
+    currentExpenseID = maxId + 1;
   }
-
-  fread(&expenseCount, sizeof(int), 1, file);
-  fread(&currentExpenseID, sizeof(int), 1, file);
-  fread(expenses, sizeof(Expense), expenseCount, file);
-  fclose(file);
 }

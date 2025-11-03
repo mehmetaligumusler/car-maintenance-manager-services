@@ -7,9 +7,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "carmaintenance.h"
+#include "database.h"
 
 #define MAX_RECORDS 100  /**< Maximum number of fuel records */
-#define FUEL_EFFICIENCY_FILENAME "fuel_efficiency.bin"
 
 /**
  * @brief Structure for a fuel efficiency record.
@@ -45,14 +45,21 @@ void add_fuel_record() {
   }
 
   FuelRecord newRecord;
-  newRecord.id = currentFuelID++;
   printf("Enter distance covered (in km): ");
   scanf("%lf", &newRecord.distance);
   printf("Enter fuel consumed (in liters): ");
   scanf("%lf", &newRecord.fuel);
+  
+  // Add to database
+  int id = db_add_fuel_record(newRecord.distance, newRecord.fuel);
+  if (id < 0) {
+    printf("Failed to add fuel record to database.\n");
+    return;
+  }
+  
+  newRecord.id = id;
   fuelRecords[fuelRecordCount++] = newRecord;
   printf("Fuel record added successfully.\n");
-  save_fuel_records_to_file();
 }
 
 /**
@@ -81,35 +88,28 @@ void generate_fuel_efficiency_report() {
 }
 
 /**
- * @brief Saves all fuel records to a binary file.
+ * @brief Saves all fuel records to database (deprecated - no longer used).
  */
 void save_fuel_records_to_file() {
-  FILE *file = fopen(FUEL_EFFICIENCY_FILENAME, "wb");
-
-  if (!file) {
-    perror("Error opening file for writing");
-    return;
-  }
-
-  fwrite(&fuelRecordCount, sizeof(int), 1, file);
-  fwrite(&currentFuelID, sizeof(int), 1, file);
-  fwrite(fuelRecords, sizeof(FuelRecord), fuelRecordCount, file);
-  fclose(file);
+  // No longer using binary files, SQLite saves automatically
+  // This function kept for backward compatibility
 }
 
 /**
- * @brief Loads all fuel records from a binary file.
+ * @brief Loads all fuel records from database.
  */
 void load_fuel_records_from_file() {
-  FILE *file = fopen(FUEL_EFFICIENCY_FILENAME, "rb");
-
-  if (!file) {
-    // File doesn't exist yet, that's okay
-    return;
+  // Load fuel records from database
+  fuelRecordCount = db_load_fuel_records(fuelRecords, MAX_RECORDS);
+  
+  // Set currentFuelID to one more than the last ID
+  if (fuelRecordCount > 0) {
+    int maxId = 0;
+    for (int i = 0; i < fuelRecordCount; i++) {
+      if (fuelRecords[i].id > maxId) {
+        maxId = fuelRecords[i].id;
+      }
+    }
+    currentFuelID = maxId + 1;
   }
-
-  fread(&fuelRecordCount, sizeof(int), 1, file);
-  fread(&currentFuelID, sizeof(int), 1, file);
-  fread(fuelRecords, sizeof(FuelRecord), fuelRecordCount, file);
-  fclose(file);
 }

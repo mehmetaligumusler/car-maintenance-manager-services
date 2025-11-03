@@ -9,9 +9,9 @@
 #include <string.h>
 #include <stdbool.h>
 #include "carmaintenance.h"
+#include "database.h"
 
 #define MAX_REMINDERS 100  /**< Maximum number of reminders */
-#define REMINDERS_FILENAME "maintenance_reminders.bin"
 
 /**
  * @brief Structure for a maintenance reminder.
@@ -47,14 +47,21 @@ void add_reminder() {
   }
 
   Reminder newReminder;
-  newReminder.id = currentReminderID++;
   printf("Enter reminder description: ");
   scanf(" %[^\n]s", newReminder.description);
   printf("Enter reminder priority (e.g., mileage or date): ");
   scanf("%d", &newReminder.priority);
+  
+  // Add to database
+  int id = db_add_reminder(newReminder.description, newReminder.priority);
+  if (id < 0) {
+    printf("Failed to add reminder to database.\n");
+    return;
+  }
+  
+  newReminder.id = id;
   reminders[reminderCount++] = newReminder;
   printf("Reminder added successfully.\n");
-  save_reminders_to_file();
 }
 
 /**
@@ -83,12 +90,23 @@ void edit_reminder() {
 
   for (int i = 0; i < reminderCount; i++) {
     if (reminders[i].id == id) {
+      char description[50];
+      int priority;
       printf("Enter new description: ");
-      scanf(" %[^\n]s", reminders[i].description);
+      scanf(" %[^\n]s", description);
       printf("Enter new priority: ");
-      scanf("%d", &reminders[i].priority);
+      scanf("%d", &priority);
+      
+      // Update in database
+      if (!db_update_reminder(id, description, priority)) {
+        printf("Failed to update reminder in database.\n");
+        return;
+      }
+      
+      // Also update in memory
+      strcpy(reminders[i].description, description);
+      reminders[i].priority = priority;
       printf("Reminder updated successfully.\n");
-      save_reminders_to_file();
       return;
     }
   }
@@ -104,6 +122,13 @@ void delete_reminder() {
   printf("Enter the ID of the reminder to delete: ");
   scanf("%d", &id);
 
+  // Delete from database
+  if (!db_delete_reminder(id)) {
+    printf("Reminder not found or failed to delete.\n");
+    return;
+  }
+
+  // Also delete from memory
   for (int i = 0; i < reminderCount; i++) {
     if (reminders[i].id == id) {
       // Shift all elements after this one to the left
@@ -113,44 +138,34 @@ void delete_reminder() {
 
       reminderCount--;
       printf("Reminder deleted successfully.\n");
-      save_reminders_to_file();
       return;
     }
   }
-
-  printf("Reminder not found.\n");
 }
 
 /**
- * @brief Saves all reminders to a binary file.
+ * @brief Saves all reminders to database (deprecated - no longer used).
  */
 void save_reminders_to_file() {
-  FILE *file = fopen(REMINDERS_FILENAME, "wb");
-
-  if (!file) {
-    perror("Error opening file for writing");
-    return;
-  }
-
-  fwrite(&reminderCount, sizeof(int), 1, file);
-  fwrite(&currentReminderID, sizeof(int), 1, file);
-  fwrite(reminders, sizeof(Reminder), reminderCount, file);
-  fclose(file);
+  // No longer using binary files, SQLite saves automatically
+  // This function kept for backward compatibility
 }
 
 /**
- * @brief Loads all reminders from a binary file.
+ * @brief Loads all reminders from database.
  */
 void load_reminders_from_file() {
-  FILE *file = fopen(REMINDERS_FILENAME, "rb");
-
-  if (!file) {
-    // File doesn't exist yet, that's okay
-    return;
+  // Load reminders from database
+  reminderCount = db_load_reminders(reminders, MAX_REMINDERS);
+  
+  // Set currentReminderID to one more than the last ID
+  if (reminderCount > 0) {
+    int maxId = 0;
+    for (int i = 0; i < reminderCount; i++) {
+      if (reminders[i].id > maxId) {
+        maxId = reminders[i].id;
+      }
+    }
+    currentReminderID = maxId + 1;
   }
-
-  fread(&reminderCount, sizeof(int), 1, file);
-  fread(&currentReminderID, sizeof(int), 1, file);
-  fread(reminders, sizeof(Reminder), reminderCount, file);
-  fclose(file);
 }

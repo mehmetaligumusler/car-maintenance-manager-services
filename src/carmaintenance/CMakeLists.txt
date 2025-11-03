@@ -18,13 +18,14 @@ source_group("header" FILES ${LIB_HEADERS})
 source_group("src" FILES ${LIB_SOURCES})
 
 # Set Properties->General->Configuration Type to Dynamic Library (.dll/.so/.dylib)
-add_library(${LIBNAME} STATIC ${LIB_HEADERS} ${LIB_SOURCES} "src/service_history.cpp" "src/maintenance_reminders.cpp" "src/expense_logging.cpp" "src/fuel_efficiency.cpp" "src/diagnostic_tool.cpp" "src/component_status.cpp" "src/carmaintenancemenu.cpp") # for dynamic library use SHARED
+add_library(${LIBNAME} STATIC ${LIB_HEADERS} ${LIB_SOURCES} "src/service_history.cpp" "src/maintenance_reminders.cpp" "src/expense_logging.cpp" "src/fuel_efficiency.cpp" "src/diagnostic_tool.cpp" "src/component_status.cpp" "src/carmaintenancemenu.cpp" "src/database.cpp" "src/sqlite3.c") # for dynamic library use SHARED
 
 target_include_directories(${LIBNAME} PUBLIC
 						   ${CMAKE_CURRENT_SOURCE_DIR}/../utility/header
-						   ${CMAKE_CURRENT_SOURCE_DIR}/header)
+						   ${CMAKE_CURRENT_SOURCE_DIR}/header
+						   ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
-# Add any dependencies or compile options specific to crypto
+# Add any dependencies or compile options specific to carmaintenance
 target_link_libraries(${LIBNAME} PRIVATE utility)
 
 # creates preprocessor definition used for library exports

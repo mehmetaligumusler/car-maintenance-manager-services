@@ -1,0 +1,1062 @@
+/**
+ * @file database.cpp
+ * @brief SQLite database management implementation
+ *
+ * This file contains all database operations implementation.
+ */
+
+#include "database.h"
+#include "carmaintenance.h"
+#include <stdio.h>
+#include <string.h>
+#include <stdlib.h>
+
+/// @brief Global database connection
+static sqlite3* db = NULL;
+
+/// @brief Database file path
+#ifndef DB_FILE_PATH
+#define DB_FILE_PATH "carmaintenance.db"
+#endif
+static const char* DB_FILE = DB_FILE_PATH;
+
+/**
+ * @brief Returns database connection
+ * @return sqlite3* Database connection
+ */
+sqlite3* get_database() {
+  return db;
+}
+
+/**
+ * @brief Initializes database and creates all tables
+ * @param dbFilePath Database file path (uses default if NULL)
+ * @return bool True if successful
+ */
+bool init_database(const char* dbFilePath /* = NULL */) {
+  const char* dbPath = (dbFilePath != NULL) ? dbFilePath : DB_FILE;
+  int rc = sqlite3_open(dbPath, &db);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "Failed to open database: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  printf("Database opened successfully: %s\n", dbPath);
+
+  // Create all tables
+  if (!create_users_table()) return false;
+
+  if (!create_components_table()) return false;
+
+  if (!create_service_history_table()) return false;
+
+  if (!create_reminders_table()) return false;
+
+  if (!create_fuel_records_table()) return false;
+
+  if (!create_expenses_table()) return false;
+
+  if (!create_diagnostics_table()) return false;
+
+  if (!create_diagnostic_errors_table()) return false;
+
+  return true;
+}
+
+/**
+ * @brief Closes database connection
+ */
+void close_database() {
+  if (db) {
+    sqlite3_close(db);
+    db = NULL;
+    printf("Database connection closed.\n");
+  }
+}
+
+// ==================== USER AUTHENTICATION ====================
+
+/**
+ * @brief Creates users table
+ * @return bool True if successful
+ */
+bool create_users_table() {
+  const char* sql = "CREATE TABLE IF NOT EXISTS users ("
+                    "username TEXT PRIMARY KEY,"
+                    "password TEXT NOT NULL);";
+
+  char* errMsg = NULL;
+  int rc = sqlite3_exec(db, sql, NULL, NULL, &errMsg);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "Failed to create users table: %s\n", errMsg);
+    sqlite3_free(errMsg);
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Adds a user
+ * @param username Username
+ * @param password Password
+ * @return bool True if successful
+ */
+bool db_add_user(const char* username, const char* password) {
+  const char* sql = "INSERT INTO users (username, password) VALUES (?, ?);";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  sqlite3_bind_text(stmt, 1, username, -1, SQLITE_STATIC);
+  sqlite3_bind_text(stmt, 2, password, -1, SQLITE_STATIC);
+
+  rc = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+
+  if (rc != SQLITE_DONE) {
+    fprintf(stderr, "Failed to add user: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Authenticates a user
+ * @param username Username
+ * @param password Password
+ * @return bool True if authentication successful
+ */
+bool db_authenticate_user(const char* username, const char* password) {
+  const char* sql = "SELECT password FROM users WHERE username = ?;";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  sqlite3_bind_text(stmt, 1, username, -1, SQLITE_STATIC);
+  rc = sqlite3_step(stmt);
+
+  if (rc == SQLITE_ROW) {
+    const char* storedPassword = (const char*)sqlite3_column_text(stmt, 0);
+    bool match = (strcmp(storedPassword, password) == 0);
+    sqlite3_finalize(stmt);
+    return match;
+  }
+
+  sqlite3_finalize(stmt);
+  return false;
+}
+
+/**
+ * @brief Loads all users
+ * @param userTable User table
+ * @param tableSize Table size
+ */
+void db_load_all_users(void* userTable, int tableSize) {
+  User* users = (User*)userTable;
+
+  // Clear the entire table first
+  for (int i = 0; i < tableSize; i++) {
+    users[i].isOccupied = false;
+  }
+
+  const char* sql = "SELECT username, password FROM users;";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return;
+  }
+
+  while (sqlite3_step(stmt) == SQLITE_ROW) {
+    const char* username = (const char*)sqlite3_column_text(stmt, 0);
+    const char* password = (const char*)sqlite3_column_text(stmt, 1);
+
+    // Add to hash table
+    int index = hashFunction1(username);
+    int step = hashFunction2(username);
+
+    for (int i = 0; i < tableSize; i++) {
+      int newIndex = (index + i * step) % tableSize;
+
+      if (!users[newIndex].isOccupied) {
+        strncpy(users[newIndex].username, username, 29);
+        users[newIndex].username[29] = '\0';
+        strncpy(users[newIndex].password, password, 29);
+        users[newIndex].password[29] = '\0';
+        users[newIndex].isOccupied = true;
+        break;
+      }
+    }
+  }
+
+  sqlite3_finalize(stmt);
+}
+
+// ==================== COMPONENT STATUS ====================
+
+/**
+ * @brief Creates components table
+ * @return bool True if successful
+ */
+bool create_components_table() {
+  const char* sql = "CREATE TABLE IF NOT EXISTS components ("
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                    "name TEXT NOT NULL UNIQUE,"
+                    "status TEXT NOT NULL);";
+
+  char* errMsg = NULL;
+  int rc = sqlite3_exec(db, sql, NULL, NULL, &errMsg);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "Failed to create components table: %s\n", errMsg);
+    sqlite3_free(errMsg);
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Adds a component
+ * @param name Component name
+ * @param status Component status
+ * @return int ID of added component, -1 on error
+ */
+int db_add_component(const char* name, const char* status) {
+  const char* sql = "INSERT INTO components (name, status) VALUES (?, ?);";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return -1;
+  }
+
+  sqlite3_bind_text(stmt, 1, name, -1, SQLITE_STATIC);
+  sqlite3_bind_text(stmt, 2, status, -1, SQLITE_STATIC);
+
+  rc = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+
+  if (rc != SQLITE_DONE) {
+    fprintf(stderr, "Failed to add component: %s\n", sqlite3_errmsg(db));
+    return -1;
+  }
+
+  return (int)sqlite3_last_insert_rowid(db);
+}
+
+/**
+ * @brief Updates component status
+ * @param name Component name
+ * @param status New status
+ * @return bool True if successful
+ */
+bool db_update_component(const char* name, const char* status) {
+  const char* sql = "UPDATE components SET status = ? WHERE name = ?;";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  sqlite3_bind_text(stmt, 1, status, -1, SQLITE_STATIC);
+  sqlite3_bind_text(stmt, 2, name, -1, SQLITE_STATIC);
+
+  rc = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+
+  if (rc != SQLITE_DONE) {
+    fprintf(stderr, "Failed to update component: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Deletes a component
+ * @param name Component name
+ * @return bool True if successful
+ */
+bool db_delete_component(const char* name) {
+  const char* sql = "DELETE FROM components WHERE name = ?;";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  sqlite3_bind_text(stmt, 1, name, -1, SQLITE_STATIC);
+
+  rc = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+
+  if (rc != SQLITE_DONE) {
+    fprintf(stderr, "Failed to delete component: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Loads all components
+ * @param components Component array
+ * @param maxComponents Maximum number of components
+ * @return int Number of components loaded
+ */
+int db_load_components(void* components, int maxComponents) {
+  ComponentStatus* comps = (ComponentStatus*)components;
+  const char* sql = "SELECT id, name, status FROM components;";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return 0;
+  }
+
+  int count = 0;
+
+  while (sqlite3_step(stmt) == SQLITE_ROW && count < maxComponents) {
+    comps[count].id = sqlite3_column_int(stmt, 0);
+    strncpy(comps[count].name, (const char*)sqlite3_column_text(stmt, 1), 49);
+    comps[count].name[49] = '\0';
+    strncpy(comps[count].status, (const char*)sqlite3_column_text(stmt, 2), 19);
+    comps[count].status[19] = '\0';
+    count++;
+  }
+
+  sqlite3_finalize(stmt);
+  return count;
+}
+
+// ==================== SERVICE HISTORY ====================
+
+/**
+ * @brief Creates service history table
+ * @return bool True if successful
+ */
+bool create_service_history_table() {
+  const char* sql = "CREATE TABLE IF NOT EXISTS service_history ("
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                    "date TEXT NOT NULL,"
+                    "type TEXT NOT NULL,"
+                    "provider TEXT NOT NULL,"
+                    "cost REAL NOT NULL);";
+
+  char* errMsg = NULL;
+  int rc = sqlite3_exec(db, sql, NULL, NULL, &errMsg);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "Failed to create service history table: %s\n", errMsg);
+    sqlite3_free(errMsg);
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Adds a service record
+ * @param date Date
+ * @param type Service type
+ * @param provider Service provider
+ * @param cost Cost
+ * @return int ID of added service, -1 on error
+ */
+int db_add_service(const char* date, const char* type, const char* provider, double cost) {
+  const char* sql = "INSERT INTO service_history (date, type, provider, cost) VALUES (?, ?, ?, ?);";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return -1;
+  }
+
+  sqlite3_bind_text(stmt, 1, date, -1, SQLITE_STATIC);
+  sqlite3_bind_text(stmt, 2, type, -1, SQLITE_STATIC);
+  sqlite3_bind_text(stmt, 3, provider, -1, SQLITE_STATIC);
+  sqlite3_bind_double(stmt, 4, cost);
+
+  rc = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+
+  if (rc != SQLITE_DONE) {
+    fprintf(stderr, "Servis eklenemedi: %s\n", sqlite3_errmsg(db));
+    return -1;
+  }
+
+  return (int)sqlite3_last_insert_rowid(db);
+}
+
+/**
+ * @brief Updates a service record
+ * @param id Service ID
+ * @param type New service type
+ * @param provider New service provider
+ * @param cost New cost
+ * @return bool True if successful
+ */
+bool db_update_service(int id, const char* type, const char* provider, double cost) {
+  const char* sql = "UPDATE service_history SET type = ?, provider = ?, cost = ? WHERE id = ?;";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  sqlite3_bind_text(stmt, 1, type, -1, SQLITE_STATIC);
+  sqlite3_bind_text(stmt, 2, provider, -1, SQLITE_STATIC);
+  sqlite3_bind_double(stmt, 3, cost);
+  sqlite3_bind_int(stmt, 4, id);
+
+  rc = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+
+  if (rc != SQLITE_DONE) {
+    fprintf(stderr, "Failed to update service: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Deletes a service record
+ * @param id Service ID
+ * @return bool True if successful
+ */
+bool db_delete_service(int id) {
+  const char* sql = "DELETE FROM service_history WHERE id = ?;";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  sqlite3_bind_int(stmt, 1, id);
+
+  rc = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+
+  if (rc != SQLITE_DONE) {
+    fprintf(stderr, "Servis silinemedi: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Loads all service records
+ * @param services Service array
+ * @param maxServices Maximum number of services
+ * @return int Number of services loaded
+ */
+int db_load_services(void* services, int maxServices) {
+  typedef struct {
+    int id;
+    char date[15];
+    char type[20];
+    char provider[20];
+    double cost;
+  } ServiceEntry;
+
+  ServiceEntry* srvs = (ServiceEntry*)services;
+  const char* sql = "SELECT id, date, type, provider, cost FROM service_history;";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return 0;
+  }
+
+  int count = 0;
+
+  while (sqlite3_step(stmt) == SQLITE_ROW && count < maxServices) {
+    srvs[count].id = sqlite3_column_int(stmt, 0);
+    strncpy(srvs[count].date, (const char*)sqlite3_column_text(stmt, 1), 14);
+    srvs[count].date[14] = '\0';
+    strncpy(srvs[count].type, (const char*)sqlite3_column_text(stmt, 2), 19);
+    srvs[count].type[19] = '\0';
+    strncpy(srvs[count].provider, (const char*)sqlite3_column_text(stmt, 3), 19);
+    srvs[count].provider[19] = '\0';
+    srvs[count].cost = sqlite3_column_double(stmt, 4);
+    count++;
+  }
+
+  sqlite3_finalize(stmt);
+  return count;
+}
+
+// ==================== MAINTENANCE REMINDERS ====================
+
+/**
+ * @brief Creates reminders table
+ * @return bool True if successful
+ */
+bool create_reminders_table() {
+  const char* sql = "CREATE TABLE IF NOT EXISTS reminders ("
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                    "description TEXT NOT NULL,"
+                    "priority INTEGER NOT NULL);";
+
+  char* errMsg = NULL;
+  int rc = sqlite3_exec(db, sql, NULL, NULL, &errMsg);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "Failed to create reminders table: %s\n", errMsg);
+    sqlite3_free(errMsg);
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Adds a reminder
+ * @param description Description
+ * @param priority Priority
+ * @return int ID of added reminder, -1 on error
+ */
+int db_add_reminder(const char* description, int priority) {
+  const char* sql = "INSERT INTO reminders (description, priority) VALUES (?, ?);";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return -1;
+  }
+
+  sqlite3_bind_text(stmt, 1, description, -1, SQLITE_STATIC);
+  sqlite3_bind_int(stmt, 2, priority);
+
+  rc = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+
+  if (rc != SQLITE_DONE) {
+    fprintf(stderr, "Failed to add reminder: %s\n", sqlite3_errmsg(db));
+    return -1;
+  }
+
+  return (int)sqlite3_last_insert_rowid(db);
+}
+
+/**
+ * @brief Updates a reminder
+ * @param id Reminder ID
+ * @param description New description
+ * @param priority New priority
+ * @return bool True if successful
+ */
+bool db_update_reminder(int id, const char* description, int priority) {
+  const char* sql = "UPDATE reminders SET description = ?, priority = ? WHERE id = ?;";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  sqlite3_bind_text(stmt, 1, description, -1, SQLITE_STATIC);
+  sqlite3_bind_int(stmt, 2, priority);
+  sqlite3_bind_int(stmt, 3, id);
+
+  rc = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+
+  if (rc != SQLITE_DONE) {
+    fprintf(stderr, "Failed to update reminder: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Deletes a reminder
+ * @param id Reminder ID
+ * @return bool True if successful
+ */
+bool db_delete_reminder(int id) {
+  const char* sql = "DELETE FROM reminders WHERE id = ?;";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  sqlite3_bind_int(stmt, 1, id);
+
+  rc = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+
+  if (rc != SQLITE_DONE) {
+    fprintf(stderr, "Failed to delete reminder: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Loads all reminders
+ * @param reminders Reminder array
+ * @param maxReminders Maximum number of reminders
+ * @return int Number of reminders loaded
+ */
+int db_load_reminders(void* reminders, int maxReminders) {
+  typedef struct {
+    int id;
+    char description[50];
+    int priority;
+  } Reminder;
+
+  Reminder* rems = (Reminder*)reminders;
+  const char* sql = "SELECT id, description, priority FROM reminders;";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return 0;
+  }
+
+  int count = 0;
+
+  while (sqlite3_step(stmt) == SQLITE_ROW && count < maxReminders) {
+    rems[count].id = sqlite3_column_int(stmt, 0);
+    strncpy(rems[count].description, (const char*)sqlite3_column_text(stmt, 1), 49);
+    rems[count].description[49] = '\0';
+    rems[count].priority = sqlite3_column_int(stmt, 2);
+    count++;
+  }
+
+  sqlite3_finalize(stmt);
+  return count;
+}
+
+// ==================== FUEL EFFICIENCY ====================
+
+/**
+ * @brief Creates fuel records table
+ * @return bool True if successful
+ */
+bool create_fuel_records_table() {
+  const char* sql = "CREATE TABLE IF NOT EXISTS fuel_records ("
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                    "distance REAL NOT NULL,"
+                    "fuel REAL NOT NULL);";
+
+  char* errMsg = NULL;
+  int rc = sqlite3_exec(db, sql, NULL, NULL, &errMsg);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "Failed to create fuel records table: %s\n", errMsg);
+    sqlite3_free(errMsg);
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Adds a fuel record
+ * @param distance Distance (km)
+ * @param fuel Fuel (liters)
+ * @return int ID of added record, -1 on error
+ */
+int db_add_fuel_record(double distance, double fuel) {
+  const char* sql = "INSERT INTO fuel_records (distance, fuel) VALUES (?, ?);";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return -1;
+  }
+
+  sqlite3_bind_double(stmt, 1, distance);
+  sqlite3_bind_double(stmt, 2, fuel);
+
+  rc = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+
+  if (rc != SQLITE_DONE) {
+    fprintf(stderr, "Failed to add fuel record: %s\n", sqlite3_errmsg(db));
+    return -1;
+  }
+
+  return (int)sqlite3_last_insert_rowid(db);
+}
+
+/**
+ * @brief Loads all fuel records
+ * @param fuelRecords Fuel records array
+ * @param maxRecords Maximum number of records
+ * @return int Number of records loaded
+ */
+int db_load_fuel_records(void* fuelRecords, int maxRecords) {
+  typedef struct {
+    int id;
+    double distance;
+    double fuel;
+  } FuelRecord;
+
+  FuelRecord* recs = (FuelRecord*)fuelRecords;
+  const char* sql = "SELECT id, distance, fuel FROM fuel_records;";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return 0;
+  }
+
+  int count = 0;
+
+  while (sqlite3_step(stmt) == SQLITE_ROW && count < maxRecords) {
+    recs[count].id = sqlite3_column_int(stmt, 0);
+    recs[count].distance = sqlite3_column_double(stmt, 1);
+    recs[count].fuel = sqlite3_column_double(stmt, 2);
+    count++;
+  }
+
+  sqlite3_finalize(stmt);
+  return count;
+}
+
+// ==================== EXPENSE LOGGING ====================
+
+/**
+ * @brief Creates expenses table
+ * @return bool True if successful
+ */
+bool create_expenses_table() {
+  const char* sql = "CREATE TABLE IF NOT EXISTS expenses ("
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                    "category TEXT NOT NULL,"
+                    "date TEXT NOT NULL,"
+                    "amount REAL NOT NULL);";
+
+  char* errMsg = NULL;
+  int rc = sqlite3_exec(db, sql, NULL, NULL, &errMsg);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "Failed to create expenses table: %s\n", errMsg);
+    sqlite3_free(errMsg);
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Adds an expense record
+ * @param category Category
+ * @param date Date
+ * @param amount Amount
+ * @return int ID of added expense, -1 on error
+ */
+int db_add_expense(const char* category, const char* date, double amount) {
+  const char* sql = "INSERT INTO expenses (category, date, amount) VALUES (?, ?, ?);";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return -1;
+  }
+
+  sqlite3_bind_text(stmt, 1, category, -1, SQLITE_STATIC);
+  sqlite3_bind_text(stmt, 2, date, -1, SQLITE_STATIC);
+  sqlite3_bind_double(stmt, 3, amount);
+
+  rc = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+
+  if (rc != SQLITE_DONE) {
+    fprintf(stderr, "Failed to add expense: %s\n", sqlite3_errmsg(db));
+    return -1;
+  }
+
+  return (int)sqlite3_last_insert_rowid(db);
+}
+
+/**
+ * @brief Loads all expense records
+ * @param expenses Expense array
+ * @param maxExpenses Maximum number of expenses
+ * @return int Number of expenses loaded
+ */
+int db_load_expenses(void* expenses, int maxExpenses) {
+  typedef struct {
+    int id;
+    char category[30];
+    char date[15];
+    double amount;
+  } Expense;
+
+  Expense* exps = (Expense*)expenses;
+  const char* sql = "SELECT id, category, date, amount FROM expenses;";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return 0;
+  }
+
+  int count = 0;
+
+  while (sqlite3_step(stmt) == SQLITE_ROW && count < maxExpenses) {
+    exps[count].id = sqlite3_column_int(stmt, 0);
+    strncpy(exps[count].category, (const char*)sqlite3_column_text(stmt, 1), 29);
+    exps[count].category[29] = '\0';
+    strncpy(exps[count].date, (const char*)sqlite3_column_text(stmt, 2), 14);
+    exps[count].date[14] = '\0';
+    exps[count].amount = sqlite3_column_double(stmt, 3);
+    count++;
+  }
+
+  sqlite3_finalize(stmt);
+  return count;
+}
+
+// ==================== DIAGNOSTIC TOOL ====================
+
+/**
+ * @brief Creates diagnostics table
+ * @return bool True if successful
+ */
+bool create_diagnostics_table() {
+  const char* sql = "CREATE TABLE IF NOT EXISTS diagnostics ("
+                    "id INTEGER PRIMARY KEY,"
+                    "name TEXT NOT NULL,"
+                    "enginePerformance INTEGER NOT NULL);";
+
+  char* errMsg = NULL;
+  int rc = sqlite3_exec(db, sql, NULL, NULL, &errMsg);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "Failed to create diagnostics table: %s\n", errMsg);
+    sqlite3_free(errMsg);
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Creates diagnostic errors log table
+ * @return bool True if successful
+ */
+bool create_diagnostic_errors_table() {
+  const char* sql = "CREATE TABLE IF NOT EXISTS diagnostic_errors ("
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                    "diagnostic_id INTEGER NOT NULL,"
+                    "error_log TEXT NOT NULL,"
+                    "FOREIGN KEY(diagnostic_id) REFERENCES diagnostics(id));";
+
+  char* errMsg = NULL;
+  int rc = sqlite3_exec(db, sql, NULL, NULL, &errMsg);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "Failed to create diagnostic errors log table: %s\n", errMsg);
+    sqlite3_free(errMsg);
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Adds a diagnostic record
+ * @param id Diagnostic ID
+ * @param name Diagnostic name
+ * @param enginePerformance Engine performance rating
+ * @return bool True if successful
+ */
+bool db_add_diagnostic(int id, const char* name, int enginePerformance) {
+  const char* sql = "INSERT OR REPLACE INTO diagnostics (id, name, enginePerformance) VALUES (?, ?, ?);";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  sqlite3_bind_int(stmt, 1, id);
+  sqlite3_bind_text(stmt, 2, name, -1, SQLITE_STATIC);
+  sqlite3_bind_int(stmt, 3, enginePerformance);
+
+  rc = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+
+  if (rc != SQLITE_DONE) {
+    fprintf(stderr, "Failed to add diagnostic: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Adds a diagnostic error log
+ * @param diagnosticId Diagnostic ID
+ * @param errorLog Error log
+ * @return bool True if successful
+ */
+bool db_add_diagnostic_error(int diagnosticId, const char* errorLog) {
+  const char* sql = "INSERT INTO diagnostic_errors (diagnostic_id, error_log) VALUES (?, ?);";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  sqlite3_bind_int(stmt, 1, diagnosticId);
+  sqlite3_bind_text(stmt, 2, errorLog, -1, SQLITE_STATIC);
+
+  rc = sqlite3_step(stmt);
+  sqlite3_finalize(stmt);
+
+  if (rc != SQLITE_DONE) {
+    fprintf(stderr, "Failed to add diagnostic error log: %s\n", sqlite3_errmsg(db));
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * @brief Loads all diagnostic records
+ * @param diagnostics Diagnostic array
+ * @param maxDiagnostics Maximum number of diagnostics
+ * @return int Number of diagnostics loaded
+ */
+int db_load_diagnostics(void* diagnostics, int maxDiagnostics) {
+  typedef struct {
+    int id;
+    char name[50];
+    char errorLog[10][50];
+    int errorCount;
+    int enginePerformance;
+  } diagnostic;
+
+  diagnostic* diags = (diagnostic*)diagnostics;
+
+  // First load all diagnostics
+  const char* sql = "SELECT id, name, enginePerformance FROM diagnostics;";
+  sqlite3_stmt* stmt;
+
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "SQL preparation error: %s\n", sqlite3_errmsg(db));
+    return 0;
+  }
+
+  int count = 0;
+
+  while (sqlite3_step(stmt) == SQLITE_ROW && count < maxDiagnostics) {
+    diags[count].id = sqlite3_column_int(stmt, 0);
+    strncpy(diags[count].name, (const char*)sqlite3_column_text(stmt, 1), 49);
+    diags[count].name[49] = '\0';
+    diags[count].enginePerformance = sqlite3_column_int(stmt, 2);
+    diags[count].errorCount = 0;
+
+    // Load error logs for each diagnostic
+    const char* errorSql = "SELECT error_log FROM diagnostic_errors WHERE diagnostic_id = ? LIMIT 10;";
+    sqlite3_stmt* errorStmt;
+
+    int errorRc = sqlite3_prepare_v2(db, errorSql, -1, &errorStmt, NULL);
+
+    if (errorRc == SQLITE_OK) {
+      sqlite3_bind_int(errorStmt, 1, diags[count].id);
+
+      while (sqlite3_step(errorStmt) == SQLITE_ROW && diags[count].errorCount < 10) {
+        strncpy(diags[count].errorLog[diags[count].errorCount],
+                (const char*)sqlite3_column_text(errorStmt, 0), 49);
+        diags[count].errorLog[diags[count].errorCount][49] = '\0';
+        diags[count].errorCount++;
+      }
+
+      sqlite3_finalize(errorStmt);
+    }
+
+    count++;
+  }
+
+  sqlite3_finalize(stmt);
+  return count;
+}
+
+/**
+ * @brief Clears all diagnostic logs
+ */
+void db_clear_all_diagnostic_logs() {
+  const char* sql = "DELETE FROM diagnostic_errors;";
+  char* errMsg = NULL;
+
+  int rc = sqlite3_exec(db, sql, NULL, NULL, &errMsg);
+
+  if (rc != SQLITE_OK) {
+    fprintf(stderr, "Failed to clear diagnostic logs: %s\n", errMsg);
+    sqlite3_free(errMsg);
+  }
+}
+

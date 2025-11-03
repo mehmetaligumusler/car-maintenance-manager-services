@@ -9,9 +9,9 @@
 #include <string.h>
 #include <stdbool.h>
 #include "carmaintenance.h"
+#include "database.h"
 
 #define MAX_SERVICES 100  /**< Maximum number of service entries */
-#define FILENAME "service_history.bin"
 
 /**
  * @brief Structure for a service entry.
@@ -38,7 +38,6 @@ void log_service() {
   }
 
   ServiceEntry newEntry;
-  newEntry.id = currentID++;
   printf("Enter service date: ");
   scanf("%s", newEntry.date);
   printf("Enter service type: ");
@@ -47,9 +46,17 @@ void log_service() {
   scanf("%s", newEntry.provider);
   printf("Enter service cost: ");
   scanf("%lf", &newEntry.cost);
+  
+  // Add to database
+  int id = db_add_service(newEntry.date, newEntry.type, newEntry.provider, newEntry.cost);
+  if (id < 0) {
+    printf("Failed to add service to database.\n");
+    return;
+  }
+  
+  newEntry.id = id;
   serviceHistory[serviceCount++] = newEntry;
   printf("Service logged successfully.\n");
-  save_service_history();
 }
 
 /**
@@ -62,14 +69,26 @@ void edit_service_entry() {
 
   for (int i = 0; i < serviceCount; i++) {
     if (serviceHistory[i].id == id) {
+      char type[20], provider[20];
+      double cost;
       printf("Enter new service type: ");
-      scanf("%s", serviceHistory[i].type);
+      scanf("%s", type);
       printf("Enter new service provider: ");
-      scanf("%s", serviceHistory[i].provider);
+      scanf("%s", provider);
       printf("Enter new service cost: ");
-      scanf("%lf", &serviceHistory[i].cost);
+      scanf("%lf", &cost);
+      
+      // Update in database
+      if (!db_update_service(id, type, provider, cost)) {
+        printf("Failed to update service in database.\n");
+        return;
+      }
+      
+      // Also update in memory
+      strcpy(serviceHistory[i].type, type);
+      strcpy(serviceHistory[i].provider, provider);
+      serviceHistory[i].cost = cost;
       printf("Service entry updated successfully.\n");
-      save_service_history();
       return;
     }
   }
@@ -85,6 +104,13 @@ void delete_service_entry() {
   printf("Enter the ID of the service to delete: ");
   scanf("%d", &id);
 
+  // Delete from database
+  if (!db_delete_service(id)) {
+    printf("Service entry not found or failed to delete.\n");
+    return;
+  }
+
+  // Also delete from memory
   for (int i = 0; i < serviceCount; i++) {
     if (serviceHistory[i].id == id) {
       // Shift all elements after this one to the left
@@ -94,12 +120,9 @@ void delete_service_entry() {
 
       serviceCount--;
       printf("Service entry deleted successfully.\n");
-      save_service_history();
       return;
     }
   }
-
-  printf("Service entry not found.\n");
 }
 
 /**
@@ -121,35 +144,28 @@ void view_service_history() {
 }
 
 /**
- * @brief Saves the service history to a binary file.
+ * @brief Saves the service history to database (deprecated - no longer used).
  */
 void save_service_history() {
-  FILE *file = fopen(FILENAME, "wb");
-
-  if (!file) {
-    perror("Error opening file for writing");
-    return;
-  }
-
-  fwrite(&serviceCount, sizeof(int), 1, file);
-  fwrite(&currentID, sizeof(int), 1, file);
-  fwrite(serviceHistory, sizeof(ServiceEntry), serviceCount, file);
-  fclose(file);
+  // No longer using binary files, SQLite saves automatically
+  // This function kept for backward compatibility
 }
 
 /**
- * @brief Loads the service history from a binary file.
+ * @brief Loads the service history from database.
  */
 void load_service_history() {
-  FILE *file = fopen(FILENAME, "rb");
-
-  if (!file) {
-    // File doesn't exist yet, that's okay
-    return;
+  // Load services from database
+  serviceCount = db_load_services(serviceHistory, MAX_SERVICES);
+  
+  // Set currentID to one more than the last ID
+  if (serviceCount > 0) {
+    int maxId = 0;
+    for (int i = 0; i < serviceCount; i++) {
+      if (serviceHistory[i].id > maxId) {
+        maxId = serviceHistory[i].id;
+      }
+    }
+    currentID = maxId + 1;
   }
-
-  fread(&serviceCount, sizeof(int), 1, file);
-  fread(&currentID, sizeof(int), 1, file);
-  fread(serviceHistory, sizeof(ServiceEntry), serviceCount, file);
-  fclose(file);
 }

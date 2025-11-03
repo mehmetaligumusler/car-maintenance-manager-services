@@ -30,6 +30,7 @@ add_executable(${EXENAME} ${LIB_HEADERS} ${LIB_SOURCES})
 target_include_directories(${EXENAME} PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/../../utility/header
     ${CMAKE_CURRENT_SOURCE_DIR}/../../carmaintenance/header
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../carmaintenance/src
     ${CMAKE_CURRENT_SOURCE_DIR})
 
 # Testlerde kullanılan kütüphaneleri ekle

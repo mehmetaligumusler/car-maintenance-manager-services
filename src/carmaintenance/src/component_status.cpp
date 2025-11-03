@@ -9,9 +9,9 @@
 #include <string.h>
 #include <stdbool.h>
 #include "carmaintenance.h"
+#include "database.h"
 
 #define MAX_COMPONENTS 100
-#define COMPONENT_DATA_FILENAME "component_data.bin"
 
 /**
  * @brief Array to store component statuses.
@@ -30,14 +30,21 @@ void add_component_status() {
   }
 
   ComponentStatus component;
-  component.id = currentComponentID++;
   printf("Enter component name: ");
   scanf("%49s", component.name);
   printf("Enter component status (e.g., New, Used, Needs Repair): ");
   scanf("%19s", component.status);
+  
+  // Add to database
+  int id = db_add_component(component.name, component.status);
+  if (id < 0) {
+    printf("Failed to add component to database.\n");
+    return;
+  }
+  
+  component.id = id;
   components[componentCount++] = component;
   printf("Component '%s' added successfully.\n", component.name);
-  save_components_to_file();
 }
 
 /**
@@ -48,6 +55,13 @@ void delete_component_status() {
   printf("Enter component name to delete: ");
   scanf("%49s", name);
 
+  // Delete from database
+  if (!db_delete_component(name)) {
+    printf("Component not found or failed to delete.\n");
+    return;
+  }
+
+  // Also delete from memory
   for (int i = 0; i < componentCount; i++) {
     if (strcmp(components[i].name, name) == 0) {
       // Shift all elements after this one to the left
@@ -57,12 +71,9 @@ void delete_component_status() {
 
       componentCount--;
       printf("Component '%s' deleted successfully.\n", name);
-      save_components_to_file();
       return;
     }
   }
-
-  printf("Component not found.\n");
 }
 
 /**
@@ -76,16 +87,20 @@ void update_component_status() {
   printf("Enter new status: ");
   scanf("%19s", status);
 
+  // Update in database
+  if (!db_update_component(name, status)) {
+    printf("Component not found or failed to update.\n");
+    return;
+  }
+
+  // Also update in memory
   for (int i = 0; i < componentCount; i++) {
     if (strcmp(components[i].name, name) == 0) {
       strcpy(components[i].status, status);
       printf("Component '%s' updated successfully.\n", name);
-      save_components_to_file();
       return;
     }
   }
-
-  printf("Component not found.\n");
 }
 
 /**
@@ -105,35 +120,28 @@ void view_component_status() {
 }
 
 /**
- * @brief Saves the component statuses to a binary file.
+ * @brief Saves the component statuses to database (deprecated - no longer used).
  */
 void save_components_to_file() {
-  FILE *file = fopen(COMPONENT_DATA_FILENAME, "wb");
-
-  if (!file) {
-    perror("Error opening file");
-    return;
-  }
-
-  fwrite(&componentCount, sizeof(int), 1, file);
-  fwrite(&currentComponentID, sizeof(int), 1, file);
-  fwrite(components, sizeof(ComponentStatus), componentCount, file);
-  fclose(file);
+  // No longer using binary files, SQLite saves automatically
+  // This function kept for backward compatibility
 }
 
 /**
- * @brief Loads component statuses from a binary file.
+ * @brief Loads component statuses from database.
  */
 void load_components_from_file() {
-  FILE *file = fopen(COMPONENT_DATA_FILENAME, "rb");
-
-  if (!file) {
-    // File doesn't exist yet, that's okay
-    return;
+  // Load components from database
+  componentCount = db_load_components(components, MAX_COMPONENTS);
+  
+  // Set currentComponentID to one more than the last ID
+  if (componentCount > 0) {
+    int maxId = 0;
+    for (int i = 0; i < componentCount; i++) {
+      if (components[i].id > maxId) {
+        maxId = components[i].id;
+      }
+    }
+    currentComponentID = maxId + 1;
   }
-
-  fread(&componentCount, sizeof(int), 1, file);
-  fread(&currentComponentID, sizeof(int), 1, file);
-  fread(components, sizeof(ComponentStatus), componentCount, file);
-  fclose(file);
 }

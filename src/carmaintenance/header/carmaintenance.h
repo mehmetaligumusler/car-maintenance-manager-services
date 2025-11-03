@@ -8,6 +8,8 @@
 #define CARMAINTENANCE_H
 
 #include <stdbool.h>
+#include "database.h"
+
 #define TABLE_SIZE 100
 
 /**
@@ -85,61 +87,106 @@ typedef struct {
   char status[20]; /**< Status of the component */
 } ComponentStatus;
 
-// User data management functions
+// ==================== User Data Management Functions ====================
+/// @brief Saves user data to database
 void save_users_to_file();
+/// @brief Loads user data from database
 void load_users_from_file();
 
-// Service history functions
+// ==================== Service History Functions ====================
+/// @brief Logs a new service entry
 void log_service();
+/// @brief Displays all service history
 void view_service_history();
+/// @brief Edits an existing service entry
 void edit_service_entry();
+/// @brief Deletes a service entry
 void delete_service_entry();
+/// @brief Saves service history to database
 void save_service_history();
+/// @brief Loads service history from database
 void load_service_history();
 
-// Maintenance reminders functions
+// ==================== Maintenance Reminders Functions ====================
+/// @brief Adds a new maintenance reminder
 void add_reminder();
+/// @brief Displays all maintenance reminders
 void view_reminders();
+/// @brief Edits an existing reminder
 void edit_reminder();
+/// @brief Deletes a reminder
 void delete_reminder();
+/// @brief Saves reminders to database
 void save_reminders_to_file();
+/// @brief Loads reminders from database
 void load_reminders_from_file();
 
-// Expense logging functions
+// ==================== Expense Logging Functions ====================
+/// @brief Logs a new expense
 void log_expense();
+/// @brief Displays all logged expenses
 void view_expenses();
+/// @brief Generates an expense report
 void generate_expense_report();
+/// @brief Saves expenses to database
 void save_expenses_to_file();
+/// @brief Loads expenses from database
 void load_expenses_from_file();
 
-// Fuel efficiency report functions
+// ==================== Fuel Efficiency Report Functions ====================
+/// @brief Adds a new fuel efficiency record
 void add_fuel_record();
+/// @brief Generates a fuel efficiency report
 void generate_fuel_efficiency_report();
+/// @brief Saves fuel records to database
+void save_fuel_records_to_file();
+/// @brief Loads fuel records from database
+void load_fuel_records_from_file();
 
-// Diagnostic report functions
+// ==================== Diagnostic Report Functions ====================
+/// @brief Adds a diagnostic component for the car
 void add_diagnostic_for_the_car();
+/// @brief Scans car performance and searches for error patterns
 void scan_performance_to_car();
+/// @brief Displays all diagnostic errors
 void show_error_the_car();
+/// @brief Clears all diagnostic logs
 void clear_log_the_car();
+/// @brief Saves diagnostic data to database
 void save_diagnostic_data();
+/// @brief Loads diagnostic data from database
 void load_diagnostic_data();
 
-// Component status functions
+// ==================== Component Status Functions ====================
+/// @brief Adds a new component status
 void add_component_status();
+/// @brief Deletes a component status
 void delete_component_status();
+/// @brief Updates a component status
 void update_component_status();
+/// @brief Displays all component statuses
 void view_component_status();
+/// @brief Saves component statuses to database
 void save_components_to_file();
+/// @brief Loads component statuses from database
 void load_components_from_file();
 
-// Main menu and authentication menus
+// ==================== Main Menu and Authentication Menus ====================
+/// @brief Displays and handles the main menu
 void main_menu();
+/// @brief Displays and handles the user authentication menu
 void user_authentication_menu();
+/// @brief Displays and handles the service history menu
 void service_history_menu();
+/// @brief Displays and handles the maintenance reminders menu
 void maintenance_reminders_menu();
+/// @brief Displays and handles the expense logging menu
 void expense_logging_menu();
+/// @brief Displays and handles the fuel efficiency menu
 void fuel_efficiency_menu();
+/// @brief Displays and handles the diagnostic tools menu
 void diagnostic_tools_menu();
+/// @brief Displays and handles the component status menu
 void component_status_menu();
 
 #endif // CARMAINTENANCE_H
