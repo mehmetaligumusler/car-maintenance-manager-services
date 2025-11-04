@@ -38,14 +38,66 @@ void log_service() {
   }
 
   ServiceEntry newEntry;
+  memset(&newEntry, 0, sizeof(newEntry));
+
+  char buffer[64];
+
   printf("Enter service date: ");
-  scanf("%s", newEntry.date);
+  if (!fgets(buffer, sizeof(buffer), stdin)) {
+    printf("Invalid service date.\n");
+    return;
+  }
+  buffer[strcspn(buffer, "\r\n")] = '\0';
+  if (buffer[0] == '\0') {
+    printf("Invalid service date.\n");
+    return;
+  }
+  strncpy(newEntry.date, buffer, sizeof(newEntry.date) - 1);
+  newEntry.date[sizeof(newEntry.date) - 1] = '\0';
+
   printf("Enter service type: ");
-  scanf("%s", newEntry.type);
+  if (!fgets(buffer, sizeof(buffer), stdin)) {
+    printf("Invalid service type.\n");
+    return;
+  }
+  buffer[strcspn(buffer, "\r\n")] = '\0';
+  if (buffer[0] == '\0') {
+    printf("Invalid service type.\n");
+    return;
+  }
+  strncpy(newEntry.type, buffer, sizeof(newEntry.type) - 1);
+  newEntry.type[sizeof(newEntry.type) - 1] = '\0';
+
   printf("Enter service provider: ");
-  scanf("%s", newEntry.provider);
+  if (!fgets(buffer, sizeof(buffer), stdin)) {
+    printf("Invalid service provider.\n");
+    return;
+  }
+  buffer[strcspn(buffer, "\r\n")] = '\0';
+  if (buffer[0] == '\0') {
+    printf("Invalid service provider.\n");
+    return;
+  }
+  strncpy(newEntry.provider, buffer, sizeof(newEntry.provider) - 1);
+  newEntry.provider[sizeof(newEntry.provider) - 1] = '\0';
+
   printf("Enter service cost: ");
-  scanf("%lf", &newEntry.cost);
+  if (!fgets(buffer, sizeof(buffer), stdin)) {
+    printf("Invalid service cost.\n");
+    return;
+  }
+  buffer[strcspn(buffer, "\r\n")] = '\0';
+  if (buffer[0] == '\0') {
+    printf("Invalid service cost.\n");
+    return;
+  }
+
+  char *endPtr = NULL;
+  newEntry.cost = strtod(buffer, &endPtr);
+  if (endPtr == buffer || *endPtr != '\0') {
+    printf("Invalid service cost.\n");
+    return;
+  }
   
   // Add to database
   int id = db_add_service(newEntry.date, newEntry.type, newEntry.provider, newEntry.cost);
