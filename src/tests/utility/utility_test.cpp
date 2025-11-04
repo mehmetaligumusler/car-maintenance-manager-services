@@ -7,6 +7,7 @@
 #include "../../utility/header/secureMemory.h"
 #include "../../utility/header/crypto.h"
 #include "../../utility/header/deviceSecurity.h"
+#include "../../utility/header/storageEncryption.h"
 #include <cstring>
 #include <cstdint>
 
@@ -679,3 +680,250 @@ TEST_F(DeviceSecurityTest, SessionTerminationTest) {
     // Session should no longer be valid
     EXPECT_FALSE(validate_session(&session_info));
 }
+
+// ==================== Storage Encryption Tests ====================
+
+/**
+ * @brief Test fixture for storage encryption tests
+ */
+class StorageEncryptionTest : public ::testing::Test {
+protected:
+    void SetUp() override {
+        whitebox_aes_init();
+    }
+    
+    void TearDown() override {
+        whitebox_aes_cleanup();
+    }
+};
+
+/**
+ * @brief Test whitebox AES context creation
+ */
+TEST_F(StorageEncryptionTest, WhiteboxAESContextTest) {
+    uint8_t key[WHITEBOX_AES_KEY_SIZE] = {
+        0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+        0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
+    };
+    
+    WhiteboxAESContext* ctx = whitebox_aes_create_context(key, sizeof(key));
+    ASSERT_NE(ctx, nullptr);
+    EXPECT_TRUE(ctx->is_initialized);
+    
+    whitebox_aes_destroy_context(ctx);
+}
+
+/**
+ * @brief Test whitebox AES block encryption/decryption
+ */
+TEST_F(StorageEncryptionTest, WhiteboxAESBlockTest) {
+    uint8_t key[16] = {
+        0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+        0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
+    };
+    
+    uint8_t plaintext[16] = {
+        0x32, 0x43, 0xf6, 0xa8, 0x88, 0x5a, 0x30, 0x8d,
+        0x31, 0x31, 0x98, 0xa2, 0xe0, 0x37, 0x07, 0x34
+    };
+    
+    WhiteboxAESContext* ctx = whitebox_aes_create_context(key, sizeof(key));
+    ASSERT_NE(ctx, nullptr);
+    
+    uint8_t ciphertext[16];
+    uint8_t decrypted[16];
+    
+    // Encrypt
+    EXPECT_TRUE(whitebox_aes_encrypt_block(ctx, plaintext, ciphertext));
+    
+    // Ciphertext should be different from plaintext
+    EXPECT_NE(memcmp(plaintext, ciphertext, 16), 0);
+    
+    // Decrypt
+    EXPECT_TRUE(whitebox_aes_decrypt_block(ctx, ciphertext, decrypted));
+    
+    // Decrypted should match original plaintext
+    EXPECT_EQ(memcmp(plaintext, decrypted, 16), 0);
+    
+    whitebox_aes_destroy_context(ctx);
+}
+
+/**
+ * @brief Test whitebox AES CBC mode encryption/decryption
+ */
+TEST_F(StorageEncryptionTest, WhiteboxAESCBCTest) {
+    uint8_t key[16] = {
+        0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+        0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
+    };
+    
+    const char* plaintext = "Hello, Whitebox AES! This is a test message.";
+    size_t plaintext_len = strlen(plaintext);
+    
+    WhiteboxAESContext* ctx = whitebox_aes_create_context(key, sizeof(key));
+    ASSERT_NE(ctx, nullptr);
+    
+    uint8_t iv[16];
+    secure_random_bytes(iv, sizeof(iv));
+    
+    // Allocate buffers
+    size_t ciphertext_size = plaintext_len + WHITEBOX_AES_BLOCK_SIZE * 2;
+    uint8_t* ciphertext = static_cast<uint8_t*>(malloc(ciphertext_size));
+    uint8_t* decrypted = static_cast<uint8_t*>(malloc(ciphertext_size));
+    ASSERT_NE(ciphertext, nullptr);
+    ASSERT_NE(decrypted, nullptr);
+    
+    // Encrypt
+    size_t encrypted_len = whitebox_aes_encrypt_cbc(ctx,
+                                                     reinterpret_cast<const uint8_t*>(plaintext),
+                                                     plaintext_len,
+                                                     iv,
+                                                     ciphertext,
+                                                     ciphertext_size);
+    EXPECT_GT(encrypted_len, 0);
+    
+    // Decrypt
+    size_t decrypted_len = whitebox_aes_decrypt_cbc(ctx,
+                                                     ciphertext,
+                                                     encrypted_len,
+                                                     iv,
+                                                     decrypted,
+                                                     ciphertext_size);
+    EXPECT_EQ(decrypted_len, plaintext_len);
+    EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0);
+    
+    free(ciphertext);
+    free(decrypted);
+    whitebox_aes_destroy_context(ctx);
+}
+
+/**
+ * @brief Test multi-layer encryption context creation
+ */
+TEST_F(StorageEncryptionTest, MultiLayerContextTest) {
+    uint8_t whitebox_key[16] = {
+        0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+        0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
+    };
+    
+    uint8_t standard_key[32] = {
+        0x60, 0x3d, 0xeb, 0x10, 0x15, 0xca, 0x71, 0xbe,
+        0x2b, 0x73, 0xae, 0xf0, 0x85, 0x7d, 0x77, 0x81,
+        0x1f, 0x35, 0x2c, 0x07, 0x3b, 0x61, 0x08, 0xd7,
+        0x2d, 0x98, 0x10, 0xa3, 0x09, 0x14, 0xdf, 0xf4
+    };
+    
+    MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
+                                                        standard_key,
+                                                        LAYER_ALL);
+    ASSERT_NE(ctx, nullptr);
+    EXPECT_TRUE(ctx->is_initialized);
+    EXPECT_NE(ctx->whitebox_ctx, nullptr);
+    EXPECT_NE(ctx->standard_aes_ctx, nullptr);
+    
+    multi_layer_destroy_context(ctx);
+}
+
+/**
+ * @brief Test multi-layer encryption/decryption
+ */
+TEST_F(StorageEncryptionTest, MultiLayerEncryptionTest) {
+    uint8_t whitebox_key[16] = {
+        0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+        0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
+    };
+    
+    uint8_t standard_key[32] = {
+        0x60, 0x3d, 0xeb, 0x10, 0x15, 0xca, 0x71, 0xbe,
+        0x2b, 0x73, 0xae, 0xf0, 0x85, 0x7d, 0x77, 0x81,
+        0x1f, 0x35, 0x2c, 0x07, 0x3b, 0x61, 0x08, 0xd7,
+        0x2d, 0x98, 0x10, 0xa3, 0x09, 0x14, 0xdf, 0xf4
+    };
+    
+    const char* plaintext = "Sensitive data that needs multi-layer protection!";
+    size_t plaintext_len = strlen(plaintext);
+    
+    MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
+                                                        standard_key,
+                                                        LAYER_ALL);
+    ASSERT_NE(ctx, nullptr);
+    
+    // Calculate encrypted size
+    size_t encrypted_size = multi_layer_get_encrypted_size(plaintext_len, LAYER_ALL);
+    uint8_t* ciphertext = static_cast<uint8_t*>(malloc(encrypted_size));
+    uint8_t* decrypted = static_cast<uint8_t*>(malloc(encrypted_size));
+    ASSERT_NE(ciphertext, nullptr);
+    ASSERT_NE(decrypted, nullptr);
+    
+    // Encrypt
+    size_t encrypted_len = multi_layer_encrypt(ctx,
+                                               reinterpret_cast<const uint8_t*>(plaintext),
+                                               plaintext_len,
+                                               ciphertext,
+                                               encrypted_size);
+    EXPECT_GT(encrypted_len, 0);
+    
+    // Decrypt
+    size_t decrypted_len = multi_layer_decrypt(ctx,
+                                               ciphertext,
+                                               encrypted_len,
+                                               decrypted,
+                                               encrypted_size);
+    EXPECT_EQ(decrypted_len, plaintext_len);
+    EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0);
+    
+    free(ciphertext);
+    free(decrypted);
+    multi_layer_destroy_context(ctx);
+}
+
+/**
+ * @brief Test whitebox AES self-test
+ */
+TEST_F(StorageEncryptionTest, WhiteboxAESSelfTest) {
+    EXPECT_TRUE(whitebox_aes_self_test());
+}
+
+/**
+ * @brief Test multi-layer encryption with whitebox only
+ */
+TEST_F(StorageEncryptionTest, MultiLayerWhiteboxOnlyTest) {
+    uint8_t whitebox_key[16] = {
+        0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+        0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
+    };
+    
+    uint8_t standard_key[32] = {0}; // Not used
+    
+    const char* plaintext = "Whitebox AES only test";
+    size_t plaintext_len = strlen(plaintext);
+    
+    MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
+                                                        standard_key,
+                                                        LAYER_WHITEBOX_AES);
+    ASSERT_NE(ctx, nullptr);
+    
+    size_t encrypted_size = multi_layer_get_encrypted_size(plaintext_len, LAYER_WHITEBOX_AES);
+    uint8_t* ciphertext = static_cast<uint8_t*>(malloc(encrypted_size));
+    uint8_t* decrypted = static_cast<uint8_t*>(malloc(encrypted_size));
+    
+    size_t encrypted_len = multi_layer_encrypt(ctx,
+                                               reinterpret_cast<const uint8_t*>(plaintext),
+                                               plaintext_len,
+                                               ciphertext,
+                                               encrypted_size);
+    EXPECT_GT(encrypted_len, 0);
+    
+    size_t decrypted_len = multi_layer_decrypt(ctx,
+                                               ciphertext,
+                                               encrypted_len,
+                                               decrypted,
+                                               encrypted_size);
+    EXPECT_EQ(decrypted_len, plaintext_len);
+    EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0);
+    
+    free(ciphertext);
+    free(decrypted);
+    multi_layer_destroy_context(ctx);
+}
+
