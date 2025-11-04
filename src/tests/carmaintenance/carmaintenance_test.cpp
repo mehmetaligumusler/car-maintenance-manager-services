@@ -14,8 +14,20 @@
 #include "../../carmaintenance/src/component_status.cpp"
 #include "../../carmaintenance/src/user_authentication.cpp"
 #include "../../carmaintenance/src/carmaintenancemenu.cpp"
+#include <chrono>
+#include <sstream>
+#include <thread>
+#ifdef _WIN32
+#include <process.h>
+#include <io.h>
+#include <windows.h>
+#else
+#include <unistd.h>
+#include <sys/types.h>
+#endif
 
 #define TEST_DB_FILE "test_carmaintenance.db"
+#define USE_IN_MEMORY_DB true // Set to true for RAM-based DB, false for file-based
 
 /**
  * @brief Test fixture class for Car Maintenance functions
@@ -24,26 +36,89 @@ class CarMaintenanceTest : public ::testing::Test
 {
 protected:
   std::string test_db_name;
+  bool use_in_memory_db;
+
+  /**
+   * @brief Generate unique database name for parallel test execution
+   * @param use_memory If true, returns ":memory:" for in-memory DB
+   * @return Unique database path or ":memory:" for in-memory DB
+   */
+  std::string generateUniqueDbName(bool use_memory = USE_IN_MEMORY_DB)
+  {
+    if (use_memory)
+    {
+      // For in-memory DB, use unique name to allow multiple connections
+      // SQLite supports named in-memory databases: ":memory:" or "file::memory:?cache=shared"
+      // But for true isolation, we use a unique name per test
+      const ::testing::TestInfo *const test_info =
+          ::testing::UnitTest::GetInstance()->current_test_info();
+
+#ifdef _WIN32
+      int pid = _getpid();
+      unsigned long tid = GetCurrentThreadId();
+#else
+      pid_t pid = getpid();
+      unsigned long tid = std::hash<std::thread::id>{}(std::this_thread::get_id());
+#endif
+
+      auto now = std::chrono::high_resolution_clock::now();
+      auto timestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                           now.time_since_epoch())
+                           .count();
+
+      std::ostringstream oss;
+      oss << "file:test_" << test_info->test_suite_name() << "_"
+          << test_info->name() << "_pid" << pid << "_tid" << tid
+          << "_ts" << timestamp << "?mode=memory&cache=private";
+      return oss.str();
+    }
+    else
+    {
+      // For file-based DB, use unique name with process/thread IDs
+      const ::testing::TestInfo *const test_info =
+          ::testing::UnitTest::GetInstance()->current_test_info();
+
+#ifdef _WIN32
+      int pid = _getpid();
+      unsigned long tid = GetCurrentThreadId();
+#else
+      pid_t pid = getpid();
+      unsigned long tid = std::hash<std::thread::id>{}(std::this_thread::get_id());
+#endif
+
+      auto now = std::chrono::high_resolution_clock::now();
+      auto timestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                           now.time_since_epoch())
+                           .count();
+
+      std::ostringstream oss;
+      oss << "test_" << test_info->test_suite_name() << "_"
+          << test_info->name() << "_pid" << pid << "_tid" << tid
+          << "_ts" << timestamp << ".db";
+      return oss.str();
+    }
+  }
 
   /**
    * @brief Setup function to initialize environment for each test.
    */
   void SetUp() override
   {
-    // Create unique database name for each test using test case and test name
-    const ::testing::TestInfo *const test_info =
-        ::testing::UnitTest::GetInstance()->current_test_info();
-    test_db_name = std::string("test_") +
-                   test_info->test_suite_name() + "_" +
-                   test_info->name() + ".db";
+    use_in_memory_db = USE_IN_MEMORY_DB;
+
+    // Generate unique database name for this test (parallel-safe)
+    test_db_name = generateUniqueDbName(use_in_memory_db);
 
     // Close any existing database connection
     close_database();
 
-    // Remove test database file
-    remove(test_db_name.c_str());
+    // Remove test database file if it exists (for file-based DBs)
+    if (!use_in_memory_db)
+    {
+      remove(test_db_name.c_str());
+    }
 
-    // Initialize with test-specific database file
+    // Initialize with test-specific database (in-memory or file-based)
     if (!init_database(test_db_name.c_str()))
     {
       FAIL() << "Failed to initialize database!";
@@ -83,15 +158,30 @@ protected:
     freopen("/dev/tty", "r", stdin);
 #endif
 
-    // Remove test input file
+    // Generate unique test input file name for this test (parallel-safe)
+    std::ostringstream input_file_oss;
+#ifdef _WIN32
+    input_file_oss << "test_input_" << _getpid() << "_"
+                   << GetCurrentThreadId() << ".txt";
+#else
+    input_file_oss << "test_input_" << getpid() << "_"
+                   << std::hash<std::thread::id>{}(std::this_thread::get_id()) << ".txt";
+#endif
+    std::string input_file_name = input_file_oss.str();
+    remove(input_file_name.c_str());
+
+    // Also remove generic test input file (for backward compatibility)
     remove("test_input.txt");
 
-    // Close database connection
+    // Close database connection (this also cleans up in-memory DB)
     close_database();
 
-    // Remove test database file
-    remove(test_db_name.c_str());
-    
+    // Remove test database file if it's file-based (not in-memory)
+    if (!use_in_memory_db)
+    {
+      remove(test_db_name.c_str());
+    }
+
     // FULL CLEANUP - Reset all global variables to prevent test interference
     memset(userTable, 0, sizeof(userTable));
     memset(diagnostics, 0, sizeof(diagnostics));
@@ -112,10 +202,6 @@ protected:
     componentCount = 0;
     currentComponentID = 1;
     currentUserID = -1;
-    
-    // Remove any leftover database files
-    remove("test_carmaintenance.db");
-    remove("carmaintenance.db");
   }
 
   /**
@@ -124,13 +210,24 @@ protected:
    */
   void simulateUserInput(const std::string &input)
   {
-    FILE *file = fopen("test_input.txt", "w");
+    // Generate unique test input file name for this test (parallel-safe)
+    std::ostringstream input_file_oss;
+#ifdef _WIN32
+    input_file_oss << "test_input_" << _getpid() << "_"
+                   << GetCurrentThreadId() << ".txt";
+#else
+    input_file_oss << "test_input_" << getpid() << "_"
+                   << std::hash<std::thread::id>{}(std::this_thread::get_id()) << ".txt";
+#endif
+    std::string input_file_name = input_file_oss.str();
+
+    FILE *file = fopen(input_file_name.c_str(), "w");
     if (file)
     {
       fprintf(file, "%s", input.c_str());
       fclose(file);
     }
-    freopen("test_input.txt", "r", stdin);
+    freopen(input_file_name.c_str(), "r", stdin);
   }
 
   /**
@@ -366,22 +463,25 @@ TEST_F(CarMaintenanceTest, SaveAndLoadExpensesTest)
   log_expense();
   // SQLite saves automatically
   int countAfterLog = expenseCount;
-  
+
   // Clear and reload
   memset(expenses, 0, sizeof(expenses));
   expenseCount = 0;
   load_expenses_from_file();
-  
+
   // Check that at least some data was loaded (may include previous test data)
   // Just verify the load operation worked without crash
   EXPECT_GE(expenseCount, 0) << "Load operation should complete successfully";
-  
+
   // If we have expenses loaded, verify they have valid data
-  if (expenseCount > 0) {
+  if (expenseCount > 0)
+  {
     // Check that at least one expense has a non-negative amount
     bool hasValidExpense = false;
-    for (int i = 0; i < expenseCount; i++) {
-      if (expenses[i].amount >= 0.0) {
+    for (int i = 0; i < expenseCount; i++)
+    {
+      if (expenses[i].amount >= 0.0)
+      {
         hasValidExpense = true;
         break;
       }
@@ -953,7 +1053,8 @@ TEST_F(CarMaintenanceTest, LogExpenseZeroAmountTest)
   log_expense();
   // System may or may not accept zero amount, just verify function doesn't crash
   // If it was added, check the amount; if not added, that's also valid behavior
-  if (expenseCount > initialCount) {
+  if (expenseCount > initialCount)
+  {
     EXPECT_DOUBLE_EQ(expenses[expenseCount - 1].amount, 0.0);
   }
   // Test passes if no crash occurred
@@ -1211,21 +1312,25 @@ TEST_F(CarMaintenanceTest, EditReminderValidIDTest)
   add_reminder();
 
   // Verify reminder was added
-  if (reminderCount > initialCount) {
+  if (reminderCount > initialCount)
+  {
     int reminderId = reminders[reminderCount - 1].id;
     std::string editInput = std::to_string(reminderId) + "\nCheck brakes\n10000\n";
     simulateUserInput(editInput);
 
     edit_reminder();
-    
+
     // Check that reminder still exists and has valid data
     EXPECT_GT(reminderCount, 0) << "Should have at least one reminder";
-    if (reminderCount > 0) {
+    if (reminderCount > 0)
+    {
       // Either edit succeeded or original data remains
       bool hasValidDescription = (reminders[0].description[0] != '\0');
       EXPECT_TRUE(hasValidDescription) << "Reminder should have valid description";
     }
-  } else {
+  }
+  else
+  {
     // If add failed, test should still pass (system may have limits)
     EXPECT_TRUE(true) << "System may have reminder limits";
   }
@@ -1450,21 +1555,82 @@ class SecurityTest : public ::testing::Test
 {
 protected:
   std::string test_db_name;
+  bool use_in_memory_db;
+
+  /**
+   * @brief Generate unique database name for parallel test execution
+   * @param use_memory If true, returns in-memory DB URI
+   * @return Unique database path or in-memory DB URI
+   */
+  std::string generateUniqueDbName(bool use_memory = USE_IN_MEMORY_DB)
+  {
+    if (use_memory)
+    {
+      const ::testing::TestInfo *const test_info =
+          ::testing::UnitTest::GetInstance()->current_test_info();
+
+#ifdef _WIN32
+      int pid = _getpid();
+      unsigned long tid = GetCurrentThreadId();
+#else
+      pid_t pid = getpid();
+      unsigned long tid = std::hash<std::thread::id>{}(std::this_thread::get_id());
+#endif
+
+      auto now = std::chrono::high_resolution_clock::now();
+      auto timestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                           now.time_since_epoch())
+                           .count();
+
+      std::ostringstream oss;
+      oss << "file:security_test_" << test_info->test_suite_name() << "_"
+          << test_info->name() << "_pid" << pid << "_tid" << tid
+          << "_ts" << timestamp << "?mode=memory&cache=private";
+      return oss.str();
+    }
+    else
+    {
+      const ::testing::TestInfo *const test_info =
+          ::testing::UnitTest::GetInstance()->current_test_info();
+
+#ifdef _WIN32
+      int pid = _getpid();
+      unsigned long tid = GetCurrentThreadId();
+#else
+      pid_t pid = getpid();
+      unsigned long tid = std::hash<std::thread::id>{}(std::this_thread::get_id());
+#endif
+
+      auto now = std::chrono::high_resolution_clock::now();
+      auto timestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                           now.time_since_epoch())
+                           .count();
+
+      std::ostringstream oss;
+      oss << "security_test_" << test_info->test_suite_name() << "_"
+          << test_info->name() << "_pid" << pid << "_tid" << tid
+          << "_ts" << timestamp << ".db";
+      return oss.str();
+    }
+  }
 
   void SetUp() override
   {
-    // Create unique database name for security tests
-    const ::testing::TestInfo *const test_info =
-        ::testing::UnitTest::GetInstance()->current_test_info();
-    test_db_name = std::string("security_test_") +
-                   test_info->test_suite_name() + "_" +
-                   test_info->name() + ".db";
+    use_in_memory_db = USE_IN_MEMORY_DB;
+
+    // Generate unique database name for this test (parallel-safe)
+    test_db_name = generateUniqueDbName(use_in_memory_db);
 
     // Clean up any existing connections
     close_database();
-    remove(test_db_name.c_str());
 
-    // Initialize database with encryption
+    // Remove test database file if it exists (for file-based DBs)
+    if (!use_in_memory_db)
+    {
+      remove(test_db_name.c_str());
+    }
+
+    // Initialize database with encryption (in-memory or file-based)
     if (!init_database(test_db_name.c_str()))
     {
       FAIL() << "Failed to initialize secure database!";
@@ -1484,7 +1650,12 @@ protected:
   {
     secure_clear_user_table();
     close_database();
-    remove(test_db_name.c_str());
+
+    // Remove test database file if it's file-based (not in-memory)
+    if (!use_in_memory_db)
+    {
+      remove(test_db_name.c_str());
+    }
   }
 };
 
