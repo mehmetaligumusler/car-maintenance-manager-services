@@ -12,6 +12,7 @@
 #include "secureMemory.h"
 #include "crypto.h"
 #include "codeObfuscation.h"
+#include "rasp.h"
 
 // Platform-specific headers for secure password input
 #ifdef _WIN32
@@ -381,6 +382,18 @@ bool addUser(const char *username, const char *password)
 bool authenticateUser(const char *username, const char *password)
 {
   OBFUSCATED_FUNCTION_ENTRY();
+
+  // RASP: Perform runtime security check before authentication
+  OBFUSCATED_IF(rasp_is_active())
+  {
+    RaspStatus security_status = rasp_monitor_debugger();
+    OBFUSCATED_IF(security_status != RASP_STATUS_OK)
+    {
+      SECURE_LOG_ERROR("SECURITY THREAT detected during authentication!\n");
+      rasp_respond_to_tamper(RASP_THREAT_HIGH);
+      return OBFUSCATE_BOOL_RETURN(false);
+    }
+  }
 
   // Null check with opaque predicate
   OBFUSCATED_IF(username == nullptr || password == nullptr)

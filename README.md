@@ -24,7 +24,43 @@ The Car Maintenance Manager application is a software tool designed to assist us
 
 ## Project Description
 
-CE205 , Final
+CE205, Final - Car Maintenance Application with Advanced Security Features
+
+### Security Features
+
+This application implements comprehensive security measures including:
+
+#### 🛡️ Code Hardening (Code Obfuscation)
+- **Opaque Loops**: Complex loop structures resistant to static analysis
+- **MBA Obfuscation**: Mixed Boolean-Arithmetic operations hiding arithmetic
+- **String Obfuscation**: Runtime XOR encoding/decoding of sensitive strings
+- **Control Flow Flattening**: State machine-based control flow
+- **Dead Code Insertion**: Fake branches and unreachable code paths
+- **Function Call Hiding**: Obfuscated function pointers
+- **Return Value Obfuscation**: Hidden return values and exit points
+- **Logging Control**: Automatic logging disablement in release builds
+
+#### 🔐 RASP (Runtime Application Self-Protection)
+- **Checksum Verification**: CRC32-based code integrity checks
+- **Debugger Detection**: Multi-technique debugger presence detection
+  - Windows: IsDebuggerPresent, CheckRemoteDebuggerPresent, NtQueryInformationProcess
+  - Linux: /proc/self/status, ptrace checks
+- **Anti-Debugging**: Prevents debugger attachment
+  - Windows: ThreadHideFromDebugger
+  - Linux: PR_SET_DUMPABLE, ptrace TRACEME
+- **Hook Detection**: Detects function hooking (inline, IAT)
+- **Tamper Detection**: Comprehensive tampering detection and response
+- **Control Flow Integrity**: Flow counter verification
+- **Device Security**: Emulator/VM detection, system file verification
+- **Application Hash Verification**: Binary integrity validation
+- **Threat Response System**: Automated response based on threat levels
+
+#### 📋 Security Documentation
+- Complete security documentation in `docs/security.md`
+- Code hardening guide in `docs/code_hardening.md`
+- 40+ unit tests for RASP features in `src/tests/utility/rasp_test.cpp`
+
+For detailed security implementation and usage, see [Security Documentation](docs/security.md)
 
 ## Installation
 
