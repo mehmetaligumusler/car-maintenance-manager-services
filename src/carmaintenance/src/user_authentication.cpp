@@ -231,8 +231,12 @@ bool authenticateUser(const char *username, const char *password) {
     
     if (userTable[newIndex].isOccupied) {
       if (strcmp(userTable[newIndex].username, username) == 0) {
-        // Found user in hash table, check password
-        return strcmp(userTable[newIndex].password, password) == 0;
+        // Found user in hash table; try plain match first
+        if (strcmp(userTable[newIndex].password, password) == 0) {
+          return true;
+        }
+        // If in-memory password is encrypted (loaded from DB), fall back to DB verification
+        return db_authenticate_user(username, password);
       }
     }
   }

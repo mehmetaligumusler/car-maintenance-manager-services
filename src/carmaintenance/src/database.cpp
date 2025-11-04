@@ -35,8 +35,29 @@ static bool init_db_encryption() {
     if (!crypto_init()) {
       return false;
     }
-    
-    db_encryption_ctx = aes_context_create(AES_256_KEY_SIZE);
+
+    // Derive a deterministic AES-256 key and IV so that data remains decryptable across restarts
+    uint8_t derived_key[AES_256_KEY_SIZE];
+    uint8_t iv_hash[SHA256_HASH_SIZE];
+    uint8_t derived_iv[AES_BLOCK_SIZE];
+
+    if (!sha256_hash_string("CarMaintenance_DB_MASTER_KEY_v1", derived_key)) {
+      return false;
+    }
+    if (!sha256_hash_string("CarMaintenance_DB_IV_v1", iv_hash)) {
+      secure_memzero(derived_key, sizeof(derived_key));
+      return false;
+    }
+    // Use first 16 bytes of iv_hash as IV
+    memcpy(derived_iv, iv_hash, AES_BLOCK_SIZE);
+
+    db_encryption_ctx = aes_context_create_from_key(derived_key, AES_256_KEY_SIZE, derived_iv);
+
+    // Securely clear temporary keying material
+    secure_memzero(derived_key, sizeof(derived_key));
+    secure_memzero(iv_hash, sizeof(iv_hash));
+    secure_memzero(derived_iv, sizeof(derived_iv));
+
     if (db_encryption_ctx == nullptr) {
       return false;
     }
