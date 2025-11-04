@@ -8,6 +8,7 @@
 #include "../../utility/header/crypto.h"
 #include "../../utility/header/deviceSecurity.h"
 #include "../../utility/header/storageEncryption.h"
+#include "../../utility/header/staticAssets.h"
 #include <cstring>
 #include <cstdint>
 
@@ -927,3 +928,125 @@ TEST_F(StorageEncryptionTest, MultiLayerWhiteboxOnlyTest) {
     multi_layer_destroy_context(ctx);
 }
 
+
+// ==================== Static Asset Protection Tests ====================
+
+/**
+ * @brief Test fixture for static asset tests
+ */
+class StaticAssetTest : public ::testing::Test {
+protected:
+    void SetUp() override {
+        // Initialize asset system
+        static_assets_init();
+    }
+    
+    void TearDown() override {
+        // Cleanup
+        static_assets_cleanup();
+    }
+};
+
+/**
+ * @brief Test string obfuscation and decryption
+ */
+TEST_F(StaticAssetTest, StringObfuscationTest) {
+    // Create a simple obfuscated string manually
+    const char original[] = "TestSecret";
+    ObfuscatedString obf;
+    
+    // Manually create obfuscated data (XOR with key)
+    char obf_data[16];
+    for (size_t i = 0; i < strlen(original); i++) {
+        obf_data[i] = original[i] ^ OBFUSCATION_KEY;
+    }
+    obf_data[strlen(original)] = '\0';
+    
+    obf.data = obf_data;
+    obf.length = strlen(original);
+    obf.key = OBFUSCATION_KEY;
+    
+    // Decrypt and verify
+    char* decrypted = decrypt_obfuscated_string(&obf);
+    ASSERT_NE(decrypted, nullptr);
+    EXPECT_STREQ(decrypted, original);
+    
+    // Cleanup
+    FREE_PROTECTED_STRING(decrypted, strlen(original));
+}
+
+/**
+ * @brief Test asset registration system
+ */
+TEST_F(StaticAssetTest, AssetRegistrationTest) {
+    // Register a test asset
+    StaticAssetInfo test_asset = {
+        "TEST_KEY",
+        ASSET_TYPE_KEY,
+        PROTECTION_ENCRYPTION,
+        32,
+        "test_location.cpp"
+    };
+    
+    EXPECT_TRUE(register_static_asset(&test_asset));
+    
+    // Get registered assets
+    size_t count = 0;
+    const StaticAssetInfo** assets = get_registered_assets(&count);
+    
+    // Should have at least our test asset plus auto-registered ones
+    EXPECT_GT(count, 0);
+    ASSERT_NE(assets, nullptr);
+}
+
+/**
+TEST_F(StaticAssetTest, AssetTypeClassificationTest) {
+    StaticAssetInfo key_asset = {
+        "AES_KEY",
+        ASSET_TYPE_KEY,
+        PROTECTION_WHITEBOX,
+        32,
+        "crypto.cpp"
+    };
+    
+    StaticAssetInfo hash_asset = {
+        "PASSWORD_HASH",
+        ASSET_TYPE_HASH,
+        PROTECTION_OBFUSCATION,
+        32,
+        "auth.cpp"
+    };
+    
+    EXPECT_TRUE(register_static_asset(&key_asset));
+    EXPECT_TRUE(register_static_asset(&hash_asset));
+    
+    size_t count = 0;
+    get_registered_assets(&count);
+    EXPECT_GE(count, 2);
+}
+
+/**
+ * @brief Test protection levels
+ */
+TEST_F(StaticAssetTest, ProtectionLevelsTest) {
+    // Test all protection levels
+    ProtectionLevel levels[] = {
+        PROTECTION_NONE,
+        PROTECTION_OBFUSCATION,
+        PROTECTION_ENCRYPTION,
+        PROTECTION_WHITEBOX
+    };
+    
+    for (int i = 0; i < 4; i++) {
+        StaticAssetInfo asset = {
+            "TEST_ASSET",
+            ASSET_TYPE_SECRET,
+            levels[i],
+            32,
+            "test.cpp"
+        };
+        
+        // All protection levels should be acceptable
+        EXPECT_TRUE(register_static_asset(&asset));
+    }
+}
