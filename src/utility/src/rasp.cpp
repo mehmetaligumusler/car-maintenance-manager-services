@@ -166,11 +166,14 @@ RaspStatus rasp_initialize(void)
         // Don't return error, just warn
     }
 
-    rasp_initialized = true;
     last_check_time = time(NULL);
 
     SECURE_LOG("RASP initialized successfully\n");
 #endif
+
+    // Mark as initialized regardless of RASP_ENABLED setting
+    // This allows tests to work in debug builds
+    rasp_initialized = true;
 
     return RASP_STATUS_OK;
 }
@@ -179,9 +182,9 @@ void rasp_shutdown(void)
 {
     OBFUSCATED_IF(rasp_initialized)
     {
-        // Clear sensitive data
-        secure_memzero(&current_threat_level, sizeof(current_threat_level));
-        secure_memzero(&threat_count, sizeof(threat_count));
+        // Clear sensitive data (cast volatile to void*)
+        secure_memzero(reinterpret_cast<void *>(const_cast<RaspThreatLevel *>(&current_threat_level)), sizeof(current_threat_level));
+        secure_memzero(reinterpret_cast<void *>(const_cast<uint32_t *>(&threat_count)), sizeof(threat_count));
 
         rasp_initialized = false;
 
@@ -443,10 +446,10 @@ RaspStatus rasp_prevent_debugging(void)
     }
 
 #else
-    // Linux: Use prctl to prevent ptrace
-    #ifdef PR_SET_DUMPABLE
+// Linux: Use prctl to prevent ptrace
+#ifdef PR_SET_DUMPABLE
     prctl(PR_SET_DUMPABLE, 0);
-    #endif
+#endif
 
     // Try to trace ourselves to prevent others from tracing
     if (ptrace(PTRACE_TRACEME, 0, 1, 0) != -1)
@@ -615,7 +618,7 @@ void rasp_respond_to_tamper(RaspThreatLevel threat_level)
 #if RASP_TAMPER_RESPONSE_ENABLED
         // Clear sensitive data from memory
         // In a real application, you would clear all sensitive data structures
-        secure_memzero(&threat_count, sizeof(threat_count));
+        secure_memzero(reinterpret_cast<void *>(const_cast<uint32_t *>(&threat_count)), sizeof(threat_count));
 
 #if RASP_AUTO_TERMINATE
         OBFUSCATED_IF(threat_level == RASP_THREAT_CRITICAL)

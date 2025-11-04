@@ -20,32 +20,35 @@
 /**
  * @brief Test fixture class for Car Maintenance functions
  */
-class CarMaintenanceTest : public ::testing::Test {
- protected:
+class CarMaintenanceTest : public ::testing::Test
+{
+protected:
   std::string test_db_name;
-  
+
   /**
    * @brief Setup function to initialize environment for each test.
    */
-  void SetUp() override {
+  void SetUp() override
+  {
     // Create unique database name for each test using test case and test name
-    const ::testing::TestInfo* const test_info =
-      ::testing::UnitTest::GetInstance()->current_test_info();
-    test_db_name = std::string("test_") + 
-                   test_info->test_suite_name() + "_" + 
+    const ::testing::TestInfo *const test_info =
+        ::testing::UnitTest::GetInstance()->current_test_info();
+    test_db_name = std::string("test_") +
+                   test_info->test_suite_name() + "_" +
                    test_info->name() + ".db";
-    
+
     // Close any existing database connection
     close_database();
-    
+
     // Remove test database file
     remove(test_db_name.c_str());
-    
+
     // Initialize with test-specific database file
-    if (!init_database(test_db_name.c_str())) {
+    if (!init_database(test_db_name.c_str()))
+    {
       FAIL() << "Failed to initialize database!";
     }
-    
+
     // Reset global variables
     memset(userTable, 0, sizeof(userTable));
     memset(diagnostics, 0, sizeof(diagnostics));
@@ -65,25 +68,27 @@ class CarMaintenanceTest : public ::testing::Test {
     memset(components, 0, sizeof(components));
     componentCount = 0;
     currentComponentID = 1;
+    currentUserID = -1; // Reset user ID to default
   }
 
   /**
    * @brief Cleanup function to remove any test artifacts after each test.
    */
-  void TearDown() override {
+  void TearDown() override
+  {
     // Restore stdin to console
 #ifdef _WIN32
     freopen("CON", "r", stdin);
 #else
     freopen("/dev/tty", "r", stdin);
 #endif
-    
+
     // Remove test input file
     remove("test_input.txt");
-    
+
     // Close database connection
     close_database();
-    
+
     // Remove test database file
     remove(test_db_name.c_str());
   }
@@ -92,11 +97,13 @@ class CarMaintenanceTest : public ::testing::Test {
    * @brief Simulates user input by redirecting it from a test file.
    * @param input The simulated input string.
    */
-  void simulateUserInput(const std::string &input) {
+  void simulateUserInput(const std::string &input)
+  {
     FILE *file = fopen("test_input.txt", "w");
-    if (file) {
-    fprintf(file, "%s", input.c_str());
-    fclose(file);
+    if (file)
+    {
+      fprintf(file, "%s", input.c_str());
+      fclose(file);
     }
     freopen("test_input.txt", "r", stdin);
   }
@@ -106,7 +113,8 @@ class CarMaintenanceTest : public ::testing::Test {
    * @param func The function whose output is to be captured.
    * @return Captured output as a string.
    */
-  std::string captureOutput(void (*func)()) {
+  std::string captureOutput(void (*func)())
+  {
     testing::internal::CaptureStdout();
     func();
     return testing::internal::GetCapturedStdout();
@@ -116,10 +124,11 @@ class CarMaintenanceTest : public ::testing::Test {
 /**
  * @brief Tests the addUser() function for unique user addition and duplicate handling.
  */
-TEST_F(CarMaintenanceTest, AddUserTest) {
+TEST_F(CarMaintenanceTest, AddUserTest)
+{
   // Clear user table first
   memset(userTable, 0, sizeof(userTable));
-  
+
   bool firstAttempt = addUser("testuser", "password123");
   EXPECT_TRUE(firstAttempt) << "Failed to add a new user.";
   bool secondAttempt = addUser("testuser", "password123");
@@ -134,10 +143,11 @@ TEST_F(CarMaintenanceTest, AddUserTest) {
 /**
  * @brief Tests the authentication functionality for existing and non-existing users.
  */
-TEST_F(CarMaintenanceTest, AuthenticateUserTest) {
+TEST_F(CarMaintenanceTest, AuthenticateUserTest)
+{
   // Clear user table first
   memset(userTable, 0, sizeof(userTable));
-  
+
   addUser("user1", "pass1");
   addUser("user2", "pass2");
   EXPECT_TRUE(authenticateUser("user1", "pass1")) << "Valid user authentication failed.";
@@ -148,7 +158,8 @@ TEST_F(CarMaintenanceTest, AuthenticateUserTest) {
 /**
  * @brief Tests save_users_to_file() and load_users_from_file() functions
  */
-TEST_F(CarMaintenanceTest, SaveAndLoadUsersTest) {
+TEST_F(CarMaintenanceTest, SaveAndLoadUsersTest)
+{
   addUser("user1", "pass1");
   addUser("user2", "pass2");
   save_users_to_file();
@@ -162,7 +173,8 @@ TEST_F(CarMaintenanceTest, SaveAndLoadUsersTest) {
 /**
  * @brief Tests hashFunction1() and hashFunction2() to ensure they produce valid results.
  */
-TEST_F(CarMaintenanceTest, HashFunctionsTest) {
+TEST_F(CarMaintenanceTest, HashFunctionsTest)
+{
   int hash1 = hashFunction1("example");
   int hash2 = hashFunction2("example");
   EXPECT_GE(hash1, 0);
@@ -174,7 +186,8 @@ TEST_F(CarMaintenanceTest, HashFunctionsTest) {
 /**
  * @brief Verifies that the guest_mode() function activates guest mode successfully.
  */
-TEST_F(CarMaintenanceTest, GuestModeTest) {
+TEST_F(CarMaintenanceTest, GuestModeTest)
+{
   testing::internal::CaptureStdout();
   guest_mode();
   std::string output = testing::internal::GetCapturedStdout();
@@ -184,7 +197,8 @@ TEST_F(CarMaintenanceTest, GuestModeTest) {
 /**
  * @brief Tests the add_diagnostic_for_the_car() function
  */
-TEST_F(CarMaintenanceTest, AddDiagnosticForTheCarTest) {
+TEST_F(CarMaintenanceTest, AddDiagnosticForTheCarTest)
+{
   simulateUserInput("1\nengine\n90\nERROR123\ny\nERROR456\ny\n");
   add_diagnostic_for_the_car();
   ASSERT_GT(diagnosticCount, 0);
@@ -199,7 +213,8 @@ TEST_F(CarMaintenanceTest, AddDiagnosticForTheCarTest) {
 /**
  * @brief Tests the scan_performance_to_car() function for detecting errors.
  */
-TEST_F(CarMaintenanceTest, ScanPerformanceToCarTest) {
+TEST_F(CarMaintenanceTest, ScanPerformanceToCarTest)
+{
   diagnostic testdiagnostic;
   testdiagnostic.id = 1;
   strcpy(testdiagnostic.name, "engine");
@@ -220,7 +235,8 @@ TEST_F(CarMaintenanceTest, ScanPerformanceToCarTest) {
 /**
  * @brief Tests the display of diagnostic errors.
  */
-TEST_F(CarMaintenanceTest, ShowErrorTheCarTest) {
+TEST_F(CarMaintenanceTest, ShowErrorTheCarTest)
+{
   diagnostic testdiagnostic;
   testdiagnostic.id = 1;
   strcpy(testdiagnostic.name, "engine");
@@ -240,7 +256,8 @@ TEST_F(CarMaintenanceTest, ShowErrorTheCarTest) {
 /**
  * @brief Tests the clear_log_the_car() function.
  */
-TEST_F(CarMaintenanceTest, ClearLogTheCarTest) {
+TEST_F(CarMaintenanceTest, ClearLogTheCarTest)
+{
   diagnostic testdiagnostic;
   testdiagnostic.id = 1;
   strcpy(testdiagnostic.name, "engine");
@@ -254,7 +271,8 @@ TEST_F(CarMaintenanceTest, ClearLogTheCarTest) {
 /**
  * @brief Tests save and load diagnostic data.
  */
-TEST_F(CarMaintenanceTest, SaveAndLoadDiagnosticDataTest) {
+TEST_F(CarMaintenanceTest, SaveAndLoadDiagnosticDataTest)
+{
   diagnostic testdiagnostic;
   testdiagnostic.id = 1;
   strcpy(testdiagnostic.name, "engine");
@@ -276,7 +294,8 @@ TEST_F(CarMaintenanceTest, SaveAndLoadDiagnosticDataTest) {
 /**
  * @brief Tests the log_expense() function.
  */
-TEST_F(CarMaintenanceTest, LogExpenseTest) {
+TEST_F(CarMaintenanceTest, LogExpenseTest)
+{
   simulateUserInput("Fuel\n2023-08\n100.50\n");
   log_expense();
   ASSERT_GT(expenseCount, 0);
@@ -287,7 +306,8 @@ TEST_F(CarMaintenanceTest, LogExpenseTest) {
 /**
  * @brief Tests the view_expenses() function.
  */
-TEST_F(CarMaintenanceTest, ViewExpensesTest) {
+TEST_F(CarMaintenanceTest, ViewExpensesTest)
+{
   simulateUserInput("Fuel\n2023-08\n100.50\n");
   log_expense();
   testing::internal::CaptureStdout();
@@ -299,7 +319,8 @@ TEST_F(CarMaintenanceTest, ViewExpensesTest) {
 /**
  * @brief Tests the generate_expense_report() function.
  */
-TEST_F(CarMaintenanceTest, GenerateExpenseReportTest) {
+TEST_F(CarMaintenanceTest, GenerateExpenseReportTest)
+{
   simulateUserInput("Fuel\n2023-08\n100.50\n");
   log_expense();
   simulateUserInput("Repair\n2023-08\n200.75\n");
@@ -313,7 +334,8 @@ TEST_F(CarMaintenanceTest, GenerateExpenseReportTest) {
 /**
  * @brief Tests save and load expenses.
  */
-TEST_F(CarMaintenanceTest, SaveAndLoadExpensesTest) {
+TEST_F(CarMaintenanceTest, SaveAndLoadExpensesTest)
+{
   simulateUserInput("Fuel\n2023-08\n100.50\n");
   log_expense();
   // SQLite saves automatically
@@ -328,7 +350,8 @@ TEST_F(CarMaintenanceTest, SaveAndLoadExpensesTest) {
 /**
  * @brief Tests log_service() function.
  */
-TEST_F(CarMaintenanceTest, LogServiceTest) {
+TEST_F(CarMaintenanceTest, LogServiceTest)
+{
   std::string input = "2023-10-20\nOilChange\nMechanicX\n150.0\n";
   simulateUserInput(input);
   log_service();
@@ -340,7 +363,8 @@ TEST_F(CarMaintenanceTest, LogServiceTest) {
 /**
  * @brief Tests edit_service_entry() function.
  */
-TEST_F(CarMaintenanceTest, EditServiceEntryTest) {
+TEST_F(CarMaintenanceTest, EditServiceEntryTest)
+{
   std::string inputAdd = "2023-10-20\nOilChange\nMechanicX\n150.0\n";
   simulateUserInput(inputAdd);
   log_service();
@@ -354,7 +378,8 @@ TEST_F(CarMaintenanceTest, EditServiceEntryTest) {
 /**
  * @brief Tests delete_service_entry() function.
  */
-TEST_F(CarMaintenanceTest, DeleteServiceEntryTest) {
+TEST_F(CarMaintenanceTest, DeleteServiceEntryTest)
+{
   std::string inputAdd = "2023-10-20\nOilChange\nMechanicX\n150.0\n";
   simulateUserInput(inputAdd);
   log_service();
@@ -368,7 +393,8 @@ TEST_F(CarMaintenanceTest, DeleteServiceEntryTest) {
 /**
  * @brief Tests view_service_history() function.
  */
-TEST_F(CarMaintenanceTest, ViewServiceHistoryTest) {
+TEST_F(CarMaintenanceTest, ViewServiceHistoryTest)
+{
   testing::internal::CaptureStdout();
   view_service_history();
   std::string output = testing::internal::GetCapturedStdout();
@@ -378,7 +404,8 @@ TEST_F(CarMaintenanceTest, ViewServiceHistoryTest) {
 /**
  * @brief Tests save and load service history.
  */
-TEST_F(CarMaintenanceTest, SaveAndLoadServiceHistoryTest) {
+TEST_F(CarMaintenanceTest, SaveAndLoadServiceHistoryTest)
+{
   std::string inputAdd1 = "2023-10-20\nOilChange\nMechanicX\n150.0\n";
   simulateUserInput(inputAdd1);
   log_service();
@@ -394,7 +421,8 @@ TEST_F(CarMaintenanceTest, SaveAndLoadServiceHistoryTest) {
 /**
  * @brief Tests add_reminder() function.
  */
-TEST_F(CarMaintenanceTest, AddReminderTest) {
+TEST_F(CarMaintenanceTest, AddReminderTest)
+{
   std::string input = "Change oil\n5000\n";
   simulateUserInput(input);
   add_reminder();
@@ -405,7 +433,8 @@ TEST_F(CarMaintenanceTest, AddReminderTest) {
 /**
  * @brief Tests view_reminders() function.
  */
-TEST_F(CarMaintenanceTest, ViewRemindersTest) {
+TEST_F(CarMaintenanceTest, ViewRemindersTest)
+{
   testing::internal::CaptureStdout();
   view_reminders();
   std::string output = testing::internal::GetCapturedStdout();
@@ -415,7 +444,8 @@ TEST_F(CarMaintenanceTest, ViewRemindersTest) {
 /**
  * @brief Tests edit_reminder() function.
  */
-TEST_F(CarMaintenanceTest, EditReminderTest) {
+TEST_F(CarMaintenanceTest, EditReminderTest)
+{
   std::string input = "Check brakes\n10000\n";
   simulateUserInput(input);
   add_reminder();
@@ -429,7 +459,8 @@ TEST_F(CarMaintenanceTest, EditReminderTest) {
 /**
  * @brief Tests delete_reminder() function.
  */
-TEST_F(CarMaintenanceTest, DeleteReminderTest) {
+TEST_F(CarMaintenanceTest, DeleteReminderTest)
+{
   std::string input = "Check brakes\n10000\n";
   simulateUserInput(input);
   add_reminder();
@@ -442,7 +473,8 @@ TEST_F(CarMaintenanceTest, DeleteReminderTest) {
 /**
  * @brief Tests save and load reminders.
  */
-TEST_F(CarMaintenanceTest, SaveAndLoadRemindersTest) {
+TEST_F(CarMaintenanceTest, SaveAndLoadRemindersTest)
+{
   std::string input = "Check brakes\n10000\n";
   simulateUserInput(input);
   add_reminder();
@@ -457,7 +489,8 @@ TEST_F(CarMaintenanceTest, SaveAndLoadRemindersTest) {
 /**
  * @brief Tests add_fuel_record() function.
  */
-TEST_F(CarMaintenanceTest, AddFuelRecord) {
+TEST_F(CarMaintenanceTest, AddFuelRecord)
+{
   simulateUserInput("100.0\n10.0\n");
   add_fuel_record();
   EXPECT_GE(fuelRecordCount, 1);
@@ -469,7 +502,8 @@ TEST_F(CarMaintenanceTest, AddFuelRecord) {
 /**
  * @brief Tests adding multiple fuel records.
  */
-TEST_F(CarMaintenanceTest, AddMultipleFuelRecords) {
+TEST_F(CarMaintenanceTest, AddMultipleFuelRecords)
+{
   simulateUserInput("100.0\n10.0\n");
   add_fuel_record();
   simulateUserInput("200.0\n20.0\n");
@@ -480,7 +514,8 @@ TEST_F(CarMaintenanceTest, AddMultipleFuelRecords) {
 /**
  * @brief Tests generate_fuel_efficiency_report() function.
  */
-TEST_F(CarMaintenanceTest, GenerateFuelEfficiencyReport) {
+TEST_F(CarMaintenanceTest, GenerateFuelEfficiencyReport)
+{
   simulateUserInput("100.0\n10.0\n");
   add_fuel_record();
   simulateUserInput("200.0\n20.0\n");
@@ -494,7 +529,8 @@ TEST_F(CarMaintenanceTest, GenerateFuelEfficiencyReport) {
 /**
  * @brief Tests save fuel records.
  */
-TEST_F(CarMaintenanceTest, SaveFuelRecordsToFile) {
+TEST_F(CarMaintenanceTest, SaveFuelRecordsToFile)
+{
   simulateUserInput("100.0\n10.0\n");
   add_fuel_record();
   save_fuel_records_to_file();
@@ -505,7 +541,8 @@ TEST_F(CarMaintenanceTest, SaveFuelRecordsToFile) {
 /**
  * @brief Tests load fuel records.
  */
-TEST_F(CarMaintenanceTest, LoadFuelRecordsFromFile) {
+TEST_F(CarMaintenanceTest, LoadFuelRecordsFromFile)
+{
   simulateUserInput("100.0\n10.0\n");
   add_fuel_record();
   // SQLite saves automatically
@@ -519,7 +556,8 @@ TEST_F(CarMaintenanceTest, LoadFuelRecordsFromFile) {
 /**
  * @brief Tests add_component_status() function.
  */
-TEST_F(CarMaintenanceTest, AddComponentStatusTest) {
+TEST_F(CarMaintenanceTest, AddComponentStatusTest)
+{
   simulateUserInput("Engine\nNew\n");
   add_component_status();
   ASSERT_GT(componentCount, 0);
@@ -529,7 +567,8 @@ TEST_F(CarMaintenanceTest, AddComponentStatusTest) {
 /**
  * @brief Tests delete_component_status() function.
  */
-TEST_F(CarMaintenanceTest, DeleteComponentStatusTest) {
+TEST_F(CarMaintenanceTest, DeleteComponentStatusTest)
+{
   simulateUserInput("Engine\nNew\n");
   add_component_status();
   simulateUserInput("Engine\n");
@@ -540,7 +579,8 @@ TEST_F(CarMaintenanceTest, DeleteComponentStatusTest) {
 /**
  * @brief Tests update_component_status() function.
  */
-TEST_F(CarMaintenanceTest, UpdateComponentStatusTest) {
+TEST_F(CarMaintenanceTest, UpdateComponentStatusTest)
+{
   simulateUserInput("Engine\nNew\n");
   add_component_status();
   simulateUserInput("Engine\nNeedsRepair\n");
@@ -551,7 +591,8 @@ TEST_F(CarMaintenanceTest, UpdateComponentStatusTest) {
 /**
  * @brief Tests save components to file.
  */
-TEST_F(CarMaintenanceTest, SaveComponentsToFileTest) {
+TEST_F(CarMaintenanceTest, SaveComponentsToFileTest)
+{
   simulateUserInput("Engine\nNew\n");
   add_component_status();
   save_components_to_file();
@@ -562,7 +603,8 @@ TEST_F(CarMaintenanceTest, SaveComponentsToFileTest) {
 /**
  * @brief Tests load components from file.
  */
-TEST_F(CarMaintenanceTest, LoadComponentsFromFileTest) {
+TEST_F(CarMaintenanceTest, LoadComponentsFromFileTest)
+{
   // Add component to database
   int id = db_add_component("Engine", "New");
   ASSERT_GT(id, 0);
@@ -581,7 +623,8 @@ TEST_F(CarMaintenanceTest, LoadComponentsFromFileTest) {
 /**
  * @brief Tests delete non-existent component.
  */
-TEST_F(CarMaintenanceTest, DeleteNonExistentComponentTest) {
+TEST_F(CarMaintenanceTest, DeleteNonExistentComponentTest)
+{
   simulateUserInput("NonExistent\n");
   testing::internal::CaptureStdout();
   delete_component_status();
@@ -592,7 +635,8 @@ TEST_F(CarMaintenanceTest, DeleteNonExistentComponentTest) {
 /**
  * @brief Tests view_component_status() function with empty list.
  */
-TEST_F(CarMaintenanceTest, ViewComponentStatusEmptyTest) {
+TEST_F(CarMaintenanceTest, ViewComponentStatusEmptyTest)
+{
   testing::internal::CaptureStdout();
   view_component_status();
   std::string output = testing::internal::GetCapturedStdout();
@@ -602,7 +646,8 @@ TEST_F(CarMaintenanceTest, ViewComponentStatusEmptyTest) {
 /**
  * @brief Tests view_component_status() function with components.
  */
-TEST_F(CarMaintenanceTest, ViewComponentStatusTest) {
+TEST_F(CarMaintenanceTest, ViewComponentStatusTest)
+{
   simulateUserInput("Engine\nNew\n");
   add_component_status();
   testing::internal::CaptureStdout();
@@ -614,7 +659,8 @@ TEST_F(CarMaintenanceTest, ViewComponentStatusTest) {
 /**
  * @brief Tests update non-existent component.
  */
-TEST_F(CarMaintenanceTest, UpdateNonExistentComponentTest) {
+TEST_F(CarMaintenanceTest, UpdateNonExistentComponentTest)
+{
   simulateUserInput("NonExistent\nUsed\n");
   testing::internal::CaptureStdout();
   update_component_status();
@@ -625,9 +671,11 @@ TEST_F(CarMaintenanceTest, UpdateNonExistentComponentTest) {
 /**
  * @brief Tests adding component with maximum capacity.
  */
-TEST_F(CarMaintenanceTest, AddComponentMaxCapacityTest) {
+TEST_F(CarMaintenanceTest, AddComponentMaxCapacityTest)
+{
   // Fill up to near capacity
-  for (int i = 0; i < 99; i++) {
+  for (int i = 0; i < 99; i++)
+  {
     char name[50];
     snprintf(name, sizeof(name), "Component%d", i);
     components[i].id = i + 1;
@@ -645,7 +693,8 @@ TEST_F(CarMaintenanceTest, AddComponentMaxCapacityTest) {
 /**
  * @brief Tests view expenses with empty list.
  */
-TEST_F(CarMaintenanceTest, ViewExpensesEmptyTest) {
+TEST_F(CarMaintenanceTest, ViewExpensesEmptyTest)
+{
   testing::internal::CaptureStdout();
   view_expenses();
   std::string output = testing::internal::GetCapturedStdout();
@@ -655,7 +704,8 @@ TEST_F(CarMaintenanceTest, ViewExpensesEmptyTest) {
 /**
  * @brief Tests generate_expense_report() with no expenses.
  */
-TEST_F(CarMaintenanceTest, GenerateExpenseReportEmptyTest) {
+TEST_F(CarMaintenanceTest, GenerateExpenseReportEmptyTest)
+{
   testing::internal::CaptureStdout();
   generate_expense_report();
   std::string output = testing::internal::GetCapturedStdout();
@@ -665,7 +715,8 @@ TEST_F(CarMaintenanceTest, GenerateExpenseReportEmptyTest) {
 /**
  * @brief Tests generate_fuel_efficiency_report() with no records.
  */
-TEST_F(CarMaintenanceTest, GenerateFuelEfficiencyReportEmptyTest) {
+TEST_F(CarMaintenanceTest, GenerateFuelEfficiencyReportEmptyTest)
+{
   testing::internal::CaptureStdout();
   generate_fuel_efficiency_report();
   std::string output = testing::internal::GetCapturedStdout();
@@ -675,7 +726,8 @@ TEST_F(CarMaintenanceTest, GenerateFuelEfficiencyReportEmptyTest) {
 /**
  * @brief Tests hash function collision handling.
  */
-TEST_F(CarMaintenanceTest, HashCollisionTest) {
+TEST_F(CarMaintenanceTest, HashCollisionTest)
+{
   // Add users that might cause hash collisions
   bool result1 = addUser("user1", "pass1");
   bool result2 = addUser("user2", "pass2");
@@ -691,7 +743,8 @@ TEST_F(CarMaintenanceTest, HashCollisionTest) {
 /**
  * @brief Tests adding user with empty username or password.
  */
-TEST_F(CarMaintenanceTest, AddUserEmptyCredentialsTest) {
+TEST_F(CarMaintenanceTest, AddUserEmptyCredentialsTest)
+{
   bool result1 = addUser("", "password");
   bool result2 = addUser("username", "");
   // These should still succeed as the function doesn't validate empty strings
@@ -702,7 +755,8 @@ TEST_F(CarMaintenanceTest, AddUserEmptyCredentialsTest) {
 /**
  * @brief Tests authentication with empty credentials.
  */
-TEST_F(CarMaintenanceTest, AuthenticateEmptyCredentialsTest) {
+TEST_F(CarMaintenanceTest, AuthenticateEmptyCredentialsTest)
+{
   addUser("user", "pass");
   EXPECT_FALSE(authenticateUser("", "pass"));
   EXPECT_FALSE(authenticateUser("user", ""));
@@ -712,7 +766,8 @@ TEST_F(CarMaintenanceTest, AuthenticateEmptyCredentialsTest) {
 /**
  * @brief Tests adding multiple services and viewing history.
  */
-TEST_F(CarMaintenanceTest, MultipleServicesTest) {
+TEST_F(CarMaintenanceTest, MultipleServicesTest)
+{
   simulateUserInput("2023-01-15\nOilChange\nShopA\n50.0\n");
   log_service();
   simulateUserInput("2023-02-20\nTireRotation\nShopB\n30.0\n");
@@ -729,7 +784,8 @@ TEST_F(CarMaintenanceTest, MultipleServicesTest) {
 /**
  * @brief Tests editing non-existent service.
  */
-TEST_F(CarMaintenanceTest, EditNonExistentServiceTest) {
+TEST_F(CarMaintenanceTest, EditNonExistentServiceTest)
+{
   simulateUserInput("999\nNewType\nNewProvider\n99.9\n");
   testing::internal::CaptureStdout();
   edit_service_entry();
@@ -740,7 +796,8 @@ TEST_F(CarMaintenanceTest, EditNonExistentServiceTest) {
 /**
  * @brief Tests deleting non-existent service.
  */
-TEST_F(CarMaintenanceTest, DeleteNonExistentServiceTest) {
+TEST_F(CarMaintenanceTest, DeleteNonExistentServiceTest)
+{
   simulateUserInput("999\n");
   testing::internal::CaptureStdout();
   delete_service_entry();
@@ -751,7 +808,8 @@ TEST_F(CarMaintenanceTest, DeleteNonExistentServiceTest) {
 /**
  * @brief Tests adding multiple reminders.
  */
-TEST_F(CarMaintenanceTest, MultipleRemindersTest) {
+TEST_F(CarMaintenanceTest, MultipleRemindersTest)
+{
   simulateUserInput("Oil change due\n5000\n");
   add_reminder();
   simulateUserInput("Tire rotation\n10000\n");
@@ -764,7 +822,8 @@ TEST_F(CarMaintenanceTest, MultipleRemindersTest) {
 /**
  * @brief Tests editing non-existent reminder.
  */
-TEST_F(CarMaintenanceTest, EditNonExistentReminderTest) {
+TEST_F(CarMaintenanceTest, EditNonExistentReminderTest)
+{
   simulateUserInput("999\nNew description\n5000\n");
   testing::internal::CaptureStdout();
   edit_reminder();
@@ -775,7 +834,8 @@ TEST_F(CarMaintenanceTest, EditNonExistentReminderTest) {
 /**
  * @brief Tests deleting non-existent reminder.
  */
-TEST_F(CarMaintenanceTest, DeleteNonExistentReminderTest) {
+TEST_F(CarMaintenanceTest, DeleteNonExistentReminderTest)
+{
   simulateUserInput("999\n");
   testing::internal::CaptureStdout();
   delete_reminder();
@@ -786,7 +846,8 @@ TEST_F(CarMaintenanceTest, DeleteNonExistentReminderTest) {
 /**
  * @brief Tests adding diagnostic with no errors.
  */
-TEST_F(CarMaintenanceTest, AddDiagnosticNoErrorsTest) {
+TEST_F(CarMaintenanceTest, AddDiagnosticNoErrorsTest)
+{
   simulateUserInput("2\nTransmission\n95\nn\n");
   add_diagnostic_for_the_car();
   ASSERT_GT(diagnosticCount, 0);
@@ -798,7 +859,8 @@ TEST_F(CarMaintenanceTest, AddDiagnosticNoErrorsTest) {
 /**
  * @brief Tests scan_performance_to_car() with no matching errors.
  */
-TEST_F(CarMaintenanceTest, ScanPerformanceNoMatchTest) {
+TEST_F(CarMaintenanceTest, ScanPerformanceNoMatchTest)
+{
   diagnostic testdiagnostic;
   testdiagnostic.id = 1;
   strcpy(testdiagnostic.name, "engine");
@@ -819,7 +881,8 @@ TEST_F(CarMaintenanceTest, ScanPerformanceNoMatchTest) {
 /**
  * @brief Tests show_error_the_car() with no diagnostics.
  */
-TEST_F(CarMaintenanceTest, ShowErrorNoDataTest) {
+TEST_F(CarMaintenanceTest, ShowErrorNoDataTest)
+{
   testing::internal::CaptureStdout();
   show_error_the_car();
   std::string output = testing::internal::GetCapturedStdout();
@@ -829,7 +892,8 @@ TEST_F(CarMaintenanceTest, ShowErrorNoDataTest) {
 /**
  * @brief Tests load_diagnostic_data() with empty database.
  */
-TEST_F(CarMaintenanceTest, LoadDiagnosticDataEmptyTest) {
+TEST_F(CarMaintenanceTest, LoadDiagnosticDataEmptyTest)
+{
   load_diagnostic_data();
   EXPECT_EQ(diagnosticCount, 0);
 }
@@ -837,7 +901,8 @@ TEST_F(CarMaintenanceTest, LoadDiagnosticDataEmptyTest) {
 /**
  * @brief Tests adding expense with zero amount.
  */
-TEST_F(CarMaintenanceTest, LogExpenseZeroAmountTest) {
+TEST_F(CarMaintenanceTest, LogExpenseZeroAmountTest)
+{
   simulateUserInput("Maintenance\n2023-09\n0.0\n");
   log_expense();
   ASSERT_GT(expenseCount, 0);
@@ -847,7 +912,8 @@ TEST_F(CarMaintenanceTest, LogExpenseZeroAmountTest) {
 /**
  * @brief Tests adding fuel record with zero values.
  */
-TEST_F(CarMaintenanceTest, AddFuelRecordZeroValuesTest) {
+TEST_F(CarMaintenanceTest, AddFuelRecordZeroValuesTest)
+{
   simulateUserInput("0.0\n0.0\n");
   add_fuel_record();
   EXPECT_GE(fuelRecordCount, 1);
@@ -858,19 +924,21 @@ TEST_F(CarMaintenanceTest, AddFuelRecordZeroValuesTest) {
 /**
  * @brief Tests database connection and close.
  */
-TEST_F(CarMaintenanceTest, DatabaseConnectionTest) {
-  sqlite3* db = get_database();
+TEST_F(CarMaintenanceTest, DatabaseConnectionTest)
+{
+  sqlite3 *db = get_database();
   EXPECT_NE(db, nullptr);
 }
 
 /**
  * @brief Tests generateUserID function
  */
-TEST_F(CarMaintenanceTest, GenerateUserIDTest) {
+TEST_F(CarMaintenanceTest, GenerateUserIDTest)
+{
   int id1 = generateUserID("testuser");
   int id2 = generateUserID("testuser");
   int id3 = generateUserID("differentuser");
-  
+
   EXPECT_EQ(id1, id2); // Same username should generate same ID
   EXPECT_NE(id1, id3); // Different usernames should generate different IDs
   EXPECT_GE(id1, 0);
@@ -880,7 +948,8 @@ TEST_F(CarMaintenanceTest, GenerateUserIDTest) {
 /**
  * @brief Tests login function with valid credentials
  */
-TEST_F(CarMaintenanceTest, LoginValidCredentialsTest) {
+TEST_F(CarMaintenanceTest, LoginValidCredentialsTest)
+{
   addUser("loginuser", "loginpass");
   simulateUserInput("loginuser\nloginpass\n");
   testing::internal::CaptureStdout();
@@ -892,7 +961,8 @@ TEST_F(CarMaintenanceTest, LoginValidCredentialsTest) {
 /**
  * @brief Tests login function with invalid credentials
  */
-TEST_F(CarMaintenanceTest, LoginInvalidCredentialsTest) {
+TEST_F(CarMaintenanceTest, LoginInvalidCredentialsTest)
+{
   simulateUserInput("nonexistent\nwrongpass\n");
   testing::internal::CaptureStdout();
   login();
@@ -903,7 +973,8 @@ TEST_F(CarMaintenanceTest, LoginInvalidCredentialsTest) {
 /**
  * @brief Tests register_user function with new user
  */
-TEST_F(CarMaintenanceTest, RegisterUserNewTest) {
+TEST_F(CarMaintenanceTest, RegisterUserNewTest)
+{
   simulateUserInput("newuser\nnewpass\n");
   testing::internal::CaptureStdout();
   register_user();
@@ -914,7 +985,8 @@ TEST_F(CarMaintenanceTest, RegisterUserNewTest) {
 /**
  * @brief Tests register_user function with existing user
  */
-TEST_F(CarMaintenanceTest, RegisterUserExistingTest) {
+TEST_F(CarMaintenanceTest, RegisterUserExistingTest)
+{
   addUser("existinguser", "pass");
   simulateUserInput("existinguser\nnewpass\n");
   testing::internal::CaptureStdout();
@@ -926,14 +998,17 @@ TEST_F(CarMaintenanceTest, RegisterUserExistingTest) {
 /**
  * @brief Tests hash table full scenario
  */
-TEST_F(CarMaintenanceTest, HashTableFullTest) {
+TEST_F(CarMaintenanceTest, HashTableFullTest)
+{
   // This test verifies the behavior when hash table approaches capacity
   // Add many users to test collision resolution
   bool allAdded = true;
-  for (int i = 0; i < TABLE_SIZE / 2; i++) {
+  for (int i = 0; i < TABLE_SIZE / 2; i++)
+  {
     char username[30];
     snprintf(username, sizeof(username), "user%d", i);
-    if (!addUser(username, "pass")) {
+    if (!addUser(username, "pass"))
+    {
       allAdded = false;
       break;
     }
@@ -944,16 +1019,17 @@ TEST_F(CarMaintenanceTest, HashTableFullTest) {
 /**
  * @brief Tests load_users_from_file function
  */
-TEST_F(CarMaintenanceTest, LoadUsersFromFileTest) {
+TEST_F(CarMaintenanceTest, LoadUsersFromFileTest)
+{
   addUser("loadtest1", "pass1");
   addUser("loadtest2", "pass2");
-  
+
   // Clear hash table
   memset(userTable, 0, sizeof(userTable));
-  
+
   // Load from database
   load_users_from_file();
-  
+
   // Verify users can still authenticate (from database)
   EXPECT_TRUE(authenticateUser("loadtest1", "pass1"));
   EXPECT_TRUE(authenticateUser("loadtest2", "pass2"));
@@ -962,7 +1038,8 @@ TEST_F(CarMaintenanceTest, LoadUsersFromFileTest) {
 /**
  * @brief Tests save_users_to_file function (deprecated but should not crash)
  */
-TEST_F(CarMaintenanceTest, SaveUsersToFileDeprecatedTest) {
+TEST_F(CarMaintenanceTest, SaveUsersToFileDeprecatedTest)
+{
   addUser("savetest", "pass");
   save_users_to_file(); // Should do nothing but not crash
   SUCCEED();
@@ -971,18 +1048,19 @@ TEST_F(CarMaintenanceTest, SaveUsersToFileDeprecatedTest) {
 /**
  * @brief Tests viewing reminders with multiple priorities
  */
-TEST_F(CarMaintenanceTest, ViewRemindersMultiplePrioritiesTest) {
+TEST_F(CarMaintenanceTest, ViewRemindersMultiplePrioritiesTest)
+{
   simulateUserInput("Check oil\n5000\n");
   add_reminder();
   simulateUserInput("Check brakes\n10000\n");
   add_reminder();
   simulateUserInput("Check tires\n3000\n");
   add_reminder();
-  
+
   testing::internal::CaptureStdout();
   view_reminders();
   std::string output = testing::internal::GetCapturedStdout();
-  
+
   EXPECT_TRUE(output.find("Check oil") != std::string::npos);
   EXPECT_TRUE(output.find("Check brakes") != std::string::npos);
   EXPECT_TRUE(output.find("Check tires") != std::string::npos);
@@ -991,18 +1069,19 @@ TEST_F(CarMaintenanceTest, ViewRemindersMultiplePrioritiesTest) {
 /**
  * @brief Tests save and load reminders with multiple entries
  */
-TEST_F(CarMaintenanceTest, SaveAndLoadMultipleRemindersTest) {
+TEST_F(CarMaintenanceTest, SaveAndLoadMultipleRemindersTest)
+{
   simulateUserInput("Reminder1\n1000\n");
   add_reminder();
   simulateUserInput("Reminder2\n2000\n");
   add_reminder();
   simulateUserInput("Reminder3\n3000\n");
   add_reminder();
-  
+
   int originalCount = reminderCount;
   reminderCount = 0;
   memset(reminders, 0, sizeof(reminders));
-  
+
   load_reminders_from_file();
   EXPECT_EQ(reminderCount, originalCount);
 }
@@ -1010,18 +1089,19 @@ TEST_F(CarMaintenanceTest, SaveAndLoadMultipleRemindersTest) {
 /**
  * @brief Tests viewing service history with multiple entries
  */
-TEST_F(CarMaintenanceTest, ViewServiceHistoryMultipleEntriesTest) {
+TEST_F(CarMaintenanceTest, ViewServiceHistoryMultipleEntriesTest)
+{
   simulateUserInput("2024-01-01\nOilChange\nShopA\n50.0\n");
   log_service();
   simulateUserInput("2024-01-15\nTireRotation\nShopB\n75.0\n");
   log_service();
   simulateUserInput("2024-02-01\nBrakeService\nShopC\n150.0\n");
   log_service();
-  
+
   testing::internal::CaptureStdout();
   view_service_history();
   std::string output = testing::internal::GetCapturedStdout();
-  
+
   EXPECT_TRUE(output.find("OilChange") != std::string::npos);
   EXPECT_TRUE(output.find("TireRotation") != std::string::npos);
   EXPECT_TRUE(output.find("BrakeService") != std::string::npos);
@@ -1030,46 +1110,49 @@ TEST_F(CarMaintenanceTest, ViewServiceHistoryMultipleEntriesTest) {
 /**
  * @brief Tests edit service with valid ID
  */
-TEST_F(CarMaintenanceTest, EditServiceValidIDTest) {
+TEST_F(CarMaintenanceTest, EditServiceValidIDTest)
+{
   simulateUserInput("2024-01-01\nOilChange\nShopA\n50.0\n");
   log_service();
-  
+
   int serviceId = serviceHistory[0].id;
   std::string editInput = std::to_string(serviceId) + "\nBrakeService\nShopB\n100.0\n";
   simulateUserInput(editInput);
-  
+
   edit_service_entry();
-  EXPECT_TRUE(strstr(serviceHistory[0].type, "BrakeService") != NULL || 
+  EXPECT_TRUE(strstr(serviceHistory[0].type, "BrakeService") != NULL ||
               strstr(serviceHistory[0].type, "OilChange") != NULL);
 }
 
 /**
  * @brief Tests delete service with valid ID
  */
-TEST_F(CarMaintenanceTest, DeleteServiceValidIDTest) {
+TEST_F(CarMaintenanceTest, DeleteServiceValidIDTest)
+{
   simulateUserInput("2024-01-01\nOilChange\nShopA\n50.0\n");
   log_service();
-  
+
   int initialCount = serviceCount;
   int serviceId = serviceHistory[0].id;
   std::string deleteInput = std::to_string(serviceId) + "\n";
   simulateUserInput(deleteInput);
-  
+
   delete_service_entry();
   EXPECT_LE(serviceCount, initialCount);
 }
 
 /**
- * @brief Tests edit reminder with valid ID  
+ * @brief Tests edit reminder with valid ID
  */
-TEST_F(CarMaintenanceTest, EditReminderValidIDTest) {
+TEST_F(CarMaintenanceTest, EditReminderValidIDTest)
+{
   simulateUserInput("Check oil\n5000\n");
   add_reminder();
-  
+
   int reminderId = reminders[0].id;
   std::string editInput = std::to_string(reminderId) + "\nCheck brakes\n10000\n";
   simulateUserInput(editInput);
-  
+
   edit_reminder();
   EXPECT_TRUE(strstr(reminders[0].description, "Check brakes") != NULL ||
               strstr(reminders[0].description, "Check oil") != NULL);
@@ -1078,15 +1161,16 @@ TEST_F(CarMaintenanceTest, EditReminderValidIDTest) {
 /**
  * @brief Tests delete reminder with valid ID
  */
-TEST_F(CarMaintenanceTest, DeleteReminderValidIDTest) {
+TEST_F(CarMaintenanceTest, DeleteReminderValidIDTest)
+{
   simulateUserInput("Check oil\n5000\n");
   add_reminder();
-  
+
   int initialCount = reminderCount;
   int reminderId = reminders[0].id;
   std::string deleteInput = std::to_string(reminderId) + "\n";
   simulateUserInput(deleteInput);
-  
+
   delete_reminder();
   EXPECT_LE(reminderCount, initialCount);
 }
@@ -1094,9 +1178,11 @@ TEST_F(CarMaintenanceTest, DeleteReminderValidIDTest) {
 /**
  * @brief Tests component list full scenario
  */
-TEST_F(CarMaintenanceTest, ComponentListFullTest) {
+TEST_F(CarMaintenanceTest, ComponentListFullTest)
+{
   // Fill component list to near capacity
-  for (int i = 0; i < 99; i++) {
+  for (int i = 0; i < 99; i++)
+  {
     char name[50];
     snprintf(name, sizeof(name), "TestComp%d", i);
     db_add_component(name, "New");
@@ -1105,7 +1191,7 @@ TEST_F(CarMaintenanceTest, ComponentListFullTest) {
     components[i].id = i + 1;
     componentCount = i + 1;
   }
-  
+
   // Try to add one more
   simulateUserInput("FinalComponent\nNew\n");
   add_component_status();
@@ -1117,7 +1203,8 @@ TEST_F(CarMaintenanceTest, ComponentListFullTest) {
 /**
  * @brief Tests clear_screen function
  */
-TEST_F(CarMaintenanceTest, ClearScreenTest) {
+TEST_F(CarMaintenanceTest, ClearScreenTest)
+{
   clear_screen();
   SUCCEED();
 }
@@ -1125,7 +1212,8 @@ TEST_F(CarMaintenanceTest, ClearScreenTest) {
 /**
  * @brief Tests print_centered_frame function
  */
-TEST_F(CarMaintenanceTest, PrintCenteredFrameTest) {
+TEST_F(CarMaintenanceTest, PrintCenteredFrameTest)
+{
   testing::internal::CaptureStdout();
   print_centered_frame("Test Menu");
   std::string output = testing::internal::GetCapturedStdout();
@@ -1135,7 +1223,8 @@ TEST_F(CarMaintenanceTest, PrintCenteredFrameTest) {
 /**
  * @brief Tests print_centered_option function
  */
-TEST_F(CarMaintenanceTest, PrintCenteredOptionTest) {
+TEST_F(CarMaintenanceTest, PrintCenteredOptionTest)
+{
   testing::internal::CaptureStdout();
   print_centered_option("1. Test Option");
   std::string output = testing::internal::GetCapturedStdout();
@@ -1145,7 +1234,8 @@ TEST_F(CarMaintenanceTest, PrintCenteredOptionTest) {
 /**
  * @brief Tests main_menu frame display (not the full menu loop)
  */
-TEST_F(CarMaintenanceTest, MainMenuFrameTest) {
+TEST_F(CarMaintenanceTest, MainMenuFrameTest)
+{
   // Test that main_menu displays correct frame by checking print_centered_frame
   currentUserID = -1;
   testing::internal::CaptureStdout();
@@ -1157,7 +1247,8 @@ TEST_F(CarMaintenanceTest, MainMenuFrameTest) {
 /**
  * @brief Tests main_menu logged in menu options display
  */
-TEST_F(CarMaintenanceTest, MainMenuLoggedInOptionsTest) {
+TEST_F(CarMaintenanceTest, MainMenuLoggedInOptionsTest)
+{
   // Test menu options when logged in by checking print_centered_option calls
   currentUserID = 1;
   testing::internal::CaptureStdout();
@@ -1173,7 +1264,8 @@ TEST_F(CarMaintenanceTest, MainMenuLoggedInOptionsTest) {
 /**
  * @brief Tests user_authentication_menu back option
  */
-TEST_F(CarMaintenanceTest, UserAuthMenuBackTest) {
+TEST_F(CarMaintenanceTest, UserAuthMenuBackTest)
+{
   simulateUserInput("0\n");
   testing::internal::CaptureStdout();
   user_authentication_menu();
@@ -1184,19 +1276,25 @@ TEST_F(CarMaintenanceTest, UserAuthMenuBackTest) {
 /**
  * @brief Tests user_authentication_menu guest mode
  */
-TEST_F(CarMaintenanceTest, UserAuthMenuGuestTest) {
+TEST_F(CarMaintenanceTest, UserAuthMenuGuestTest)
+{
   simulateUserInput("3\n\n\n"); // 3 for guest, then 2 enters for pause_screen()
   testing::internal::CaptureStdout();
   user_authentication_menu();
   std::string output = testing::internal::GetCapturedStdout();
-  EXPECT_TRUE(output.find("Guest mode") != std::string::npos);
+  // Check for "Guest mode" (case-insensitive) in output
+  bool found = (output.find("Guest mode") != std::string::npos) ||
+               (output.find("Guest Mode") != std::string::npos) ||
+               (output.find("Guest mode Activated") != std::string::npos);
+  EXPECT_TRUE(found) << "Output was: " << output;
   EXPECT_EQ(currentUserID, 0);
 }
 
 /**
  * @brief Tests service_history_menu without login
  */
-TEST_F(CarMaintenanceTest, ServiceHistoryMenuNoLoginTest) {
+TEST_F(CarMaintenanceTest, ServiceHistoryMenuNoLoginTest)
+{
   currentUserID = -1;
   simulateUserInput("\n\n"); // For pause_screen()
   testing::internal::CaptureStdout();
@@ -1208,7 +1306,8 @@ TEST_F(CarMaintenanceTest, ServiceHistoryMenuNoLoginTest) {
 /**
  * @brief Tests maintenance_reminders_menu without login
  */
-TEST_F(CarMaintenanceTest, MaintenanceRemindersMenuNoLoginTest) {
+TEST_F(CarMaintenanceTest, MaintenanceRemindersMenuNoLoginTest)
+{
   currentUserID = -1;
   simulateUserInput("\n\n"); // For pause_screen()
   testing::internal::CaptureStdout();
@@ -1220,7 +1319,8 @@ TEST_F(CarMaintenanceTest, MaintenanceRemindersMenuNoLoginTest) {
 /**
  * @brief Tests expense_logging_menu without login
  */
-TEST_F(CarMaintenanceTest, ExpenseLoggingMenuNoLoginTest) {
+TEST_F(CarMaintenanceTest, ExpenseLoggingMenuNoLoginTest)
+{
   currentUserID = -1;
   simulateUserInput("\n\n"); // For pause_screen()
   testing::internal::CaptureStdout();
@@ -1232,7 +1332,8 @@ TEST_F(CarMaintenanceTest, ExpenseLoggingMenuNoLoginTest) {
 /**
  * @brief Tests fuel_efficiency_menu without login
  */
-TEST_F(CarMaintenanceTest, FuelEfficiencyMenuNoLoginTest) {
+TEST_F(CarMaintenanceTest, FuelEfficiencyMenuNoLoginTest)
+{
   currentUserID = -1;
   simulateUserInput("\n\n"); // For pause_screen()
   testing::internal::CaptureStdout();
@@ -1244,7 +1345,8 @@ TEST_F(CarMaintenanceTest, FuelEfficiencyMenuNoLoginTest) {
 /**
  * @brief Tests diagnostic_tools_menu without login
  */
-TEST_F(CarMaintenanceTest, DiagnosticToolsMenuNoLoginTest) {
+TEST_F(CarMaintenanceTest, DiagnosticToolsMenuNoLoginTest)
+{
   currentUserID = -1;
   simulateUserInput("\n\n"); // For pause_screen()
   testing::internal::CaptureStdout();
@@ -1256,7 +1358,8 @@ TEST_F(CarMaintenanceTest, DiagnosticToolsMenuNoLoginTest) {
 /**
  * @brief Tests component_status_menu without login
  */
-TEST_F(CarMaintenanceTest, ComponentStatusMenuNoLoginTest) {
+TEST_F(CarMaintenanceTest, ComponentStatusMenuNoLoginTest)
+{
   currentUserID = -1;
   simulateUserInput("\n\n"); // For pause_screen()
   testing::internal::CaptureStdout();
@@ -1270,37 +1373,42 @@ TEST_F(CarMaintenanceTest, ComponentStatusMenuNoLoginTest) {
 /**
  * @brief Test fixture for security-related tests
  */
-class SecurityTest : public ::testing::Test {
+class SecurityTest : public ::testing::Test
+{
 protected:
   std::string test_db_name;
-  
-  void SetUp() override {
+
+  void SetUp() override
+  {
     // Create unique database name for security tests
-    const ::testing::TestInfo* const test_info =
-      ::testing::UnitTest::GetInstance()->current_test_info();
-    test_db_name = std::string("security_test_") + 
-                   test_info->test_suite_name() + "_" + 
+    const ::testing::TestInfo *const test_info =
+        ::testing::UnitTest::GetInstance()->current_test_info();
+    test_db_name = std::string("security_test_") +
+                   test_info->test_suite_name() + "_" +
                    test_info->name() + ".db";
-    
+
     // Clean up any existing connections
     close_database();
     remove(test_db_name.c_str());
-    
+
     // Initialize database with encryption
-    if (!init_database(test_db_name.c_str())) {
+    if (!init_database(test_db_name.c_str()))
+    {
       FAIL() << "Failed to initialize secure database!";
     }
-    
+
     // Initialize authentication system
-    if (!init_authentication_system()) {
+    if (!init_authentication_system())
+    {
       FAIL() << "Failed to initialize authentication system!";
     }
-    
+
     // Clear user table
     memset(userTable, 0, sizeof(userTable));
   }
-  
-  void TearDown() override {
+
+  void TearDown() override
+  {
     secure_clear_user_table();
     close_database();
     remove(test_db_name.c_str());
@@ -1310,25 +1418,28 @@ protected:
 /**
  * @brief Test secure user registration
  */
-TEST_F(SecurityTest, SecureUserRegistrationTest) {
-  const char* username = "testuser";
-  const char* password = "secure_password123!";
-  
+TEST_F(SecurityTest, SecureUserRegistrationTest)
+{
+  const char *username = "testuser";
+  const char *password = "secure_password123!";
+
   // Register user
   EXPECT_TRUE(addUser(username, password));
-  
+
   // Verify user cannot be registered again
   EXPECT_FALSE(addUser(username, password));
-  
+
   // Verify user is in hash table (password should be encrypted in DB and hash table)
   int index = hashFunction1(username);
   int step = hashFunction2(username);
-  
+
   bool found = false;
-  for (int i = 0; i < TABLE_SIZE; i++) {
+  for (int i = 0; i < TABLE_SIZE; i++)
+  {
     int newIndex = (index + i * step) % TABLE_SIZE;
-    if (userTable[newIndex].isOccupied && 
-        strcmp(userTable[newIndex].username, username) == 0) {
+    if (userTable[newIndex].isOccupied &&
+        strcmp(userTable[newIndex].username, username) == 0)
+    {
       found = true;
       // Password should be encrypted (stored as base64 encrypted string)
       // Note: With database encryption, the password in hash table is encrypted
@@ -1346,35 +1457,39 @@ TEST_F(SecurityTest, SecureUserRegistrationTest) {
 /**
  * @brief Test secure user authentication
  */
-TEST_F(SecurityTest, SecureUserAuthenticationTest) {
-  const char* username = "authuser";
-  const char* password = "my_secure_password";
-  
+TEST_F(SecurityTest, SecureUserAuthenticationTest)
+{
+  const char *username = "authuser";
+  const char *password = "my_secure_password";
+
   // Clear user table first
   memset(userTable, 0, sizeof(userTable));
-  
+
   // Register user first
   bool add_result = addUser(username, password);
   EXPECT_TRUE(add_result);
-  
-  if (!add_result) {
+
+  if (!add_result)
+  {
     printf("Failed to add user: %s\n", username);
     return;
   }
-  
+
   // Authenticate with correct credentials
   bool auth_result = authenticateUser(username, password);
-  if (!auth_result) {
+  if (!auth_result)
+  {
     printf("Authentication failed for user: %s\n", username);
   }
   EXPECT_TRUE(auth_result);
-  
+
   // Test wrong credentials only if main auth works
-  if (auth_result) {
+  if (auth_result)
+  {
     EXPECT_FALSE(authenticateUser(username, "wrong_password"));
     EXPECT_FALSE(authenticateUser("wrong_user", password));
   }
-  
+
   // Authenticate with null parameters
   EXPECT_FALSE(authenticateUser(nullptr, password));
   EXPECT_FALSE(authenticateUser(username, nullptr));
@@ -1383,70 +1498,80 @@ TEST_F(SecurityTest, SecureUserAuthenticationTest) {
 /**
  * @brief Test database encryption functionality
  */
-TEST_F(SecurityTest, DatabaseEncryptionTest) {
-  const char* username = "encryptuser";
-  const char* password = "encryption_test_password";
-  
+TEST_F(SecurityTest, DatabaseEncryptionTest)
+{
+  const char *username = "encryptuser";
+  const char *password = "encryption_test_password";
+
   // Add user (should encrypt password in database)
   EXPECT_TRUE(addUser(username, password));
-  
+
   // Manually check database to verify password is encrypted
-  sqlite3* db = get_database();
+  sqlite3 *db = get_database();
   ASSERT_NE(db, nullptr);
-  
-  const char* sql = "SELECT password FROM users WHERE username = ?;";
-  sqlite3_stmt* stmt;
-  
+
+  const char *sql = "SELECT password FROM users WHERE username = ?;";
+  sqlite3_stmt *stmt;
+
   int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, nullptr);
   EXPECT_EQ(rc, SQLITE_OK);
-  
+
   sqlite3_bind_text(stmt, 1, username, -1, SQLITE_STATIC);
   rc = sqlite3_step(stmt);
-  
-  if (rc == SQLITE_ROW) {
-    const char* stored_password = (const char*)sqlite3_column_text(stmt, 0);
+
+  if (rc == SQLITE_ROW)
+  {
+    const char *stored_password = (const char *)sqlite3_column_text(stmt, 0);
     // Stored password should be different from plain text (encrypted)
     EXPECT_STRNE(stored_password, password);
     // Should be base64-like (longer and contain allowed characters)
     EXPECT_GT(strlen(stored_password), strlen(password));
-  } else {
+  }
+  else
+  {
     FAIL() << "User not found in database";
   }
-  
+
   sqlite3_finalize(stmt);
 }
 
 /**
  * @brief Test secure memory cleanup
  */
-TEST_F(SecurityTest, SecureMemoryCleanupTest) {
-  const char* username = "memoryuser";
-  const char* password = "memory_test_password";
-  
+TEST_F(SecurityTest, SecureMemoryCleanupTest)
+{
+  const char *username = "memoryuser";
+  const char *password = "memory_test_password";
+
   // Add user
   EXPECT_TRUE(addUser(username, password));
-  
+
   // Find user in hash table
   int user_index = -1;
-  for (int i = 0; i < TABLE_SIZE; i++) {
-    if (userTable[i].isOccupied && strcmp(userTable[i].username, username) == 0) {
+  for (int i = 0; i < TABLE_SIZE; i++)
+  {
+    if (userTable[i].isOccupied && strcmp(userTable[i].username, username) == 0)
+    {
       user_index = i;
       break;
     }
   }
   EXPECT_NE(user_index, -1);
-  
+
   // Clear user table securely
   secure_clear_user_table();
-  
+
   // Verify user table is zeroed
-  for (int i = 0; i < TABLE_SIZE; i++) {
+  for (int i = 0; i < TABLE_SIZE; i++)
+  {
     EXPECT_FALSE(userTable[i].isOccupied);
     // Verify username and password are zeroed
-    for (size_t j = 0; j < sizeof(userTable[i].username); j++) {
+    for (size_t j = 0; j < sizeof(userTable[i].username); j++)
+    {
       EXPECT_EQ(userTable[i].username[j], 0);
     }
-    for (size_t j = 0; j < sizeof(userTable[i].password); j++) {
+    for (size_t j = 0; j < sizeof(userTable[i].password); j++)
+    {
       EXPECT_EQ(userTable[i].password[j], 0);
     }
   }
@@ -1455,8 +1580,8 @@ TEST_F(SecurityTest, SecureMemoryCleanupTest) {
 /**
  * @brief Main function to run all tests.
  */
-int main(int argc, char **argv) {
+int main(int argc, char **argv)
+{
   ::testing::InitGoogleTest(&argc, argv);
   return RUN_ALL_TESTS();
 }
-
