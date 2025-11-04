@@ -557,6 +557,7 @@ void register_user()
  */
 void guest_mode()
 {
+  currentUserID = 0;
   printf("Guest mode Activated.\n");
   fflush(stdout); // Ensure message is flushed to stdout for tests
 }
