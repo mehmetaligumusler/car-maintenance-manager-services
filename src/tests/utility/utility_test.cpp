@@ -9,6 +9,7 @@
 #include "../../utility/header/deviceSecurity.h"
 #include "../../utility/header/storageEncryption.h"
 #include "../../utility/header/staticAssets.h"
+#include "../../utility/header/dynamicAssets.h"
 #include <cstring>
 #include <cstdint>
 
@@ -1025,7 +1026,7 @@ TEST_F(StaticAssetTest, AssetTypeClassificationTest) {
     EXPECT_GE(count, 2);
 }
 
-/**
+/*
  * @brief Test protection levels
  */
 TEST_F(StaticAssetTest, ProtectionLevelsTest) {
@@ -1050,3 +1051,345 @@ TEST_F(StaticAssetTest, ProtectionLevelsTest) {
         EXPECT_TRUE(register_static_asset(&asset));
     }
 }
+
+// ==================== Dynamic Assets Tests ====================
+
+/**
+ * @brief Test fixture for dynamic assets tests
+ */
+class DynamicAssetTest : public ::testing::Test {
+protected:
+    void SetUp() override {
+        // Initialize dynamic assets system
+        ASSERT_TRUE(dynamic_assets_init());
+    }
+    
+    void TearDown() override {
+        // Cleanup dynamic assets system
+        dynamic_assets_cleanup();
+    }
+};
+
+/**
+ * @brief Test basic asset registration and retrieval
+ */
+TEST_F(DynamicAssetTest, BasicRegistrationAndRetrievalTest) {
+    const char* test_data = "Secret Device Fingerprint Data";
+    const char* asset_id = "DEVICE_FP_001";
+    
+    // Register asset
+    EXPECT_TRUE(register_dynamic_asset(
+        asset_id,
+        ASSET_DEVICE_FINGERPRINT,
+        test_data,
+        strlen(test_data) + 1,
+        PROTECTION_BASIC,
+        24  // 24 hours expiration
+    ));
+    
+    // Verify asset exists
+    EXPECT_TRUE(asset_exists(asset_id));
+    
+    // Retrieve asset
+    char retrieved_data[256] = {0};
+    size_t retrieved_len = sizeof(retrieved_data);
+    EXPECT_TRUE(retrieve_dynamic_asset(asset_id, retrieved_data, &retrieved_len));
+    
+    // Verify data matches
+    EXPECT_STREQ(test_data, retrieved_data);
+    EXPECT_EQ(strlen(test_data) + 1, retrieved_len);
+}
+
+/**
+ * @brief Test session token encryption and decryption
+ */
+TEST_F(DynamicAssetTest, SessionTokenEncryptionTest) {
+    uint8_t session_token[32] = {0};
+    // Generate random session token
+    for (int i = 0; i < 32; i++) {
+        session_token[i] = (uint8_t)(i * 7 + 13);
+    }
+    
+    const char* asset_id = "SESSION_TOKEN_001";
+    
+    // Register with enhanced protection (includes HMAC)
+    EXPECT_TRUE(register_dynamic_asset(
+        asset_id,
+        ASSET_SESSION_TOKEN,
+        session_token,
+        sizeof(session_token),
+        PROTECTION_ENHANCED,
+        1  // 1 hour expiration
+    ));
+    
+    // Retrieve and verify
+    uint8_t retrieved_token[32] = {0};
+    size_t retrieved_len = sizeof(retrieved_token);
+    EXPECT_TRUE(retrieve_dynamic_asset(asset_id, retrieved_token, &retrieved_len));
+    
+    EXPECT_EQ(sizeof(session_token), retrieved_len);
+    EXPECT_EQ(0, memcmp(session_token, retrieved_token, sizeof(session_token)));
+}
+
+/**
+ * @brief Test runtime key protection
+ */
+TEST_F(DynamicAssetTest, RuntimeKeyProtectionTest) {
+    uint8_t runtime_key[32];
+    memset(runtime_key, 0xAB, sizeof(runtime_key));
+    
+    const char* asset_id = "RUNTIME_KEY_001";
+    
+    // Register with maximum protection
+    EXPECT_TRUE(register_dynamic_asset(
+        asset_id,
+        ASSET_RUNTIME_KEY,
+        runtime_key,
+        sizeof(runtime_key),
+        PROTECTION_MAXIMUM,
+        0  // Never expires
+    ));
+    
+    // Verify integrity
+    EXPECT_TRUE(verify_asset_integrity(asset_id));
+    
+    // Retrieve key
+    uint8_t retrieved_key[32] = {0};
+    size_t retrieved_len = sizeof(retrieved_key);
+    EXPECT_TRUE(retrieve_dynamic_asset(asset_id, retrieved_key, &retrieved_len));
+    
+    EXPECT_EQ(0, memcmp(runtime_key, retrieved_key, sizeof(runtime_key)));
+}
+
+/**
+ * @brief Test asset update functionality
+ */
+TEST_F(DynamicAssetTest, AssetUpdateTest) {
+    const char* initial_data = "Initial Session Data";
+    const char* updated_data = "Updated Session Data";
+    const char* asset_id = "SESSION_DATA_001";
+    
+    // Register initial data
+    EXPECT_TRUE(register_dynamic_asset(
+        asset_id,
+        ASSET_SESSION_DATA,
+        initial_data,
+        strlen(initial_data) + 1,
+        PROTECTION_ENHANCED,
+        24
+    ));
+    
+    // Update data
+    EXPECT_TRUE(update_dynamic_asset(
+        asset_id,
+        updated_data,
+        strlen(updated_data) + 1
+    ));
+    
+    // Retrieve and verify updated data
+    char retrieved_data[256] = {0};
+    size_t retrieved_len = sizeof(retrieved_data);
+    EXPECT_TRUE(retrieve_dynamic_asset(asset_id, retrieved_data, &retrieved_len));
+    
+    EXPECT_STREQ(updated_data, retrieved_data);
+}
+
+/**
+ * @brief Test asset expiration
+ */
+TEST_F(DynamicAssetTest, AssetExpirationTest) {
+    const char* test_data = "Temporary Data";
+    const char* asset_id = "TEMP_ASSET_001";
+    
+    // Register asset with 1 hour expiration
+    EXPECT_TRUE(register_dynamic_asset(
+        asset_id,
+        ASSET_CUSTOM,
+        test_data,
+        strlen(test_data) + 1,
+        PROTECTION_BASIC,
+        1
+    ));
+    
+    // Asset should not be expired immediately
+    EXPECT_FALSE(is_asset_expired(asset_id));
+    
+    // Manually expire asset
+    EXPECT_TRUE(expire_asset(asset_id));
+    
+    // Asset should now be expired
+    EXPECT_TRUE(is_asset_expired(asset_id));
+    
+    // Retrieval should fail for expired asset
+    char retrieved_data[256] = {0};
+    size_t retrieved_len = sizeof(retrieved_data);
+    EXPECT_FALSE(retrieve_dynamic_asset(asset_id, retrieved_data, &retrieved_len));
+}
+
+/**
+ * @brief Test asset removal
+ */
+TEST_F(DynamicAssetTest, AssetRemovalTest) {
+    const char* test_data = "Data to Remove";
+    const char* asset_id = "REMOVE_TEST_001";
+    
+    // Register asset
+    EXPECT_TRUE(register_dynamic_asset(
+        asset_id,
+        ASSET_CUSTOM,
+        test_data,
+        strlen(test_data) + 1,
+        PROTECTION_BASIC,
+        24
+    ));
+    
+    EXPECT_TRUE(asset_exists(asset_id));
+    
+    // Remove asset
+    EXPECT_TRUE(remove_dynamic_asset(asset_id));
+    
+    // Asset should no longer exist
+    EXPECT_FALSE(asset_exists(asset_id));
+}
+
+/**
+ * @brief Test asset statistics
+ */
+TEST_F(DynamicAssetTest, AssetStatisticsTest) {
+    // Register multiple assets
+    for (int i = 0; i < 5; i++) {
+        char asset_id[64];
+        snprintf(asset_id, sizeof(asset_id), "STATS_TEST_%03d", i);
+        
+        char data[64];
+        snprintf(data, sizeof(data), "Test Data %d", i);
+        
+        EXPECT_TRUE(register_dynamic_asset(
+            asset_id,
+            ASSET_CUSTOM,
+            data,
+            strlen(data) + 1,
+            PROTECTION_BASIC,
+            24
+        ));
+    }
+    
+    // Get statistics
+    AssetRegistryStats stats;
+    EXPECT_TRUE(get_asset_statistics(&stats));
+    
+    EXPECT_GE(stats.total_assets, 5);
+    EXPECT_GE(stats.active_assets, 5);
+    EXPECT_GT(stats.encryption_operations, 0);
+    EXPECT_GT(stats.total_bytes_encrypted, 0);
+}
+
+/**
+ * @brief Test integrity verification
+ */
+TEST_F(DynamicAssetTest, IntegrityVerificationTest) {
+    const char* test_data = "Integrity Test Data";
+    const char* asset_id = "INTEGRITY_TEST_001";
+    
+    // Register with enhanced protection (includes HMAC)
+    EXPECT_TRUE(register_dynamic_asset(
+        asset_id,
+        ASSET_SESSION_DATA,
+        test_data,
+        strlen(test_data) + 1,
+        PROTECTION_ENHANCED,
+        24
+    ));
+    
+    // Verify integrity
+    EXPECT_TRUE(verify_asset_integrity(asset_id));
+    
+    // Verify all assets
+    uint32_t corrupted_count = 0;
+    EXPECT_TRUE(verify_all_assets(&corrupted_count));
+    EXPECT_EQ(0, corrupted_count);
+}
+
+/**
+ * @brief Test asset metadata retrieval
+ */
+TEST_F(DynamicAssetTest, AssetMetadataTest) {
+    const char* test_data = "Metadata Test Data";
+    const char* asset_id = "METADATA_TEST_001";
+    
+    // Register asset
+    EXPECT_TRUE(register_dynamic_asset(
+        asset_id,
+        ASSET_APP_STATE,
+        test_data,
+        strlen(test_data) + 1,
+        PROTECTION_MAXIMUM,
+        48
+    ));
+    
+    // Get metadata
+    DynamicAsset metadata;
+    EXPECT_TRUE(get_asset_metadata(asset_id, &metadata));
+    
+    EXPECT_STREQ(asset_id, metadata.asset_id);
+    EXPECT_EQ(ASSET_APP_STATE, metadata.type);
+    EXPECT_EQ(PROTECTION_MAXIMUM, metadata.protection_level);
+    EXPECT_TRUE(metadata.is_active);
+    EXPECT_GT(metadata.encrypted_len, 0);
+}
+
+/**
+ * @brief Test cleanup of expired assets
+ */
+TEST_F(DynamicAssetTest, CleanupExpiredAssetsTest) {
+    // Register multiple assets
+    for (int i = 0; i < 3; i++) {
+        char asset_id[64];
+        snprintf(asset_id, sizeof(asset_id), "CLEANUP_TEST_%03d", i);
+        
+        char data[64];
+        snprintf(data, sizeof(data), "Test Data %d", i);
+        
+        EXPECT_TRUE(register_dynamic_asset(
+            asset_id,
+            ASSET_CUSTOM,
+            data,
+            strlen(data) + 1,
+            PROTECTION_BASIC,
+            24
+        ));
+    }
+    
+    // Expire first two assets
+    EXPECT_TRUE(expire_asset("CLEANUP_TEST_000"));
+    EXPECT_TRUE(expire_asset("CLEANUP_TEST_001"));
+    
+    // Cleanup expired assets
+    uint32_t cleaned = cleanup_expired_assets();
+    EXPECT_EQ(2, cleaned);
+    
+    // Verify only one asset remains
+    EXPECT_FALSE(asset_exists("CLEANUP_TEST_000"));
+    EXPECT_FALSE(asset_exists("CLEANUP_TEST_001"));
+    EXPECT_TRUE(asset_exists("CLEANUP_TEST_002"));
+}
+
+/**
+ * @brief Test asset type names
+ */
+TEST_F(DynamicAssetTest, AssetTypeNamesTest) {
+    EXPECT_STREQ("Device Fingerprint", get_asset_type_name(ASSET_DEVICE_FINGERPRINT));
+    EXPECT_STREQ("Session Token", get_asset_type_name(ASSET_SESSION_TOKEN));
+    EXPECT_STREQ("Runtime Key", get_asset_type_name(ASSET_RUNTIME_KEY));
+    EXPECT_STREQ("Session Data", get_asset_type_name(ASSET_SESSION_DATA));
+}
+
+/**
+ * @brief Test protection level names
+ */
+TEST_F(DynamicAssetTest, ProtectionLevelNamesTest) {
+    EXPECT_STREQ("Basic AES-256", get_protection_level_name(PROTECTION_BASIC));
+    EXPECT_STREQ("AES-256 + HMAC", get_protection_level_name(PROTECTION_ENHANCED));
+    EXPECT_STREQ("AES-256 + HMAC + Obfuscation", get_protection_level_name(PROTECTION_MAXIMUM));
+}
+
