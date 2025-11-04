@@ -16,16 +16,26 @@
 // Platform-specific headers for secure password input
 #ifdef _WIN32
 #include <conio.h>
+#include <io.h>
 #else
 #include <termios.h>
 #include <unistd.h>
+#endif
+
+// Cross-platform attribute macro for unused parameters
+#ifdef _WIN32
+#define UNUSED_PARAM(x) (void)(x)
+#elif defined(__GNUC__) || defined(__clang__)
+#define UNUSED_PARAM(x) __attribute__((unused)) x
+#else
+#define UNUSED_PARAM(x) x
 #endif
 
 // Global user table
 User userTable[TABLE_SIZE];
 
 // Global AES context for password encryption
-static AESContext* password_encryption_ctx = nullptr;
+static AESContext *password_encryption_ctx = nullptr;
 
 /// @brief Salt for password hashing
 static uint8_t password_salt[MAX_SALT_SIZE];
@@ -37,114 +47,140 @@ static bool salt_initialized = false;
  * @param max_length Maximum password length
  * @return Number of characters read
  */
-static size_t secure_password_input(char* password, size_t max_length) {
-    // In test mode (when stdin is redirected), use simple fgets
-    if (!isatty(STDIN_FILENO)) {
-        if (fgets(password, max_length, stdin) != NULL) {
-            size_t len = strlen(password);
-            if (len > 0 && password[len-1] == '\n') {
-                password[len-1] = '\0';
-                len--;
-            }
-            return len;
-        }
-        return 0;
-    }
-    
-    size_t pos = 0;
-    
+static size_t secure_password_input(char *password, size_t max_length)
+{
+  // In test mode (when stdin is redirected), use simple fgets
 #ifdef _WIN32
-    // Windows implementation using _getch()
-    int ch;
-    while ((ch = _getch()) != '\r' && ch != '\n') {
-        if (ch == '\b' && pos > 0) {
-            // Backspace
-            pos--;
-            printf("\b \b");
-        } else if (ch != '\b' && pos < max_length - 1) {
-            password[pos++] = (char)ch;
-            printf("*");
-        }
-    }
+  if (!_isatty(_fileno(stdin)))
+  {
 #else
-    // Unix/Linux/macOS implementation using termios
-    struct termios old_term, new_term;
-    
-    // Get current terminal settings
-    tcgetattr(STDIN_FILENO, &old_term);
-    new_term = old_term;
-    
-    // Disable echo
-    new_term.c_lflag &= ~(ECHO | ICANON);
-    tcsetattr(STDIN_FILENO, TCSANOW, &new_term);
-    
-    int ch;
-    while ((ch = getchar()) != '\n' && ch != '\r' && ch != EOF) {
-        if (ch == 127 || ch == '\b') {
-            // Backspace or DEL
-            if (pos > 0) {
-                pos--;
-                printf("\b \b");
-                fflush(stdout);
-            }
-        } else if (pos < max_length - 1) {
-            password[pos++] = (char)ch;
-            printf("*");
-            fflush(stdout);
-        }
-    }
-    
-    // Restore terminal settings
-    tcsetattr(STDIN_FILENO, TCSANOW, &old_term);
+  if (!isatty(STDIN_FILENO))
+  {
 #endif
-    
-    password[pos] = '\0';
-    printf("\n");
-    return pos;
+    if (fgets(password, max_length, stdin) != NULL)
+    {
+      size_t len = strlen(password);
+      if (len > 0 && password[len - 1] == '\n')
+      {
+        password[len - 1] = '\0';
+        len--;
+      }
+      return len;
+    }
+    return 0;
+  }
+
+  size_t pos = 0;
+
+#ifdef _WIN32
+  // Windows implementation using _getch()
+  int ch;
+  while ((ch = _getch()) != '\r' && ch != '\n')
+  {
+    if (ch == '\b' && pos > 0)
+    {
+      // Backspace
+      pos--;
+      printf("\b \b");
+    }
+    else if (ch != '\b' && pos < max_length - 1)
+    {
+      password[pos++] = (char)ch;
+      printf("*");
+    }
+  }
+#else
+  // Unix/Linux/macOS implementation using termios
+  struct termios old_term, new_term;
+
+  // Get current terminal settings
+  tcgetattr(STDIN_FILENO, &old_term);
+  new_term = old_term;
+
+  // Disable echo
+  new_term.c_lflag &= ~(ECHO | ICANON);
+  tcsetattr(STDIN_FILENO, TCSANOW, &new_term);
+
+  int ch;
+  while ((ch = getchar()) != '\n' && ch != '\r' && ch != EOF)
+  {
+    if (ch == 127 || ch == '\b')
+    {
+      // Backspace or DEL
+      if (pos > 0)
+      {
+        pos--;
+        printf("\b \b");
+        fflush(stdout);
+      }
+    }
+    else if (pos < max_length - 1)
+    {
+      password[pos++] = (char)ch;
+      printf("*");
+      fflush(stdout);
+    }
+  }
+
+  // Restore terminal settings
+  tcsetattr(STDIN_FILENO, TCSANOW, &old_term);
+#endif
+
+  password[pos] = '\0';
+  printf("\n");
+  return pos;
 }
 
 /**
  * @brief Initializes secure password system
  * @return True if successful, false on error
  */
-static bool init_password_security() {
-    if (!crypto_init()) {
-        return false;
+static bool init_password_security()
+{
+  if (!crypto_init())
+  {
+    return false;
+  }
+
+  if (!salt_initialized)
+  {
+    // Use a fixed salt for testing - in production, this should be per-user or random but stored
+    const uint8_t fixed_salt[] = {0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0,
+                                  0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0};
+    memcpy(password_salt, fixed_salt, sizeof(password_salt));
+    salt_initialized = true;
+  }
+
+  if (password_encryption_ctx == nullptr)
+  {
+    password_encryption_ctx = aes_context_create(AES_256_KEY_SIZE);
+    if (password_encryption_ctx == nullptr)
+    {
+      return false;
     }
-    
-    if (!salt_initialized) {
-        // Use a fixed salt for testing - in production, this should be per-user or random but stored
-        const uint8_t fixed_salt[] = {0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0,
-                                    0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0};
-        memcpy(password_salt, fixed_salt, sizeof(password_salt));
-        salt_initialized = true;
-    }
-    
-    if (password_encryption_ctx == nullptr) {
-        password_encryption_ctx = aes_context_create(AES_256_KEY_SIZE);
-        if (password_encryption_ctx == nullptr) {
-            return false;
-        }
-    }
-    
-    return true;
+  }
+
+  return true;
 }
 
 /**
  * @brief Cleans up secure password system
  */
-static void cleanup_password_security() {
-    if (password_encryption_ctx != nullptr) {
-        aes_context_destroy(password_encryption_ctx);
-        password_encryption_ctx = nullptr;
-    }
-    
-    if (salt_initialized) {
-        secure_memzero(password_salt, sizeof(password_salt));
-        salt_initialized = false;
-    }
-    
-    crypto_cleanup();
+static void cleanup_password_security()
+{
+  if (password_encryption_ctx != nullptr)
+  {
+    aes_context_destroy(password_encryption_ctx);
+    password_encryption_ctx = nullptr;
+  }
+
+  if (salt_initialized)
+  {
+    secure_memzero(password_salt, sizeof(password_salt));
+    salt_initialized = false;
+  }
+
+  crypto_cleanup();
 }
 
 /**
@@ -153,31 +189,35 @@ static void cleanup_password_security() {
  * @param hashed_password Output buffer for hashed password (must be at least 65 bytes for hex + null)
  * @return True if successful, false on error
  */
-static bool hash_password_secure(const char* password, char* hashed_password) {
-    if (password == nullptr || hashed_password == nullptr) {
-        return false;
-    }
-    
-    if (!init_password_security()) {
-        return false;
-    }
-    
-    // Derive key from password using PBKDF2
-    uint8_t derived_key[SHA256_HASH_SIZE];
-    if (!pbkdf2_derive_key(password, strlen(password), 
-                          password_salt, sizeof(password_salt),
-                          DEFAULT_PBKDF2_ITERATIONS, 
-                          sizeof(derived_key), derived_key)) {
-        return false;
-    }
-    
-    // Convert to hex string
-    bool result = binary_to_hex(derived_key, sizeof(derived_key), hashed_password, 65);
-    
-    // Securely clear derived key
-    secure_memzero(derived_key, sizeof(derived_key));
-    
-    return result;
+static bool hash_password_secure(const char *password, char *hashed_password)
+{
+  if (password == nullptr || hashed_password == nullptr)
+  {
+    return false;
+  }
+
+  if (!init_password_security())
+  {
+    return false;
+  }
+
+  // Derive key from password using PBKDF2
+  uint8_t derived_key[SHA256_HASH_SIZE];
+  if (!pbkdf2_derive_key(password, strlen(password),
+                         password_salt, sizeof(password_salt),
+                         DEFAULT_PBKDF2_ITERATIONS,
+                         sizeof(derived_key), derived_key))
+  {
+    return false;
+  }
+
+  // Convert to hex string
+  bool result = binary_to_hex(derived_key, sizeof(derived_key), hashed_password, 65);
+
+  // Securely clear derived key
+  secure_memzero(derived_key, sizeof(derived_key));
+
+  return result;
 }
 
 /**
@@ -186,39 +226,47 @@ static bool hash_password_secure(const char* password, char* hashed_password) {
  * @param stored_hash Stored password hash
  * @return True if password matches, false otherwise
  */
-__attribute__((unused))
-static bool verify_password_secure(const char* password, const char* stored_hash) {
-    OBFUSCATED_FUNCTION_ENTRY();
-    
-    // Null check with opaque predicate
-    OBFUSCATED_IF (password == nullptr || stored_hash == nullptr) {
-        FAKE_RETURN(false);
-        return OBFUSCATE_BOOL_RETURN(false);
-    }
-    
-    // Hash the input password
-    char computed_hash[65];
-    OBFUSCATED_IF (!hash_password_secure(password, computed_hash)) {
-        FAKE_COMPUTATION(computed_hash[0]);
-        return OBFUSCATE_BOOL_RETURN(false);
-    }
-    
-    // Compare hashes in constant time
-    size_t hash_len = strlen(stored_hash);
-    OBFUSCATED_IF (hash_len != strlen(computed_hash)) {
-        secure_memzero(computed_hash, sizeof(computed_hash));
-        INSERT_DEAD_CODE(printf("Never executes\n"));
-        return OBFUSCATE_BOOL_RETURN(false);
-    }
-    
-    int result = secure_memcmp(computed_hash, stored_hash, hash_len);
-    DUMMY_OPERATION(result);
-    
-    // Securely clear computed hash
+#if defined(__GNUC__) || defined(__clang__)
+static bool __attribute__((unused)) verify_password_secure(const char *password, const char *stored_hash)
+{
+#else
+static bool verify_password_secure(const char *password, const char *stored_hash)
+{
+#endif
+  OBFUSCATED_FUNCTION_ENTRY();
+
+  // Null check with opaque predicate
+  OBFUSCATED_IF(password == nullptr || stored_hash == nullptr)
+  {
+    FAKE_RETURN(false);
+    return OBFUSCATE_BOOL_RETURN(false);
+  }
+
+  // Hash the input password
+  char computed_hash[65];
+  OBFUSCATED_IF(!hash_password_secure(password, computed_hash))
+  {
+    FAKE_COMPUTATION(computed_hash[0]);
+    return OBFUSCATE_BOOL_RETURN(false);
+  }
+
+  // Compare hashes in constant time
+  size_t hash_len = strlen(stored_hash);
+  OBFUSCATED_IF(hash_len != strlen(computed_hash))
+  {
     secure_memzero(computed_hash, sizeof(computed_hash));
-    
-    OBFUSCATED_FUNCTION_EXIT();
-    return OBFUSCATE_BOOL_RETURN(result == 0);
+    INSERT_DEAD_CODE(printf("Never executes\n"));
+    return OBFUSCATE_BOOL_RETURN(false);
+  }
+
+  int result = secure_memcmp(computed_hash, stored_hash, hash_len);
+  DUMMY_OPERATION(result);
+
+  // Securely clear computed hash
+  secure_memzero(computed_hash, sizeof(computed_hash));
+
+  OBFUSCATED_FUNCTION_EXIT();
+  return OBFUSCATE_BOOL_RETURN(result == 0);
 }
 
 /**
@@ -226,18 +274,20 @@ static bool verify_password_secure(const char* password, const char* stored_hash
  * @param key The key (username) to hash.
  * @return Hash index.
  */
-int hashFunction1(const char *key) {
+int hashFunction1(const char *key)
+{
   OBFUSCATED_FUNCTION_ENTRY();
-  
+
   int hash = OBFUSCATE_CONST(0);
-  
+
   // Use obfuscated loop
-  OBFUSCATED_LOOP(i, strlen(key)) {
+  OBFUSCATED_LOOP(i, strlen(key))
+  {
     // MBA obfuscation for arithmetic
     hash = MBA_ADD(hash * 31, key[i]) % TABLE_SIZE;
     FAKE_COMPUTATION(hash);
   }
-  
+
   OBFUSCATED_FUNCTION_EXIT();
   return OBFUSCATE_INT_RETURN(hash);
 }
@@ -247,18 +297,20 @@ int hashFunction1(const char *key) {
  * @param key The key (username) to hash.
  * @return Secondary hash index.
  */
-int hashFunction2(const char *key) {
+int hashFunction2(const char *key)
+{
   OBFUSCATED_FUNCTION_ENTRY();
-  
+
   int hash = OBFUSCATE_CONST(0);
-  
+
   // Use obfuscated loop
-  OBFUSCATED_LOOP(i, strlen(key)) {
+  OBFUSCATED_LOOP(i, strlen(key))
+  {
     // MBA obfuscation for arithmetic
     hash = MBA_ADD(hash * 17, key[i]) % (TABLE_SIZE - 1) + 1;
     INSERT_DEAD_CODE(hash = hash * 2);
   }
-  
+
   OBFUSCATED_FUNCTION_EXIT();
   return OBFUSCATE_INT_RETURN(hash);
 }
@@ -268,11 +320,13 @@ int hashFunction2(const char *key) {
  * @param username The username to generate ID for.
  * @return Generated user ID.
  */
-int generateUserID(const char *username) {
+int generateUserID(const char *username)
+{
   int id = 0;
 
-  for (int i = 0; username[i] != '\0'; i++) {
-    id = (id * 31 + username[i]) % 100000;  // Keep ID within 0-99999
+  for (int i = 0; username[i] != '\0'; i++)
+  {
+    id = (id * 31 + username[i]) % 100000; // Keep ID within 0-99999
   }
 
   return id;
@@ -284,13 +338,16 @@ int generateUserID(const char *username) {
  * @param password The password of the new user.
  * @return True if the user was added successfully, false if the username already exists.
  */
-bool addUser(const char *username, const char *password) {
-  if (username == nullptr || password == nullptr) {
+bool addUser(const char *username, const char *password)
+{
+  if (username == nullptr || password == nullptr)
+  {
     return false;
   }
-  
+
   // Add to database with plain password (will be encrypted there)
-  if (!db_add_user(username, password)) {
+  if (!db_add_user(username, password))
+  {
     return false; // User already exists or error occurred
   }
 
@@ -298,14 +355,16 @@ bool addUser(const char *username, const char *password) {
   int index = hashFunction1(username);
   int step = hashFunction2(username);
 
-  for (int i = 0; i < TABLE_SIZE; i++) {
+  for (int i = 0; i < TABLE_SIZE; i++)
+  {
     int newIndex = (index + i * step) % TABLE_SIZE;
 
-    if (!userTable[newIndex].isOccupied) {
+    if (!userTable[newIndex].isOccupied)
+    {
       strcpy(userTable[newIndex].username, username);
       strcpy(userTable[newIndex].password, password);
       userTable[newIndex].isOccupied = true;
-      
+
       return true;
     }
   }
@@ -319,35 +378,41 @@ bool addUser(const char *username, const char *password) {
  * @param password The password of the user.
  * @return True if authentication succeeds, false otherwise.
  */
-bool authenticateUser(const char *username, const char *password) {
+bool authenticateUser(const char *username, const char *password)
+{
   OBFUSCATED_FUNCTION_ENTRY();
-  
+
   // Null check with opaque predicate
-  OBFUSCATED_IF (username == nullptr || password == nullptr) {
+  OBFUSCATED_IF(username == nullptr || password == nullptr)
+  {
     SECURE_LOG("authenticateUser: NULL parameter detected\n");
     FAKE_RETURN(false);
     return OBFUSCATE_BOOL_RETURN(false);
   }
-  
+
   // First try to authenticate from hash table
   int index = hashFunction1(username);
   int step = hashFunction2(username);
   DUMMY_OPERATION(index);
-  
+
   // Use obfuscated loop
-  OBFUSCATED_LOOP(i, TABLE_SIZE) {
+  OBFUSCATED_LOOP(i, TABLE_SIZE)
+  {
     int newIndex = MBA_ADD(index, i * step) % TABLE_SIZE;
-    
-    OBFUSCATED_IF (userTable[newIndex].isOccupied) {
+
+    OBFUSCATED_IF(userTable[newIndex].isOccupied)
+    {
       // Use obfuscated strcmp
-      OBFUSCATED_IF (obfuscated_strcmp(userTable[newIndex].username, username) == 0) {
+      OBFUSCATED_IF(obfuscated_strcmp(userTable[newIndex].username, username) == 0)
+      {
         // Found user in hash table; try plain match first
-        OBFUSCATED_IF (obfuscated_strcmp(userTable[newIndex].password, password) == 0) {
+        OBFUSCATED_IF(obfuscated_strcmp(userTable[newIndex].password, password) == 0)
+        {
           INSERT_DEAD_CODE(return false);
           OBFUSCATED_FUNCTION_EXIT();
           return OBFUSCATE_BOOL_RETURN(true);
         }
-        
+
         // If in-memory password is encrypted (loaded from DB), fall back to DB verification
         bool db_result = db_authenticate_user(username, password);
         FAKE_COMPUTATION(db_result);
@@ -357,7 +422,7 @@ bool authenticateUser(const char *username, const char *password) {
     }
     FAKE_BRANCH(break);
   }
-  
+
   // If not found in hash table, try database
   bool final_result = db_authenticate_user(username, password);
   OBFUSCATED_FUNCTION_EXIT();
@@ -367,42 +432,49 @@ bool authenticateUser(const char *username, const char *password) {
 /**
  * @brief Prompts for login credentials and attempts to authenticate the user.
  */
-void login() {
+void login()
+{
   // Use secure strings for sensitive data
-  SecureString* username_str = secure_string_create(30);
-  SecureString* password_str = secure_string_create(30);
-  
-  if (username_str == nullptr || password_str == nullptr) {
+  SecureString *username_str = secure_string_create(30);
+  SecureString *password_str = secure_string_create(30);
+
+  if (username_str == nullptr || password_str == nullptr)
+  {
     printf("Memory allocation failed.\n");
-    if (username_str) secure_string_destroy(username_str);
-    if (password_str) secure_string_destroy(password_str);
+    if (username_str)
+      secure_string_destroy(username_str);
+    if (password_str)
+      secure_string_destroy(password_str);
     return;
   }
-  
+
   char temp_username[30], temp_password[30];
-  
+
   printf("Username: ");
   scanf("%29s", temp_username);
   printf("Password: ");
   secure_password_input(temp_password, sizeof(temp_password));
-  
+
   // Set secure strings
   secure_string_set(username_str, temp_username);
   secure_string_set(password_str, temp_password);
-  
+
   // Clear temporary buffers
   secure_memzero(temp_username, sizeof(temp_username));
   secure_memzero(temp_password, sizeof(temp_password));
-  
+
   // Authenticate
   bool auth_result = authenticateUser(secure_string_get(username_str), secure_string_get(password_str));
-  
-  if (auth_result) {
+
+  if (auth_result)
+  {
     printf("Login successful.\n");
-  } else {
+  }
+  else
+  {
     printf("Invalid credentials.\n");
   }
-  
+
   // Clean up secure strings
   secure_string_destroy(username_str);
   secure_string_destroy(password_str);
@@ -411,42 +483,49 @@ void login() {
 /**
  * @brief Prompts for new user credentials and registers the user.
  */
-void register_user() {
+void register_user()
+{
   // Use secure strings for sensitive data
-  SecureString* username_str = secure_string_create(30);
-  SecureString* password_str = secure_string_create(30);
-  
-  if (username_str == nullptr || password_str == nullptr) {
+  SecureString *username_str = secure_string_create(30);
+  SecureString *password_str = secure_string_create(30);
+
+  if (username_str == nullptr || password_str == nullptr)
+  {
     printf("Memory allocation failed.\n");
-    if (username_str) secure_string_destroy(username_str);
-    if (password_str) secure_string_destroy(password_str);
+    if (username_str)
+      secure_string_destroy(username_str);
+    if (password_str)
+      secure_string_destroy(password_str);
     return;
   }
-  
+
   char temp_username[30], temp_password[30];
-  
+
   printf("Username: ");
   scanf("%29s", temp_username);
   printf("Password: ");
   secure_password_input(temp_password, sizeof(temp_password));
-  
+
   // Set secure strings
   secure_string_set(username_str, temp_username);
   secure_string_set(password_str, temp_password);
-  
+
   // Clear temporary buffers
   secure_memzero(temp_username, sizeof(temp_username));
   secure_memzero(temp_password, sizeof(temp_password));
-  
+
   // Register user
   bool register_result = addUser(secure_string_get(username_str), secure_string_get(password_str));
-  
-  if (register_result) {
+
+  if (register_result)
+  {
     printf("User registered successfully.\n");
-  } else {
+  }
+  else
+  {
     printf("User registration failed.\n");
   }
-  
+
   // Clean up secure strings
   secure_string_destroy(username_str);
   secure_string_destroy(password_str);
@@ -455,14 +534,16 @@ void register_user() {
 /**
  * @brief Activates guest mode.
  */
-void guest_mode() {
+void guest_mode()
+{
   printf("Guest mode Activated.\n");
 }
 
 /**
  * @brief Saves users to database (deprecated - database saves automatically).
  */
-void save_users_to_file() {
+void save_users_to_file()
+{
   // No longer using binary files, SQLite saves automatically
   // This function kept for backward compatibility
 }
@@ -470,7 +551,8 @@ void save_users_to_file() {
 /**
  * @brief Loads users from database.
  */
-void load_users_from_file() {
+void load_users_from_file()
+{
   // Load users from database
   db_load_all_users(userTable, TABLE_SIZE);
 }
@@ -478,10 +560,11 @@ void load_users_from_file() {
 /**
  * @brief Securely clears the user table from memory
  */
-void secure_clear_user_table() {
+void secure_clear_user_table()
+{
   // Securely zero the entire user table
   secure_memzero(userTable, sizeof(userTable));
-  
+
   // Clean up password security system
   cleanup_password_security();
 }
@@ -490,17 +573,19 @@ void secure_clear_user_table() {
  * @brief Initializes the authentication system
  * @return True if successful, false on error
  */
-bool init_authentication_system() {
+bool init_authentication_system()
+{
   // Initialize the secure password system
-  if (!init_password_security()) {
+  if (!init_password_security())
+  {
     return false;
   }
-  
+
   // Initialize user table
   memset(userTable, 0, sizeof(userTable));
-  
+
   // Load existing users from database
   load_users_from_file();
-  
+
   return true;
 }
