@@ -38,14 +38,31 @@ void log_service() {
   }
 
   ServiceEntry newEntry;
+  memset(&newEntry, 0, sizeof(newEntry));
+
   printf("Enter service date: ");
-  scanf("%s", newEntry.date);
+  if (scanf("%14s", newEntry.date) != 1) {
+    printf("Invalid service date.\n");
+    return;
+  }
+
   printf("Enter service type: ");
-  scanf("%s", newEntry.type);
+  if (scanf("%19s", newEntry.type) != 1) {
+    printf("Invalid service type.\n");
+    return;
+  }
+
   printf("Enter service provider: ");
-  scanf("%s", newEntry.provider);
+  if (scanf("%19s", newEntry.provider) != 1) {
+    printf("Invalid service provider.\n");
+    return;
+  }
+
   printf("Enter service cost: ");
-  scanf("%lf", &newEntry.cost);
+  if (scanf("%lf", &newEntry.cost) != 1) {
+    printf("Invalid service cost.\n");
+    return;
+  }
   
   // Add to database
   int id = db_add_service(newEntry.date, newEntry.type, newEntry.provider, newEntry.cost);

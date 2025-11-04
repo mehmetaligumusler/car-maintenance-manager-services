@@ -26,6 +26,7 @@ typedef struct {
  * @brief Global user table.
  */
 extern User userTable[TABLE_SIZE];
+extern int currentUserID;
 
 /**
  * @brief Hash function 1 for user table.
