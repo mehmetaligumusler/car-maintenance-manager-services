@@ -452,6 +452,10 @@ void login()
 
   printf("Username: ");
   scanf("%29s", temp_username);
+  // Clear stdin buffer to remove any remaining newline
+  int c;
+  while ((c = getchar()) != '\n' && c != EOF)
+    ;
   printf("Password: ");
   secure_password_input(temp_password, sizeof(temp_password));
 
@@ -503,6 +507,10 @@ void register_user()
 
   printf("Username: ");
   scanf("%29s", temp_username);
+  // Clear stdin buffer to remove any remaining newline
+  int c;
+  while ((c = getchar()) != '\n' && c != EOF)
+    ;
   printf("Password: ");
   secure_password_input(temp_password, sizeof(temp_password));
 
