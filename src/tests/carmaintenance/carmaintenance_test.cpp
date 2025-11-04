@@ -117,21 +117,27 @@ class CarMaintenanceTest : public ::testing::Test {
  * @brief Tests the addUser() function for unique user addition and duplicate handling.
  */
 TEST_F(CarMaintenanceTest, AddUserTest) {
+  // Clear user table first
+  memset(userTable, 0, sizeof(userTable));
+  
   bool firstAttempt = addUser("testuser", "password123");
   EXPECT_TRUE(firstAttempt) << "Failed to add a new user.";
   bool secondAttempt = addUser("testuser", "password123");
   EXPECT_FALSE(secondAttempt) << "Duplicate user was added incorrectly.";
   bool thirdAttempt = addUser("anotheruser", "anotherpass");
   EXPECT_TRUE(thirdAttempt) << "Failed to add another new user.";
-  // Verify users were added to database
-  EXPECT_TRUE(db_authenticate_user("testuser", "password123"));
-  EXPECT_TRUE(db_authenticate_user("anotheruser", "anotherpass"));
+  // Verify users were added to authentication system
+  EXPECT_TRUE(authenticateUser("testuser", "password123"));
+  EXPECT_TRUE(authenticateUser("anotheruser", "anotherpass"));
 }
 
 /**
  * @brief Tests the authentication functionality for existing and non-existing users.
  */
 TEST_F(CarMaintenanceTest, AuthenticateUserTest) {
+  // Clear user table first
+  memset(userTable, 0, sizeof(userTable));
+  
   addUser("user1", "pass1");
   addUser("user2", "pass2");
   EXPECT_TRUE(authenticateUser("user1", "pass1")) << "Valid user authentication failed.";
@@ -1341,6 +1347,9 @@ TEST_F(SecurityTest, SecureUserAuthenticationTest) {
   const char* username = "authuser";
   const char* password = "my_secure_password";
   
+  // Clear user table first
+  memset(userTable, 0, sizeof(userTable));
+  
   // Register user first
   bool add_result = addUser(username, password);
   EXPECT_TRUE(add_result);
@@ -1348,15 +1357,6 @@ TEST_F(SecurityTest, SecureUserAuthenticationTest) {
   if (!add_result) {
     printf("Failed to add user: %s\n", username);
     return;
-  }
-  
-  // Debug: Check what's stored in hash table
-  for (int i = 0; i < TABLE_SIZE; i++) {
-    if (userTable[i].isOccupied && strcmp(userTable[i].username, username) == 0) {
-      printf("Found user in hash table: %s, password hash: %.20s...\n", 
-             userTable[i].username, userTable[i].password);
-      break;
-    }
   }
   
   // Authenticate with correct credentials

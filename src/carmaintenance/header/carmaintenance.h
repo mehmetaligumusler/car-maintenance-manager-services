@@ -9,6 +9,7 @@
 
 #include <stdbool.h>
 #include "database.h"
+#include "deviceSecurity.h"
 
 #define TABLE_SIZE 100
 
@@ -192,5 +193,27 @@ void fuel_efficiency_menu();
 void diagnostic_tools_menu();
 /// @brief Displays and handles the component status menu
 void component_status_menu();
+/// @brief Displays and handles the transmission security menu
+void transmission_security_menu();
+
+// Device Security and Transmission Functions
+
+/// @brief Initialize and validate device security before application start
+bool init_device_security();
+
+/// @brief Create secure transmission session  
+bool create_transmission_session();
+
+/// @brief Validate current transmission session
+bool validate_current_session();
+
+/// @brief Encrypt data for secure transmission
+bool secure_transmit_data(const char* data);
+
+/// @brief Decrypt received transmission data
+bool secure_receive_data(const char* encrypted_data, char* output_data, size_t output_size);
+
+/// @brief Cleanup device security resources
+void cleanup_device_security();
 
 #endif // CARMAINTENANCE_H

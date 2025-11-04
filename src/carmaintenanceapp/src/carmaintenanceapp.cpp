@@ -15,9 +15,19 @@
  * @return Returns 0 upon successful execution.
  */
 int main() {
+  // Initialize device security first
+  printf("=== Car Maintenance Application - Secure Version %d.%d.%d ===\n", 
+         APP_VERSION_MAJOR, APP_VERSION_MINOR, APP_VERSION_PATCH);
+  
+  if (!init_device_security()) {
+    printf("SECURITY ERROR: Device security validation failed! Application terminated.\n");
+    return 1;
+  }
+  
   // Veritabanını başlat
   if (!init_database()) {
     printf("HATA: Veritabanı başlatılamadı! Program sonlandırılıyor.\n");
+    cleanup_device_security();
     return 1;
   }
   
@@ -35,6 +45,9 @@ int main() {
   
   // Veritabanını kapat
   close_database();
+  
+  // Cleanup device security
+  cleanup_device_security();
   
   return 0;
 }

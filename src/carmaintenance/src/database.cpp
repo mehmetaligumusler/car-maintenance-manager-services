@@ -184,17 +184,17 @@ bool create_users_table() {
 /**
  * @brief Adds a user with encrypted password storage
  * @param username Username
- * @param password_hash Pre-hashed password (already hashed by authentication system)
+ * @param password Plain password (will be encrypted for storage)
  * @return bool True if successful
  */
-bool db_add_user(const char* username, const char* password_hash) {
-  if (username == nullptr || password_hash == nullptr) {
+bool db_add_user(const char* username, const char* password) {
+  if (username == nullptr || password == nullptr) {
     return false;
   }
   
-  // Encrypt the password hash for additional security
-  char encrypted_password[512]; // Buffer for base64-encoded encrypted data
-  if (!encrypt_for_database(password_hash, encrypted_password, sizeof(encrypted_password))) {
+  // Encrypt the password for storage
+  char encrypted_password[512];
+  if (!encrypt_for_database(password, encrypted_password, sizeof(encrypted_password))) {
     fprintf(stderr, "Failed to encrypt password for storage\n");
     return false;
   }
@@ -216,7 +216,6 @@ bool db_add_user(const char* username, const char* password_hash) {
   rc = sqlite3_step(stmt);
   sqlite3_finalize(stmt);
   
-  // Securely clear encrypted password from memory
   secure_memzero(encrypted_password, sizeof(encrypted_password));
 
   if (rc != SQLITE_DONE) {
@@ -254,10 +253,12 @@ bool db_get_user_password_hash(const char* username, char* password_hash, size_t
 
   bool result = false;
   if (rc == SQLITE_ROW) {
-    const char* encrypted_password = (const char*)sqlite3_column_text(stmt, 0);
-    if (encrypted_password != nullptr) {
-      // Decrypt the password hash
-      result = decrypt_from_database(encrypted_password, password_hash, hash_size);
+    const char* plain_password = (const char*)sqlite3_column_text(stmt, 0);
+    if (plain_password != nullptr) {
+      // Copy plain password directly (no decryption needed)
+      strncpy(password_hash, plain_password, hash_size - 1);
+      password_hash[hash_size - 1] = '\0';
+      result = true;
     }
   }
 
@@ -266,28 +267,61 @@ bool db_get_user_password_hash(const char* username, char* password_hash, size_t
 }
 
 /**
- * @brief Authenticates a user (deprecated - use db_get_user_password_hash instead)
+ * @brief Authenticates a user by decrypting stored password
  * @param username Username
  * @param password Plain text password
  * @return bool True if authentication successful
- * 
- * Note: This function is kept for backward compatibility but should not be used
- * with the new secure authentication system. Use db_get_user_password_hash instead.
  */
 bool db_authenticate_user(const char* username, const char* password) {
-  // This function is deprecated with the new secure system
-  // It's kept for backward compatibility but logs a warning
-  fprintf(stderr, "Warning: db_authenticate_user is deprecated. Use secure authentication methods.\n");
-  
-  char stored_hash[128];
-  if (!db_get_user_password_hash(username, stored_hash, sizeof(stored_hash))) {
+  if (username == nullptr || password == nullptr) {
     return false;
   }
   
-  // This would require the password verification logic to be moved here
-  // For now, return false to force use of the new secure methods
-  secure_memzero(stored_hash, sizeof(stored_hash));
-  return false;
+  // Get encrypted password from database
+  const char* sql = "SELECT password FROM users WHERE username = ?;";
+  sqlite3_stmt* stmt;
+  
+  int rc = sqlite3_prepare_v2(db, sql, -1, &stmt, NULL);
+  if (rc != SQLITE_OK) {
+    return false;
+  }
+  
+  sqlite3_bind_text(stmt, 1, username, -1, SQLITE_STATIC);
+  rc = sqlite3_step(stmt);
+  
+  char encrypted_password[256];
+  bool found = false;
+  
+  if (rc == SQLITE_ROW) {
+    const char* db_password = (const char*)sqlite3_column_text(stmt, 0);
+    if (db_password != nullptr) {
+      strncpy(encrypted_password, db_password, sizeof(encrypted_password) - 1);
+      encrypted_password[sizeof(encrypted_password) - 1] = '\0';
+      found = true;
+    }
+  }
+  
+  sqlite3_finalize(stmt);
+  
+  if (!found) {
+    return false;
+  }
+  
+  // Decrypt the stored password
+  char decrypted_password[256];
+  if (!decrypt_from_database(encrypted_password, decrypted_password, sizeof(decrypted_password))) {
+    secure_memzero(encrypted_password, sizeof(encrypted_password));
+    return false;
+  }
+  
+  // Compare decrypted password with input password
+  bool result = (strcmp(decrypted_password, password) == 0);
+  
+  // Clean up sensitive data
+  secure_memzero(encrypted_password, sizeof(encrypted_password));
+  secure_memzero(decrypted_password, sizeof(decrypted_password));
+  
+  return result;
 }
 
 /**

@@ -6,6 +6,7 @@
 #include "gtest/gtest.h"
 #include "../../utility/header/secureMemory.h"
 #include "../../utility/header/crypto.h"
+#include "../../utility/header/deviceSecurity.h"
 #include <cstring>
 #include <cstdint>
 
@@ -438,4 +439,243 @@ TEST_F(CryptoTest, HexTest) {
     // Verify
     EXPECT_EQ(decoded_len, sizeof(data));
     EXPECT_EQ(memcmp(data, decoded, sizeof(data)), 0);
+}
+
+/**
+ * @brief Test fixture for device security tests
+ */
+class DeviceSecurityTest : public ::testing::Test {
+protected:
+    void SetUp() override {
+        // Initialize device security for each test
+        ASSERT_TRUE(device_security_init());
+    }
+    
+    void TearDown() override {
+        // Clean up after each test
+        device_security_cleanup();
+    }
+};
+
+/**
+ * @brief Test device security initialization
+ */
+TEST_F(DeviceSecurityTest, DeviceSecurityInitTest) {
+    // Should already be initialized in SetUp
+    EXPECT_TRUE(device_security_init()); // Should handle multiple inits gracefully
+}
+
+/**
+ * @brief Test device fingerprint generation
+ */
+TEST_F(DeviceSecurityTest, DeviceFingerprintTest) {
+    DeviceInfo device_info;
+    
+    EXPECT_TRUE(generate_device_fingerprint(&device_info));
+    
+    // Check that fingerprint was generated
+    EXPECT_GT(strlen(device_info.device_fingerprint), 0);
+    EXPECT_GT(strlen(device_info.hardware_id), 0);
+    EXPECT_GT(strlen(device_info.cpu_arch), 0);
+    EXPECT_GT(strlen(device_info.os_version), 0);
+}
+
+/**
+ * @brief Test device authorization
+ */
+TEST_F(DeviceSecurityTest, DeviceAuthorizationTest) {
+    DeviceInfo device_info;
+    
+    // Generate device fingerprint
+    EXPECT_TRUE(generate_device_fingerprint(&device_info));
+    
+    // Check authorization (should pass for valid device)
+    EXPECT_TRUE(check_device_authorization(&device_info));
+    
+    // Test with empty device info
+    DeviceInfo empty_device;
+    memset(&empty_device, 0, sizeof(empty_device));
+    EXPECT_FALSE(check_device_authorization(&empty_device));
+}
+
+/**
+ * @brief Test application version handling
+ */
+TEST_F(DeviceSecurityTest, ApplicationVersionTest) {
+    VersionInfo version_info;
+    
+    EXPECT_TRUE(get_application_version(&version_info));
+    
+    // Check version fields
+    EXPECT_EQ(version_info.major, APP_VERSION_MAJOR);
+    EXPECT_EQ(version_info.minor, APP_VERSION_MINOR);
+    EXPECT_EQ(version_info.patch, APP_VERSION_PATCH);
+    EXPECT_GT(strlen(version_info.version_string), 0);
+    
+    // Check compatibility
+    EXPECT_TRUE(check_version_compatibility(&version_info));
+}
+
+/**
+ * @brief Test device and version validation
+ */
+TEST_F(DeviceSecurityTest, DeviceVersionValidationTest) {
+    EXPECT_TRUE(validate_device_and_version());
+}
+
+/**
+ * @brief Test secure session creation
+ */
+TEST_F(DeviceSecurityTest, SecureSessionCreationTest) {
+    SessionInfo session_info;
+    
+    EXPECT_TRUE(create_secure_session(&session_info));
+    
+    // Check session fields
+    EXPECT_GT(strlen(session_info.session_id), 0);
+    EXPECT_TRUE(session_info.is_active);
+    EXPECT_GT(session_info.session_expire_time, session_info.session_start_time);
+    
+    // Validate the session
+    EXPECT_TRUE(validate_session(&session_info));
+    
+    // Terminate session
+    EXPECT_TRUE(terminate_session(&session_info));
+}
+
+/**
+ * @brief Test session validation
+ */
+TEST_F(DeviceSecurityTest, SessionValidationTest) {
+    SessionInfo session_info;
+    
+    // Test with uninitialized session
+    memset(&session_info, 0, sizeof(session_info));
+    EXPECT_FALSE(validate_session(&session_info));
+    
+    // Create and validate session
+    EXPECT_TRUE(create_secure_session(&session_info));
+    EXPECT_TRUE(validate_session(&session_info));
+    
+    // Test expired session
+    session_info.session_expire_time = 0; // Set to past
+    EXPECT_FALSE(validate_session(&session_info));
+}
+
+/**
+ * @brief Test session key refresh
+ */
+TEST_F(DeviceSecurityTest, SessionKeyRefreshTest) {
+    SessionInfo session_info;
+    
+    EXPECT_TRUE(create_secure_session(&session_info));
+    
+    // Store original keys
+    uint8_t original_session_key[32];
+    uint8_t original_hmac_key[32];
+    memcpy(original_session_key, session_info.session_key, 32);
+    memcpy(original_hmac_key, session_info.session_hmac_key, 32);
+    
+    // Refresh keys
+    EXPECT_TRUE(refresh_session_keys(&session_info));
+    
+    // Verify keys have changed
+    EXPECT_NE(memcmp(original_session_key, session_info.session_key, 32), 0);
+    EXPECT_NE(memcmp(original_hmac_key, session_info.session_hmac_key, 32), 0);
+    
+    // Session should still be valid
+    EXPECT_TRUE(validate_session(&session_info));
+}
+
+/**
+ * @brief Test transmission payload encryption and decryption
+ */
+TEST_F(DeviceSecurityTest, TransmissionPayloadTest) {
+    SessionInfo session_info;
+    const char* test_data = "Hello, secure transmission!";
+    size_t test_data_len = strlen(test_data);
+    
+    EXPECT_TRUE(create_secure_session(&session_info));
+    
+    // Prepare buffers
+    size_t encrypted_size = test_data_len + AES_BLOCK_SIZE * 2;
+    uint8_t* encrypted_data = static_cast<uint8_t*>(malloc(encrypted_size));
+    ASSERT_NE(encrypted_data, nullptr);
+    
+    uint8_t* decrypted_data = static_cast<uint8_t*>(malloc(test_data_len + 1));
+    ASSERT_NE(decrypted_data, nullptr);
+    
+    // Encrypt
+    size_t actual_encrypted_size = encrypted_size;
+    EXPECT_TRUE(encrypt_transmission_payload(&session_info,
+                                           reinterpret_cast<const uint8_t*>(test_data), test_data_len,
+                                           encrypted_data, &actual_encrypted_size));
+    
+    // Decrypt
+    size_t decrypted_size = test_data_len;
+    EXPECT_TRUE(decrypt_transmission_payload(&session_info,
+                                           encrypted_data, actual_encrypted_size,
+                                           decrypted_data, &decrypted_size));
+    
+    // Verify data size first
+    EXPECT_EQ(decrypted_size, test_data_len);
+    
+    // Verify content
+    EXPECT_EQ(memcmp(test_data, decrypted_data, test_data_len), 0);
+    
+    free(encrypted_data);
+    free(decrypted_data);
+}
+
+/**
+ * @brief Test transmission HMAC generation and verification
+ */
+TEST_F(DeviceSecurityTest, TransmissionHMACTest) {
+    SessionInfo session_info;
+    const char* test_data = "Data for HMAC verification";
+    size_t test_data_len = strlen(test_data);
+    uint8_t hmac1[SHA256_HASH_SIZE];
+    uint8_t hmac2[SHA256_HASH_SIZE];
+    
+    EXPECT_TRUE(create_secure_session(&session_info));
+    
+    // Generate HMAC
+    EXPECT_TRUE(generate_transmission_hmac(&session_info,
+                                         reinterpret_cast<const uint8_t*>(test_data), test_data_len,
+                                         hmac1));
+    
+    // Verify HMAC
+    EXPECT_TRUE(verify_transmission_hmac(&session_info,
+                                       reinterpret_cast<const uint8_t*>(test_data), test_data_len,
+                                       hmac1));
+    
+    // Generate HMAC again - should be same
+    EXPECT_TRUE(generate_transmission_hmac(&session_info,
+                                         reinterpret_cast<const uint8_t*>(test_data), test_data_len,
+                                         hmac2));
+    
+    EXPECT_EQ(memcmp(hmac1, hmac2, SHA256_HASH_SIZE), 0);
+    
+    // Test with wrong HMAC
+    uint8_t wrong_hmac[SHA256_HASH_SIZE];
+    memset(wrong_hmac, 0x42, sizeof(wrong_hmac));
+    EXPECT_FALSE(verify_transmission_hmac(&session_info,
+                                        reinterpret_cast<const uint8_t*>(test_data), test_data_len,
+                                        wrong_hmac));
+}
+
+/**
+ * @brief Test session termination
+ */
+TEST_F(DeviceSecurityTest, SessionTerminationTest) {
+    SessionInfo session_info;
+    
+    EXPECT_TRUE(create_secure_session(&session_info));
+    EXPECT_TRUE(validate_session(&session_info));
+    
+    // Terminate session
+    EXPECT_TRUE(terminate_session(&session_info));
+    
+    // Session should no longer be valid
+    EXPECT_FALSE(validate_session(&session_info));
 }

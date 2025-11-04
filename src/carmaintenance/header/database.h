@@ -44,7 +44,13 @@ bool create_users_table();
  * @param password_hash Pre-hashed password
  * @return True if successful, false otherwise
  */
-bool db_add_user(const char* username, const char* password_hash);
+/**
+ * @brief Adds a user to the database with encrypted password storage
+ * @param username Username of the user
+ * @param password Plain password of the user (will be encrypted)
+ * @return True if successful, false otherwise
+ */
+bool db_add_user(const char* username, const char* password);
 
 /**
  * @brief Retrieves encrypted password hash for a user

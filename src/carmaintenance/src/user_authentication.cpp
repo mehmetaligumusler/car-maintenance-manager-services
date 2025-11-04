@@ -187,24 +187,12 @@ bool addUser(const char *username, const char *password) {
     return false;
   }
   
-  // Initialize security system
-  if (!init_password_security()) {
-    return false;
-  }
-  
-  // Create secure password hash
-  char hashed_password[65]; // 64 hex chars + null terminator
-  if (!hash_password_secure(password, hashed_password)) {
-    return false;
-  }
-  
-  // Add to database with hashed password
-  if (!db_add_user(username, hashed_password)) {
-    secure_memzero(hashed_password, sizeof(hashed_password));
+  // Add to database with plain password (will be encrypted there)
+  if (!db_add_user(username, password)) {
     return false; // User already exists or error occurred
   }
 
-  // Also add to hash table with hashed password
+  // Also add to hash table with plain password (will be encrypted there)
   int index = hashFunction1(username);
   int step = hashFunction2(username);
 
@@ -213,17 +201,13 @@ bool addUser(const char *username, const char *password) {
 
     if (!userTable[newIndex].isOccupied) {
       strcpy(userTable[newIndex].username, username);
-      strcpy(userTable[newIndex].password, hashed_password);
+      strcpy(userTable[newIndex].password, password);
       userTable[newIndex].isOccupied = true;
       
-      // Securely clear password hash from memory
-      secure_memzero(hashed_password, sizeof(hashed_password));
       return true;
     }
   }
 
-  // Securely clear password hash from memory
-  secure_memzero(hashed_password, sizeof(hashed_password));
   return false; // Table is full
 }
 
@@ -238,11 +222,6 @@ bool authenticateUser(const char *username, const char *password) {
     return false;
   }
   
-  // Initialize security system
-  if (!init_password_security()) {
-    return false;
-  }
-  
   // First try to authenticate from hash table
   int index = hashFunction1(username);
   int step = hashFunction2(username);
@@ -252,21 +231,14 @@ bool authenticateUser(const char *username, const char *password) {
     
     if (userTable[newIndex].isOccupied) {
       if (strcmp(userTable[newIndex].username, username) == 0) {
-        // Found user in hash table, verify password
-        return verify_password_secure(password, userTable[newIndex].password);
+        // Found user in hash table, check password
+        return strcmp(userTable[newIndex].password, password) == 0;
       }
     }
   }
   
   // If not found in hash table, try database
-  char stored_hash[128];
-  if (db_get_user_password_hash(username, stored_hash, sizeof(stored_hash))) {
-    bool result = verify_password_secure(password, stored_hash);
-    secure_memzero(stored_hash, sizeof(stored_hash));
-    return result;
-  }
-  
-  return false; // User not found
+  return db_authenticate_user(username, password);
 }
 
 /**

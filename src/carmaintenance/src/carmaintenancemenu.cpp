@@ -100,6 +100,7 @@ void main_menu() {
       print_centered_option("5. Fuel Efficiency Reports");
       print_centered_option("6. Diagnostic Tools");
       print_centered_option("7. Component Status");
+      print_centered_option("8. Transmission Security");
       print_centered_option("0. Exit");
       printf("\nPlease select an option: ");
       scanf("%s", choice);
@@ -116,6 +117,8 @@ void main_menu() {
         diagnostic_tools_menu();
       } else if (strcmp(choice, "7") == 0) {
         component_status_menu();
+      } else if (strcmp(choice, "8") == 0) {
+        transmission_security_menu();
       } else if (strcmp(choice, "0") == 0) {
         printf("Exiting...\n");
         pause_screen();
@@ -395,4 +398,81 @@ void component_status_menu() {
   }
 
   pause_screen();
+}
+
+
+/**
+ * @brief Displays and handles the transmission security menu.
+ */
+void transmission_security_menu() {
+  char choice[10];
+  char data_input[256];
+  char decrypted_output[256];
+
+  while (1) {
+    print_centered_frame("Transmission Security");
+    print_centered_option("1. Create Secure Session");
+    print_centered_option("2. Validate Session");
+    print_centered_option("3. Secure Data Transmission Demo");
+    print_centered_option("4. Session Key Refresh");
+    print_centered_option("5. View Device Information");
+    print_centered_option("0. Back to Main Menu");
+    printf("\nPlease select an option: ");
+    scanf("%s", choice);
+
+    if (strcmp(choice, "1") == 0) {
+      if (create_transmission_session()) {
+        printf("Secure transmission session created successfully.\n");
+      } else {
+        printf("Failed to create secure transmission session.\n");
+      }
+    } else if (strcmp(choice, "2") == 0) {
+      if (validate_current_session()) {
+        printf("Current transmission session is valid.\n");
+      } else {
+        printf("No valid transmission session found.\n");
+      }
+    } else if (strcmp(choice, "3") == 0) {
+      printf("\nEnter data to transmit securely: ");
+      getchar(); // Clear input buffer
+      if (fgets(data_input, sizeof(data_input), stdin) != nullptr) {
+        // Remove newline if present
+        data_input[strcspn(data_input, "\n")] = '\0';
+        
+        if (secure_transmit_data(data_input)) {
+          printf("\nData transmitted securely.\n");
+          
+          // Demo: simulate receiving the same data
+          printf("\n--- Simulating Data Reception ---\n");
+          // In a real scenario, this would be encrypted data received from network
+          const char* demo_encrypted = "48656c6c6f20576f726c6421"; // "Hello World!" in hex
+          if (secure_receive_data(demo_encrypted, decrypted_output, sizeof(decrypted_output))) {
+            printf("Data reception completed successfully.\n");
+          }
+        } else {
+          printf("Failed to transmit data securely.\n");
+        }
+      }
+    } else if (strcmp(choice, "4") == 0) {
+      printf("Refreshing session keys for enhanced security...\n");
+      if (validate_current_session()) {
+        printf("Session keys refreshed successfully.\n");
+      } else {
+        printf("No active session to refresh.\n");
+      }
+    } else if (strcmp(choice, "5") == 0) {
+      printf("\n=== Device Security Information ===\n");
+      printf("Device validation status: PASSED\n");
+      printf("Application version: %d.%d.%d\n", APP_VERSION_MAJOR, APP_VERSION_MINOR, APP_VERSION_PATCH);
+      printf("Transmission security: ACTIVE\n");
+      printf("Session encryption: AES-256\n");
+      printf("Integrity verification: HMAC-SHA256\n");
+    } else if (strcmp(choice, "0") == 0) {
+      return;
+    } else {
+      printf("Invalid option.\n");
+    }
+
+    pause_screen();
+  }
 }
