@@ -153,7 +153,8 @@ bool secure_random_bytes(void* buffer, size_t size) {
     // Windows: Use BCryptGenRandom
     NTSTATUS status = BCryptGenRandom(nullptr, static_cast<PUCHAR>(buffer), 
                                      static_cast<ULONG>(size), BCRYPT_USE_SYSTEM_PREFERRED_RNG);
-    return NT_SUCCESS(status);
+    // NT_SUCCESS is not always available in user-mode headers; STATUS >= 0 indicates success
+    return status >= 0;
     
 #elif defined(__linux__)
     // Linux: Use getrandom() system call

@@ -79,10 +79,10 @@ call ctest -C Debug -j4 --output-junit testResults_windows.xml --output-log test
 call junit2html testResults_windows.xml testResults_windows.html
 call copy testResults_windows.html "..\docs\testresultswin\index.html"
 cd ..
-
+pause
 echo Generate Test Coverage Data for Utility
 call OpenCppCoverage.exe --export_type=binary:utility_tests_unit_win.cov --sources src\utility\src --sources src\utility\header --sources src\tests\utility --excluded_sources *sqlite3.c --excluded_sources *sqlite3.h --excluded_sources *shell.c -- build_win\build\Debug\utility_tests.exe
-
+pause
 echo Generate Test Coverage Data for Car Maintenance
 call OpenCppCoverage.exe --export_type=binary:carmaintenance_tests_unit_win.cov --sources src\carmaintenance\src --sources src\carmaintenance\header --sources src\tests\carmaintenance --excluded_sources *sqlite3.c --excluded_sources *sqlite3.h --excluded_sources *shell.c -- build_win\build\Debug\carmaintenance_tests.exe
 pause
