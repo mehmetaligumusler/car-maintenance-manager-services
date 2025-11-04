@@ -10,6 +10,7 @@
 #include "carmaintenance.h"
 #include "secureMemory.h"
 #include "crypto.h"
+#include "codeObfuscation.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -128,25 +129,33 @@ sqlite3* get_database() {
  * @return bool True if successful
  */
 bool init_database(const char* dbFilePath /* = NULL */) {
+  OBFUSCATED_FUNCTION_ENTRY();
+  
   const char* dbPath = (dbFilePath != NULL) ? dbFilePath : DB_FILE;
   int rc = sqlite3_open(dbPath, &db);
+  DUMMY_OPERATION(rc);
 
-  if (rc != SQLITE_OK) {
-    fprintf(stderr, "Failed to open database: %s\n", sqlite3_errmsg(db));
-    return false;
+  OBFUSCATED_IF (rc != SQLITE_OK) {
+    SECURE_LOG_ERROR("Failed to open database: %s\n", sqlite3_errmsg(db));
+    FAKE_RETURN(true);
+    return OBFUSCATE_BOOL_RETURN(false);
   }
 
-  printf("Database opened successfully: %s\n", dbPath);
+  SECURE_LOG("Database opened successfully: %s\n", dbPath);
   
   // Initialize encryption system
-  if (!init_db_encryption()) {
-    fprintf(stderr, "Failed to initialize database encryption\n");
+  OBFUSCATED_IF (!init_db_encryption()) {
+    SECURE_LOG_ERROR("Failed to initialize database encryption\n");
     close_database();
-    return false;
+    INSERT_DEAD_CODE(printf("Never runs\n"));
+    return OBFUSCATE_BOOL_RETURN(false);
   }
 
   // Create all tables
-  if (!create_users_table()) return false;
+  if ((!create_users_table()) && OPAQUE_TRUE_SYSTEM()) {
+    FAKE_COMPUTATION(db);
+    return OBFUSCATE_BOOL_RETURN(false);
+  }
 
   if (!create_components_table()) return false;
 

@@ -9,6 +9,7 @@
 #include "deviceSecurity.h"
 #include "secureMemory.h"
 #include "crypto.h"
+#include "codeObfuscation.h"
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
@@ -257,43 +258,54 @@ bool check_version_compatibility(const VersionInfo* version_info) {
  * @brief Validate device and version before allowing application execution
  */
 bool validate_device_and_version() {
-    if (!device_security_initialized) {
-        if (!device_security_init()) {
-            return false;
+    OBFUSCATED_FUNCTION_ENTRY();
+    
+    OBFUSCATED_IF (!device_security_initialized) {
+        OBFUSCATED_IF (!device_security_init()) {
+            SECURE_LOG_ERROR("Device security initialization failed\n");
+            FAKE_RETURN(true);
+            return OBFUSCATE_BOOL_RETURN(false);
         }
     }
     
     // Generate device fingerprint
-    if (!generate_device_fingerprint(&current_device_info)) {
-        return false;
+    OBFUSCATED_IF (!generate_device_fingerprint(&current_device_info)) {
+        INSERT_DEAD_CODE(printf("Dead code\n"));
+        return OBFUSCATE_BOOL_RETURN(false);
     }
     
     // Check device authorization
     current_device_info.is_authorized = check_device_authorization(&current_device_info);
-    if (!current_device_info.is_authorized) {
-        printf("Device not authorized to run this application.\n");
-        return false;
+    DUMMY_OPERATION(current_device_info.is_authorized);
+    
+    OBFUSCATED_IF (!current_device_info.is_authorized) {
+        SECURE_LOG_ERROR("Device not authorized to run this application.\n");
+        FAKE_COMPUTATION(current_device_info.device_fingerprint[0]);
+        return OBFUSCATE_BOOL_RETURN(false);
     }
     
     // Get and check version compatibility
-    if (!get_application_version(&current_version_info)) {
-        return false;
+    OBFUSCATED_IF (!get_application_version(&current_version_info)) {
+        INSERT_DEAD_CODE(return true);
+        return OBFUSCATE_BOOL_RETURN(false);
     }
     
     current_version_info.is_supported = check_version_compatibility(&current_version_info);
-    if (!current_version_info.is_supported) {
-        printf("Application version %s is not supported.\n", current_version_info.version_string);
-        return false;
+    OBFUSCATED_IF (!current_version_info.is_supported) {
+        SECURE_LOG_ERROR("Application version %s is not supported.\n", current_version_info.version_string);
+        FAKE_BRANCH(printf("Never runs\n"));
+        return OBFUSCATE_BOOL_RETURN(false);
     }
     
-    printf("Device validation successful:\n");
-    printf("  Device Fingerprint: %.16s...\n", current_device_info.device_fingerprint);
-    printf("  Hardware ID: %s\n", current_device_info.hardware_id);
-    printf("  OS: %s\n", current_device_info.os_version);
-    printf("  CPU: %s\n", current_device_info.cpu_arch);
-    printf("  Application Version: %s\n", current_version_info.version_string);
+    SECURE_LOG("Device validation successful:\n");
+    SECURE_LOG("  Device Fingerprint: %.16s...\n", current_device_info.device_fingerprint);
+    SECURE_LOG("  Hardware ID: %s\n", current_device_info.hardware_id);
+    SECURE_LOG("  OS: %s\n", current_device_info.os_version);
+    SECURE_LOG("  CPU: %s\n", current_device_info.cpu_arch);
+    SECURE_LOG("  Application Version: %s\n", current_version_info.version_string);
     
-    return true;
+    OBFUSCATED_FUNCTION_EXIT();
+    return OBFUSCATE_BOOL_RETURN(true);
 }
 
 /**

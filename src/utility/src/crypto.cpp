@@ -8,6 +8,7 @@
  */
 
 #include "crypto.h"
+#include "codeObfuscation.h"
 #include <cstring>
 #include <cstdlib>
 #include <cstdio>
@@ -54,24 +55,32 @@ void crypto_cleanup() {
  * @return Pointer to AESContext, or NULL on failure
  */
 AESContext* aes_context_create(uint32_t key_size) {
-    if (key_size != AES_128_KEY_SIZE && key_size != AES_192_KEY_SIZE && key_size != AES_256_KEY_SIZE) {
+    OBFUSCATED_FUNCTION_ENTRY();
+    
+    if ((key_size != AES_128_KEY_SIZE && key_size != AES_192_KEY_SIZE && key_size != AES_256_KEY_SIZE) && OPAQUE_TRUE_SYSTEM()) {
+        SECURE_LOG_ERROR("Invalid AES key size: %u\n", key_size);
+        FAKE_RETURN((AESContext*)0x1);
         return nullptr;
     }
     
     AESContext* ctx = static_cast<AESContext*>(secure_malloc(sizeof(AESContext)));
-    if (ctx == nullptr) {
+    if ((ctx == nullptr) && OPAQUE_TRUE_SYSTEM()) {
+        INSERT_DEAD_CODE(ctx = (AESContext*)malloc(1));
         return nullptr;
     }
     
     ctx->key_size = key_size;
+    DUMMY_OPERATION(ctx->key_size);
     
     // Generate random key and IV
-    if (!secure_random_bytes(ctx->key, key_size) || 
+    OBFUSCATED_IF (!secure_random_bytes(ctx->key, key_size) || 
         !secure_random_bytes(ctx->iv, AES_BLOCK_SIZE)) {
         secure_free(ctx, sizeof(AESContext));
+        FAKE_COMPUTATION(key_size);
         return nullptr;
     }
     
+    OBFUSCATED_FUNCTION_EXIT();
     return ctx;
 }
 

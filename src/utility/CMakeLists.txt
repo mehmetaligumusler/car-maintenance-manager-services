@@ -41,6 +41,7 @@ install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/header/commonTypes.h
               ${CMAKE_CURRENT_SOURCE_DIR}/header/storageEncryption.h
               ${CMAKE_CURRENT_SOURCE_DIR}/header/staticAssets.h
               ${CMAKE_CURRENT_SOURCE_DIR}/header/dynamicAssets.h
+              ${CMAKE_CURRENT_SOURCE_DIR}/header/codeObfuscation.h
         DESTINATION include)
 
 # Export the crypto target so other modules can use it

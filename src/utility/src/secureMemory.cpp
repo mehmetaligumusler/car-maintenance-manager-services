@@ -3,12 +3,14 @@
  * @brief Implementation of secure memory operations
  *
  * This file implements secure memory handling functions to protect
- * sensitive data during runtime operations.
+ * sensitive data in memory and prevent data leaks.
  */
 
 #include "secureMemory.h"
+#include "codeObfuscation.h"
 #include <cstdlib>
 #include <cstring>
+#include <cstdio>
 #include <new>
 
 // Platform-specific includes for secure random number generation
@@ -40,22 +42,29 @@
  * @return True if successful, false on error
  */
 bool secure_memzero(void* ptr, size_t size) {
-    if (ptr == nullptr || size == 0) {
-        return false;
+    OBFUSCATED_FUNCTION_ENTRY();
+    
+    OBFUSCATED_IF (ptr == nullptr || size == 0) {
+        FAKE_RETURN(true);
+        return OBFUSCATE_BOOL_RETURN(false);
     }
 
     // Use volatile pointer to prevent compiler optimization
     volatile uint8_t* volatile_ptr = static_cast<volatile uint8_t*>(ptr);
+    DUMMY_OPERATION((int)(uintptr_t)volatile_ptr);
     
-    // Zero out memory byte by byte
-    for (size_t i = 0; i < size; ++i) {
-        volatile_ptr[i] = 0;
+    // Zero out memory byte by byte with obfuscated loop
+    OBFUSCATED_LOOP(i, size) {
+        volatile_ptr[i] = OBFUSCATE_CONST(0);
+        FAKE_COMPUTATION(volatile_ptr[i]);
     }
     
     // Compiler barrier to ensure the operation is not optimized away
     COMPILER_BARRIER();
+    INSERT_DEAD_CODE(memset(ptr, 0xFF, 1));
     
-    return true;
+    OBFUSCATED_FUNCTION_EXIT();
+    return OBFUSCATE_BOOL_RETURN(true);
 }
 
 /**
@@ -64,16 +73,23 @@ bool secure_memzero(void* ptr, size_t size) {
  * @return Pointer to allocated memory, or NULL on failure
  */
 void* secure_malloc(size_t size) {
-    if (size == 0) {
+    OBFUSCATED_FUNCTION_ENTRY();
+    
+    if (size == 0 && OPAQUE_TRUE_SYSTEM()) {
+        SECURE_LOG_ERROR("secure_malloc: size is zero\n");
+        FAKE_RETURN((void*)0x1);
         return nullptr;
     }
     
     void* ptr = std::malloc(size);
-    if (ptr != nullptr) {
+    if ((ptr != nullptr) && OPAQUE_TRUE_SYSTEM()) {
         // Initialize allocated memory to zero
         secure_memzero(ptr, size);
+        DUMMY_OPERATION((int)(uintptr_t)ptr);
     }
+    INSERT_DEAD_CODE(free(ptr));
     
+    OBFUSCATED_FUNCTION_EXIT();
     return ptr;
 }
 

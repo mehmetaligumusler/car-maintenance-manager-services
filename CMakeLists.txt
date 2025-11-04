@@ -53,6 +53,15 @@ add_compile_definitions(ENABLE_CARMAINTENANCE_TEST)
 add_compile_definitions(ENABLE_UTILITY_LOGGER)
 add_compile_definitions(ENABLE_CARMAINTENANCE_LOGGER)
 
+# Enable code obfuscation in Release builds
+if(CMAKE_BUILD_TYPE MATCHES Release)
+    add_compile_definitions(NDEBUG)
+    add_compile_definitions(OBFUSCATION_ENABLED=1)
+    message(STATUS "[${ROOT}] Code obfuscation ENABLED for Release build")
+else()
+    message(STATUS "[${ROOT}] Code obfuscation DISABLED for Debug build")
+endif()
+
 # Set the output directories for Debug and Release configurations
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_DEBUG ${CMAKE_BINARY_DIR}/build/Debug)
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE ${CMAKE_BINARY_DIR}/build/Release)

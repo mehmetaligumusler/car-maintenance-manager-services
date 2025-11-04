@@ -22,6 +22,7 @@ nav:
     - Introduction: 'index.md'
     - Architecture: 'architecture.md'
     - Security: 'security.md'
+    - Code Hardening: 'code_hardening.md'
     - Developers: 'developers.md'
     - 'Windows Library Documentation': 'doxygenlibwin/html/index.html'
     - 'Windows Unit Test Documentation': 'doxygentestwin/html/index.html'
