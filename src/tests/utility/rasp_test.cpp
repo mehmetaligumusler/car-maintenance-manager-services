@@ -527,10 +527,4 @@ TEST_F(RaspTest, OperationsAfterShutdown)
     rasp_initialize();
 }
 
-// ==================== Main Function ====================
-
-int main(int argc, char **argv)
-{
-    ::testing::InitGoogleTest(&argc, argv);
-    return RUN_ALL_TESTS();
-}
+// Main function is in utility_test.cpp (gtest_main)
