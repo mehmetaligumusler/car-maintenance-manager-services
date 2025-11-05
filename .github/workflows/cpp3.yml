@@ -160,118 +160,9 @@ jobs:
         with:
           submodules: recursive
 
-      # Check which artifacts exist in this workflow run to avoid download failures
-      - name: Check Web artifact exists
+      - name: Ensure release dir exists
         if: matrix.config.active == true
-        id: check_web
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const name = `${{ matrix.config.artifact }}_web.tar.gz`;
-            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              run_id: context.runId,
-              per_page: 100,
-            });
-            const found = data.artifacts.some(a => a.name === name && !a.expired);
-            core.setOutput('exists', String(found));
-
-      - name: Check Publish artifact exists
-        if: matrix.config.active == true
-        id: check_pub
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const name = `${{ matrix.config.artifact }}_pub.tar.gz`;
-            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              run_id: context.runId,
-              per_page: 100,
-            });
-            const found = data.artifacts.some(a => a.name === name && !a.expired);
-            core.setOutput('exists', String(found));
-
-      - name: Check Bin Release artifact exists
-        if: matrix.config.active == true
-        id: check_bin_release
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const name = `${{ matrix.config.artifact }}_bin_release.tar.gz`;
-            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              run_id: context.runId,
-              per_page: 100,
-            });
-            const found = data.artifacts.some(a => a.name === name && !a.expired);
-            core.setOutput('exists', String(found));
-
-      - name: Check Bin Debug artifact exists
-        if: matrix.config.active == true
-        id: check_bin_debug
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const name = `${{ matrix.config.artifact }}_bin_debug.tar.gz`;
-            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              run_id: context.runId,
-              per_page: 100,
-            });
-            const found = data.artifacts.some(a => a.name === name && !a.expired);
-            core.setOutput('exists', String(found));
-
-      - name: Check Doc Coverage artifact exists
-        if: matrix.config.active == true && matrix.config.doccoverage == true
-        id: check_dxy
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const name = `${{ matrix.config.artifact }}_dxy.tar.gz`;
-            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              run_id: context.runId,
-              per_page: 100,
-            });
-            const found = data.artifacts.some(a => a.name === name && !a.expired);
-            core.setOutput('exists', String(found));
-
-      - name: Check Test Coverage artifact exists
-        if: matrix.config.active == true && matrix.config.testcoverage == true
-        id: check_tst
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const name = `${{ matrix.config.artifact }}_tst.tar.gz`;
-            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              run_id: context.runId,
-              per_page: 100,
-            });
-            const found = data.artifacts.some(a => a.name === name && !a.expired);
-            core.setOutput('exists', String(found));
-
-      - name: Check Doxygen Output artifact exists
-        if: matrix.config.active == true
-        id: check_doc
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const name = `${{ matrix.config.artifact }}_doc.tar.gz`;
-            const { data } = await github.rest.actions.listWorkflowRunArtifacts({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              run_id: context.runId,
-              per_page: 100,
-            });
-            const found = data.artifacts.some(a => a.name === name && !a.expired);
-            core.setOutput('exists', String(found));
+        run: mkdir -p release
 
       - name: Print env
         if: matrix.config.active == true
@@ -630,49 +521,55 @@ jobs:
           submodules: recursive
 
       - name: Download Web Site Artifact
-        if: matrix.config.active == true && steps.check_web.outputs.exists == 'true'
+        if: matrix.config.active == true
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: ${{ matrix.config.artifact }}_web.tar.gz
           path: release
 
       - name: Download Publish Artifact
-        if: matrix.config.active == true && steps.check_pub.outputs.exists == 'true'
+        if: matrix.config.active == true
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: ${{ matrix.config.artifact }}_pub.tar.gz
           path: release
 
       - name: Download Binary Release Artifact
-        if: matrix.config.active == true && steps.check_bin_release.outputs.exists == 'true'
+        if: matrix.config.active == true
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: ${{ matrix.config.artifact }}_bin_release.tar.gz
           path: release
 
       - name: Download Document Coverate Report Artifact
-        if: matrix.config.active == true && matrix.config.doccoverage == true && steps.check_dxy.outputs.exists == 'true'
+        if: matrix.config.active == true && matrix.config.doccoverage == true
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: ${{ matrix.config.artifact }}_dxy.tar.gz
           path: release
 
       - name: Download Unit Test Coverage Report Artifact
-        if: matrix.config.active == true && matrix.config.testcoverage == true && steps.check_tst.outputs.exists == 'true'
+        if: matrix.config.active == true && matrix.config.testcoverage == true
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: ${{ matrix.config.artifact }}_tst.tar.gz
           path: release
 
       - name: Download Doxygen Output Artifact
-        if: matrix.config.active == true && steps.check_doc.outputs.exists == 'true'
+        if: matrix.config.active == true
         uses: actions/download-artifact@v4
+        continue-on-error: true
         with:
           name: ${{ matrix.config.artifact }}_doc.tar.gz
           path: release
 
       - name: Attach Web Site Artifact to Release
-        if: matrix.config.active == true
+        if: matrix.config.active == true && hashFiles('release/${{ matrix.config.artifact }}_web.tar.gz') != ''
         uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ secrets.CMAKE_CPP_TEMPLATE_TOKEN }}
@@ -683,7 +580,7 @@ jobs:
           asset_content_type: application/x-gzip
 
       - name: Attach Publish Artifact to Release
-        if: matrix.config.active == true
+        if: matrix.config.active == true && hashFiles('release/${{ matrix.config.artifact }}_pub.tar.gz') != ''
         uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ secrets.CMAKE_CPP_TEMPLATE_TOKEN }}
@@ -694,7 +591,7 @@ jobs:
           asset_content_type: application/x-gzip
 
       - name: Attach Binary Release Artifact to Release
-        if: matrix.config.active == true
+        if: matrix.config.active == true && hashFiles('release/${{ matrix.config.artifact }}_bin_release.tar.gz') != ''
         uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ secrets.CMAKE_CPP_TEMPLATE_TOKEN }}
@@ -705,7 +602,7 @@ jobs:
           asset_content_type: application/x-gzip
 
       - name: Attach Binary Debug Artifact to Release
-        if: matrix.config.active == true
+        if: matrix.config.active == true && hashFiles('release/${{ matrix.config.artifact }}_bin_debug.tar.gz') != ''
         uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ secrets.CMAKE_CPP_TEMPLATE_TOKEN }}
@@ -716,7 +613,7 @@ jobs:
           asset_content_type: application/x-gzip
 
       - name: Attach Document Coverage Report Artifact to Release
-        if: matrix.config.active == true && matrix.config.doccoverage == true
+        if: matrix.config.active == true && matrix.config.doccoverage == true && hashFiles('release/${{ matrix.config.artifact }}_dxy.tar.gz') != ''
         uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ secrets.CMAKE_CPP_TEMPLATE_TOKEN }}
@@ -727,7 +624,7 @@ jobs:
           asset_content_type: application/x-gzip
 
       - name: Attach Unit Test Coverage Report Artifact to Release
-        if: matrix.config.active == true && matrix.config.testcoverage == true
+        if: matrix.config.active == true && matrix.config.testcoverage == true && hashFiles('release/${{ matrix.config.artifact }}_tst.tar.gz') != ''
         uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ secrets.CMAKE_CPP_TEMPLATE_TOKEN }}
@@ -738,7 +635,7 @@ jobs:
           asset_content_type: application/x-gzip
 
       - name: Attach Doxygen Output Artifact to Release
-        if: matrix.config.active == true
+        if: matrix.config.active == true && hashFiles('release/${{ matrix.config.artifact }}_doc.tar.gz') != ''
         uses: actions/upload-release-asset@v1
         env:
           GITHUB_TOKEN: ${{ secrets.CMAKE_CPP_TEMPLATE_TOKEN }}
