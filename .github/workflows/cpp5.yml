@@ -349,6 +349,8 @@ jobs:
     name: Create Release
     needs: build
     runs-on: ubuntu-latest
+    outputs:
+      upload_url: ${{ steps.create_release.outputs.upload_url }}
     steps:
       - uses: actions/checkout@v3
         with:
@@ -373,9 +375,7 @@ jobs:
           draft: false
           prerelease: false
 
-      - name: Save Upload URL
-        id: save_upload_url
-        run: echo "::set-output name=upload_url::${{ steps.create_release.outputs.upload_url }}"
+      # No extra step needed; job outputs.upload_url comes from steps.create_release.outputs.upload_url
 
   attach_upload_artifact:
     name: ${{ matrix.config.name }}
