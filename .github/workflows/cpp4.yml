@@ -162,7 +162,9 @@ jobs:
 
       - name: Ensure release dir exists
         if: matrix.config.active == true
-        run: mkdir -p release
+        shell: pwsh
+        run: |
+          if (-not (Test-Path -Path 'release')) { New-Item -ItemType Directory -Path 'release' | Out-Null }
 
       - name: Print env
         if: matrix.config.active == true
@@ -248,7 +250,9 @@ jobs:
           }
 
       - name: Create release directory
-        run: mkdir -p release
+        shell: pwsh
+        run: |
+          if (-not (Test-Path -Path 'release')) { New-Item -ItemType Directory -Path 'release' | Out-Null }
 
       #
       # >>> "Compress Outputs" adımını bash olarak koruyoruz <<<
