@@ -10,6 +10,9 @@
 #include <stdbool.h>
 #include "database.h"
 #include "deviceSecurity.h"
+#include "secureCommunication.h"
+#include "softHsm.h"
+#include "crypto.h"
 
 #define TABLE_SIZE 100
 
@@ -213,6 +216,18 @@ bool secure_transmit_data(const char* data);
 
 /// @brief Decrypt received transmission data
 bool secure_receive_data(const char* encrypted_data, char* output_data, size_t output_size);
+
+/// @brief Sign data using RSA digital signature (Requirement 3.2.1)
+bool sign_transmission_data(const uint8_t* data, size_t data_len, DigitalSignature* signature);
+
+/// @brief Verify RSA digital signature
+bool verify_transmission_signature(const uint8_t* data, size_t data_len, const DigitalSignature* signature);
+
+/// @brief Establish a secure TLS connection (Requirement 12.1.1)
+bool establish_tls_connection(const char* hostname, uint16_t port);
+
+/// @brief Add a certificate pin for a hostname (Requirement 12.2.1)
+bool add_certificate_pin(const char* hostname, const uint8_t* fingerprint);
 
 /// @brief Cleanup device security resources
 void cleanup_device_security();

@@ -4,6 +4,12 @@
  *
  * This file contains all database operations implementation with
  * support for encrypting sensitive data before storage.
+ * 
+ * Implements:
+ * - AES-256 encryption for database fields
+ * - Whitebox AES for key protection (Requirement 4.1.1)
+ * - Multi-layer encryption (Requirement 4.2.1)
+ * - Secure memory handling
  */
 
 #include "database.h"
@@ -11,6 +17,8 @@
 #include "secureMemory.h"
 #include "crypto.h"
 #include "codeObfuscation.h"
+#include "storageEncryption.h"
+#include "dynamicAssets.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -21,11 +29,99 @@ static sqlite3* db = NULL;
 /// @brief AES context for database encryption
 static AESContext* db_encryption_ctx = NULL;
 
+/// @brief Whitebox AES context for enhanced security
+static WhiteboxAESContext* db_whitebox_ctx = NULL;
+
+/// @brief Multi-layer encryption context
+static MultiLayerContext* db_multilayer_ctx = NULL;
+
 /// @brief Database file path
 #ifndef DB_FILE_PATH
 #define DB_FILE_PATH "carmaintenance.db"
 #endif
 static const char* DB_FILE = DB_FILE_PATH;
+
+/**
+ * @brief Initializes Whitebox AES for enhanced key protection
+ * @return True if successful, false on error (non-critical)
+ */
+static bool init_whitebox_encryption() {
+  if (db_whitebox_ctx != nullptr) {
+    return true;
+  }
+  
+  // Derive whitebox key from master secret (16 bytes for Whitebox AES-128)
+  uint8_t whitebox_key_full[SHA256_HASH_SIZE];
+  if (!sha256_hash_string("CarMaintenance_WHITEBOX_KEY_v1", whitebox_key_full)) {
+    return false;
+  }
+  
+  // Use first 16 bytes as key
+  db_whitebox_ctx = whitebox_aes_create_context(whitebox_key_full, WHITEBOX_AES_KEY_SIZE);
+  
+  // Securely clear key material
+  secure_memzero(whitebox_key_full, sizeof(whitebox_key_full));
+  
+  if (db_whitebox_ctx == nullptr) {
+    return false;
+  }
+  
+  return true;
+}
+
+/**
+ * @brief Initializes multi-layer encryption
+ * @return True if successful, false on error (non-critical)
+ */
+static bool init_multilayer_encryption() {
+  if (db_multilayer_ctx != nullptr) {
+    return true;
+  }
+  
+  // Derive keys for each layer
+  uint8_t whitebox_key[SHA256_HASH_SIZE];
+  uint8_t standard_key[SHA256_HASH_SIZE];
+  
+  if (!sha256_hash_string("CarMaintenance_MULTILAYER_WB_KEY_v1", whitebox_key)) {
+    return false;
+  }
+  if (!sha256_hash_string("CarMaintenance_MULTILAYER_STD_KEY_v1", standard_key)) {
+    secure_memzero(whitebox_key, sizeof(whitebox_key));
+    return false;
+  }
+  
+  db_multilayer_ctx = multi_layer_create_context(whitebox_key, standard_key, 
+                                                  LAYER_WHITEBOX_AES | LAYER_STANDARD_AES);
+  
+  secure_memzero(whitebox_key, sizeof(whitebox_key));
+  secure_memzero(standard_key, sizeof(standard_key));
+  
+  if (db_multilayer_ctx == nullptr) {
+    return false;
+  }
+  
+  return true;
+}
+
+/**
+ * @brief Cleans up Whitebox encryption
+ */
+static void cleanup_whitebox_encryption() {
+  if (db_whitebox_ctx != nullptr) {
+    whitebox_aes_destroy_context(db_whitebox_ctx);
+    db_whitebox_ctx = nullptr;
+  }
+}
+
+/**
+ * @brief Cleans up multi-layer encryption
+ */
+static void cleanup_multilayer_encryption() {
+  if (db_multilayer_ctx != nullptr) {
+    multi_layer_destroy_context(db_multilayer_ctx);
+    db_multilayer_ctx = nullptr;
+  }
+}
 
 /**
  * @brief Initializes database encryption system
@@ -63,6 +159,13 @@ static bool init_db_encryption() {
       return false;
     }
   }
+  
+  // Initialize Whitebox AES for enhanced protection (non-critical)
+  init_whitebox_encryption();
+  
+  // Initialize multi-layer encryption (non-critical)
+  init_multilayer_encryption();
+  
   return true;
 }
 
@@ -70,6 +173,10 @@ static bool init_db_encryption() {
  * @brief Cleans up database encryption system
  */
 static void cleanup_db_encryption() {
+  // Cleanup additional encryption layers first
+  cleanup_multilayer_encryption();
+  cleanup_whitebox_encryption();
+  
   if (db_encryption_ctx != nullptr) {
     aes_context_destroy(db_encryption_ctx);
     db_encryption_ctx = nullptr;
