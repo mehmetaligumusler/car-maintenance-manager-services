@@ -296,10 +296,15 @@ static void cleanup_password_security()
 }
 
 /**
- * @brief Securely hashes a password with salt
+ * @brief Securely hashes a password with salt and optional HSM encryption
  * @param password Input password
  * @param hashed_password Output buffer for hashed password (must be at least 65 bytes for hex + null)
  * @return True if successful, false on error
+ * 
+ * Security layers:
+ * 1. PBKDF2 key derivation with salt
+ * 2. HSM AES-GCM encryption (if available)
+ * 3. Secure memory handling
  */
 static bool hash_password_secure(const char *password, char *hashed_password)
 {
@@ -321,6 +326,42 @@ static bool hash_password_secure(const char *password, char *hashed_password)
                          sizeof(derived_key), derived_key))
   {
     return false;
+  }
+  
+  // If HSM is available, additionally encrypt the derived key
+  if (auth_hsm_initialized && auth_hsm_context != nullptr && 
+      auth_master_key_handle != HSM_INVALID_HANDLE) {
+    
+    // Prepare AES-GCM parameters
+    HSMAesGcmParams gcm_params;
+    memset(&gcm_params, 0, sizeof(gcm_params));
+    
+    // Generate random IV
+    for (int i = 0; i < 12; i++) {
+      gcm_params.iv[i] = (uint8_t)(rand() % 256);
+    }
+    gcm_params.iv_len = 12;
+    // Note: tag length is passed as function parameter, not in struct
+    
+    // Encrypt derived key with HSM
+    uint8_t encrypted_key[64];
+    size_t encrypted_len = sizeof(encrypted_key);
+    uint8_t tag[16];
+    const size_t tag_len = 16;  // GCM tag length
+    
+    HSM_RV rv = hsm_encrypt_aes_gcm(auth_hsm_context, auth_hsm_session,
+                                     auth_master_key_handle, &gcm_params,
+                                     derived_key, sizeof(derived_key),
+                                     encrypted_key, &encrypted_len,
+                                     tag, tag_len);
+    
+    if (rv == HSM_OK) {
+      // Use HSM-encrypted key instead
+      secure_memzero(derived_key, sizeof(derived_key));
+      memcpy(derived_key, encrypted_key, SHA256_HASH_SIZE);
+      secure_memzero(encrypted_key, sizeof(encrypted_key));
+    }
+    // If HSM encryption fails, continue with PBKDF2 result
   }
 
   // Convert to hex string
@@ -489,20 +530,53 @@ bool addUser(const char *username, const char *password)
  * @param username The username of the user.
  * @param password The password of the user.
  * @return True if authentication succeeds, false otherwise.
+ * 
+ * Security measures:
+ * - RASP debugger detection
+ * - RASP emulator detection  
+ * - RASP code integrity verification
+ * - Obfuscated control flow
  */
 bool authenticateUser(const char *username, const char *password)
 {
   OBFUSCATED_FUNCTION_ENTRY();
 
-  // RASP: Perform runtime security check before authentication
+  // RASP: Comprehensive security check before authentication
   OBFUSCATED_IF(rasp_is_active())
   {
+    // Check 1: Debugger detection
     RaspStatus security_status = rasp_monitor_debugger();
     OBFUSCATED_IF(security_status != RASP_STATUS_OK)
     {
-      SECURE_LOG_ERROR("SECURITY THREAT detected during authentication!\n");
+      SECURE_LOG_ERROR("SECURITY THREAT: Debugger detected during authentication!\n");
       rasp_respond_to_tamper(RASP_THREAT_HIGH);
       return OBFUSCATE_BOOL_RETURN(false);
+    }
+    
+    // Check 2: Emulator detection (prevent automated attacks)
+    OBFUSCATED_IF(rasp_detect_emulator())
+    {
+      SECURE_LOG_ERROR("SECURITY THREAT: Emulator detected during authentication!\n");
+      rasp_respond_to_tamper(RASP_THREAT_MEDIUM);
+      return OBFUSCATE_BOOL_RETURN(false);
+    }
+    
+    // Check 3: Code integrity verification
+    security_status = rasp_verify_code_integrity();
+    OBFUSCATED_IF(security_status != RASP_STATUS_OK)
+    {
+      SECURE_LOG_ERROR("SECURITY THREAT: Code integrity violation detected!\n");
+      rasp_respond_to_tamper(RASP_THREAT_CRITICAL);
+      return OBFUSCATE_BOOL_RETURN(false);
+    }
+    
+    // Check 4: Insecure device detection
+    security_status = rasp_detect_insecure_device();
+    OBFUSCATED_IF(security_status != RASP_STATUS_OK)
+    {
+      SECURE_LOG_ERROR("SECURITY WARNING: Running on potentially insecure device!\n");
+      // Log but don't block - just increase threat level
+      rasp_respond_to_tamper(RASP_THREAT_LOW);
     }
   }
 

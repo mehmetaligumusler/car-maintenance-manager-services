@@ -271,6 +271,8 @@ bool create_transmission_session() {
 
 /**
  * @brief Validate current transmission session
+ * 
+ * Uses DynamicAssets to retrieve and validate protected session keys (Req 6.1.2)
  */
 bool validate_current_session() {
     if (!session_active) {
@@ -284,11 +286,61 @@ bool validate_current_session() {
         return false;
     }
     
+    // Verify session keys are still available in dynamic asset registry (Req 6.1.2)
+    // This ensures keys haven't been compromised or expired
+    uint8_t retrieved_session_key[256];
+    size_t retrieved_key_len = sizeof(retrieved_session_key);
+    
+    if (asset_exists("current_session_key")) {
+        if (retrieve_dynamic_asset("current_session_key", retrieved_session_key, &retrieved_key_len)) {
+            // Verify retrieved key matches session key
+            if (retrieved_key_len == sizeof(global_session.session_key) &&
+                secure_memcmp(retrieved_session_key, global_session.session_key, retrieved_key_len) == 0) {
+                printf("Session key integrity verified via DynamicAssets.\n");
+            } else {
+                printf("WARNING: Session key mismatch detected - possible tampering.\n");
+                secure_memzero(retrieved_session_key, sizeof(retrieved_session_key));
+                session_active = false;
+                return false;
+            }
+            // Clear sensitive data from temporary buffer
+            secure_memzero(retrieved_session_key, sizeof(retrieved_session_key));
+        } else {
+            printf("WARNING: Failed to retrieve session key from DynamicAssets.\n");
+        }
+    }
+    
+    // Verify HMAC key as well
+    uint8_t retrieved_hmac_key[256];
+    size_t retrieved_hmac_len = sizeof(retrieved_hmac_key);
+    
+    if (asset_exists("current_session_hmac")) {
+        if (retrieve_dynamic_asset("current_session_hmac", retrieved_hmac_key, &retrieved_hmac_len)) {
+            if (retrieved_hmac_len == sizeof(global_session.session_hmac_key) &&
+                secure_memcmp(retrieved_hmac_key, global_session.session_hmac_key, retrieved_hmac_len) == 0) {
+                printf("Session HMAC key integrity verified via DynamicAssets.\n");
+            } else {
+                printf("WARNING: HMAC key mismatch detected - possible tampering.\n");
+                secure_memzero(retrieved_hmac_key, sizeof(retrieved_hmac_key));
+                session_active = false;
+                return false;
+            }
+            secure_memzero(retrieved_hmac_key, sizeof(retrieved_hmac_key));
+        }
+    }
+    
     return true;
 }
 
 /**
- * @brief Encrypt data for secure transmission
+ * @brief Encrypt data for secure transmission with full security stack
+ * 
+ * Security layers applied:
+ * 1. Session validation
+ * 2. AES encryption
+ * 3. HMAC integrity
+ * 4. RSA digital signature
+ * 5. TLS transport (if connected)
  */
 bool secure_transmit_data(const char* data) {
     if (data == nullptr) {
@@ -334,6 +386,31 @@ bool secure_transmit_data(const char* data) {
         return false;
     }
     
+    // Create digital signature if RSA key is available
+    DigitalSignature signature;
+    bool has_signature = false;
+    if (transmission_signing_key != nullptr && transmission_signing_key->is_initialized) {
+        if (rsa_sign(transmission_signing_key, encrypted_data, actual_encrypted_size, &signature)) {
+            printf("RSA signature created (%u bytes).\n", signature.signature_len);
+            has_signature = true;
+        } else {
+            printf("WARNING: Failed to create RSA signature.\n");
+        }
+    }
+    
+    // Send via TLS if connection is established
+    if (tls_initialized && global_tls_connection != nullptr && 
+        global_tls_connection->state == CONN_STATE_CONNECTED) {
+        printf("Sending via TLS encrypted channel...\n");
+        size_t sent = 0;
+        SCError err = sc_send(global_tls_connection, encrypted_data, actual_encrypted_size, &sent);
+        if (err == SC_SUCCESS) {
+            printf("TLS transmission: %zu bytes sent.\n", sent);
+        } else {
+            printf("WARNING: TLS send failed (code: %d), using fallback.\n", err);
+        }
+    }
+    
     // Convert encrypted data to hex for display
     char* hex_encrypted = static_cast<char*>(secure_malloc(actual_encrypted_size * 2 + 1));
     if (hex_encrypted == nullptr) {
@@ -360,12 +437,16 @@ bool secure_transmit_data(const char* data) {
     
     printf("Encrypted data (%zu bytes): %.64s...\n", actual_encrypted_size, hex_encrypted);
     printf("HMAC: %.32s...\n", hex_hmac);
+    printf("Digital Signature: %s\n", has_signature ? "APPLIED" : "N/A");
     printf("Data transmission: SECURED\n");
     
     // Clean up
     secure_free(encrypted_data, encrypted_size);
     secure_free(hex_encrypted, actual_encrypted_size * 2 + 1);
     secure_memzero(hmac, sizeof(hmac));
+    if (has_signature) {
+        secure_memzero(&signature, sizeof(signature));
+    }
     
     return true;
 }

@@ -44,7 +44,9 @@ typedef struct {
 /**
  * @brief Helper macro to obfuscate a single character at compile time
  */
+#ifndef OBFUSCATE_CHAR
 #define OBFUSCATE_CHAR(c, key) ((char)((c) ^ (key)))
+#endif
 
 /**
  * @brief Macro to create an obfuscated string at compile time
