@@ -17,6 +17,7 @@
 #include "secureMemory.h"
 #include "crypto.h"
 #include "codeObfuscation.h"
+#include "rasp.h"
 #include "storageEncryption.h"
 #include "dynamicAssets.h"
 #include "staticAssets.h"
@@ -438,6 +439,14 @@ sqlite3* get_database() {
  */
 bool init_database(const char* dbFilePath /* = NULL */) {
   OBFUSCATED_FUNCTION_ENTRY();
+  
+  // RASP: Check for tampering before database initialization
+  if (rasp_verify_code_integrity() != RASP_STATUS_OK) {
+    SECURE_LOG_ERROR("Code integrity check failed before database initialization");
+    rasp_respond_to_tamper(RASP_THREAT_CRITICAL);
+    OBFUSCATED_FUNCTION_EXIT();
+    return false;
+  }
   
   const char* dbPath = (dbFilePath != NULL) ? dbFilePath : DB_FILE;
   int rc = sqlite3_open(dbPath, &db);

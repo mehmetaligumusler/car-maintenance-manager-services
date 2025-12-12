@@ -12,6 +12,8 @@
  * - RSA digital signatures (Req 3.2.1)
  * - Session key management
  * - Dynamic asset protection (Req 6.x)
+ * - Code obfuscation (Req 5.x)
+ * - RASP protection (Req 9.x)
  */
 
 #include "carmaintenance.h"
@@ -22,6 +24,8 @@
 #include "softHsm.h"
 #include "dynamicAssets.h"
 #include "staticAssets.h"
+#include "codeObfuscation.h"
+#include "rasp.h"
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -48,41 +52,53 @@ static RSAKeyPair* transmission_signing_key = nullptr;
  * @return true if successful
  */
 static bool init_hsm_security() {
+    OBFUSCATED_FUNCTION_ENTRY();
+    
     if (hsm_initialized) {
+        OBFUSCATED_FUNCTION_EXIT();
         return true;
     }
     
+    SECURE_LOG("Initializing HSM (SoftHSM PKCS#11)");
     printf("  Initializing HSM (SoftHSM PKCS#11)...\n");
     
     // Allocate HSM context
     global_hsm_context = static_cast<HSMContext*>(secure_malloc(sizeof(HSMContext)));
     if (global_hsm_context == nullptr) {
+        SECURE_LOG_ERROR("Failed to allocate HSM context");
         printf("  WARNING: Failed to allocate HSM context.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
     // Initialize HSM module
     HSM_RV rv = hsm_init(global_hsm_context, nullptr);
-    if (rv != HSM_OK) {
+    OBFUSCATED_IF(rv != HSM_OK) {
+        SECURE_LOG_ERROR("HSM initialization failed");
         printf("  WARNING: HSM initialization failed (code: 0x%08X).\n", rv);
         printf("  Continuing without HSM support.\n");
         secure_free(global_hsm_context, sizeof(HSMContext));
         global_hsm_context = nullptr;
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
     // Open a session on slot 0
     rv = hsm_open_session(global_hsm_context, 0, HSM_SESSION_RW_SESSION, &global_hsm_session);
-    if (rv != HSM_OK) {
+    OBFUSCATED_IF(rv != HSM_OK) {
+        SECURE_LOG_ERROR("Failed to open HSM session");
         printf("  WARNING: Failed to open HSM session (code: 0x%08X).\n", rv);
         hsm_finalize(global_hsm_context);
         secure_free(global_hsm_context, sizeof(HSMContext));
         global_hsm_context = nullptr;
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
     hsm_initialized = true;
+    SECURE_LOG("HSM initialized successfully");
     printf("  HSM initialized successfully.\n");
+    OBFUSCATED_FUNCTION_EXIT();
     return true;
 }
 
@@ -91,25 +107,33 @@ static bool init_hsm_security() {
  * @return true if successful
  */
 static bool init_tls_security() {
+    OBFUSCATED_FUNCTION_ENTRY();
+    
     if (tls_initialized) {
+        OBFUSCATED_FUNCTION_EXIT();
         return true;
     }
     
+    SECURE_LOG("Initializing SSL/TLS module");
     printf("  Initializing SSL/TLS module...\n");
     
     // Initialize secure communication module
     SCError err = sc_init();
-    if (err != SC_SUCCESS) {
+    OBFUSCATED_IF(err != SC_SUCCESS) {
+        SECURE_LOG_ERROR("TLS initialization failed");
         printf("  WARNING: TLS initialization failed (code: %d).\n", err);
         printf("  Continuing without TLS support.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
     // Allocate and initialize TLS connection context
     global_tls_connection = static_cast<SecureConnection*>(secure_malloc(sizeof(SecureConnection)));
     if (global_tls_connection == nullptr) {
+        SECURE_LOG_ERROR("Failed to allocate TLS connection");
         printf("  WARNING: Failed to allocate TLS connection.\n");
         sc_cleanup();
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
@@ -131,11 +155,13 @@ static bool init_tls_security() {
     tls_config.cipher_count = 3;
     
     err = sc_connection_create(global_tls_connection, &tls_config);
-    if (err != SC_SUCCESS) {
+    OBFUSCATED_IF(err != SC_SUCCESS) {
+        SECURE_LOG_ERROR("Failed to create TLS connection context");
         printf("  WARNING: Failed to create TLS connection context.\n");
         secure_free(global_tls_connection, sizeof(SecureConnection));
         global_tls_connection = nullptr;
         sc_cleanup();
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
@@ -148,7 +174,9 @@ static bool init_tls_security() {
     }
     
     tls_initialized = true;
+    SECURE_LOG("SSL/TLS initialized successfully (TLS 1.2/1.3)");
     printf("  SSL/TLS initialized (TLS 1.2/1.3 supported).\n");
+    OBFUSCATED_FUNCTION_EXIT();
     return true;
 }
 
@@ -157,28 +185,38 @@ static bool init_tls_security() {
  * @return true if successful
  */
 static bool init_digital_signature() {
+    OBFUSCATED_FUNCTION_ENTRY();
+    
     if (transmission_signing_key != nullptr) {
+        OBFUSCATED_FUNCTION_EXIT();
         return true;
     }
     
+    SECURE_LOG("Generating RSA key pair for digital signatures");
     printf("  Generating RSA key pair for digital signatures...\n");
     
     // Allocate RSA key pair
     transmission_signing_key = static_cast<RSAKeyPair*>(secure_malloc(sizeof(RSAKeyPair)));
     if (transmission_signing_key == nullptr) {
+        SECURE_LOG_ERROR("Failed to allocate RSA key pair");
         printf("  WARNING: Failed to allocate RSA key pair.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
     // Generate 2048-bit RSA key pair
-    if (!rsa_generate_keypair(transmission_signing_key, 2048)) {
+    OBFUSCATED_IF(!rsa_generate_keypair(transmission_signing_key, 2048)) {
+        SECURE_LOG_ERROR("RSA key generation failed");
         printf("  WARNING: RSA key generation failed.\n");
         secure_free(transmission_signing_key, sizeof(RSAKeyPair));
         transmission_signing_key = nullptr;
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
+    SECURE_LOG("RSA-2048 key pair generated for signing");
     printf("  RSA-2048 key pair generated for signing.\n");
+    OBFUSCATED_FUNCTION_EXIT();
     return true;
 }
 
@@ -186,20 +224,35 @@ static bool init_digital_signature() {
  * @brief Initialize and validate device security before application start
  */
 bool init_device_security() {
+    OBFUSCATED_FUNCTION_ENTRY();
+    
     printf("\n=== Initializing Device Security ===\n");
     
+    // RASP: Check for debugger before security initialization
+    if (rasp_detect_debugger()) {
+        SECURE_LOG_ERROR("Debugger detected during security initialization");
+        rasp_respond_to_tamper(RASP_THREAT_CRITICAL);
+        OBFUSCATED_FUNCTION_EXIT();
+        return false;
+    }
+    
     // Initialize device security system
-    if (!device_security_init()) {
+    OBFUSCATED_IF(!device_security_init()) {
+        SECURE_LOG_ERROR("Failed to initialize device security system");
         printf("ERROR: Failed to initialize device security system.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
     // Validate device and version compatibility
-    if (!validate_device_and_version()) {
+    OBFUSCATED_IF(!validate_device_and_version()) {
+        SECURE_LOG_ERROR("Device validation failed");
         printf("ERROR: Device validation failed. Application cannot proceed.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
+    SECURE_LOG("Device security validation PASSED");
     printf("Device security validation: PASSED\n");
     
     // Initialize additional security modules (non-critical - warnings only)
@@ -216,6 +269,7 @@ bool init_device_security() {
     
     printf("--- Security initialization complete ---\n");
     
+    OBFUSCATED_FUNCTION_EXIT();
     return true;
 }
 
@@ -223,10 +277,20 @@ bool init_device_security() {
  * @brief Create secure transmission session
  */
 bool create_transmission_session() {
+    OBFUSCATED_FUNCTION_ENTRY();
+    
     printf("\n=== Creating Secure Transmission Session ===\n");
     
+    // RASP: Verify code integrity before session creation
+    if (rasp_verify_code_integrity() != RASP_STATUS_OK) {
+        SECURE_LOG_ERROR("Code integrity check failed before session creation");
+        rasp_respond_to_tamper(RASP_THREAT_HIGH);
+        OBFUSCATED_FUNCTION_EXIT();
+        return false;
+    }
+    
     // Terminate any existing session
-    if (session_active) {
+    OBFUSCATED_IF(session_active) {
         // Remove old session assets
         remove_dynamic_asset("current_session_key");
         remove_dynamic_asset("current_session_hmac");
@@ -235,12 +299,15 @@ bool create_transmission_session() {
     }
     
     // Create new secure session
-    if (!create_secure_session(&global_session)) {
+    OBFUSCATED_IF(!create_secure_session(&global_session)) {
+        SECURE_LOG_ERROR("Failed to create secure transmission session");
         printf("ERROR: Failed to create secure transmission session.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
     session_active = true;
+    SECURE_LOG("Secure transmission session created successfully");
     printf("Secure transmission session created successfully.\n");
     printf("Session ID: %.16s...\n", global_session.session_id);
     printf("Session expires in 1 hour.\n");
@@ -266,6 +333,7 @@ bool create_transmission_session() {
         printf("Session keys registered as protected assets.\n");
     }
     
+    OBFUSCATED_FUNCTION_EXIT();
     return true;
 }
 
@@ -275,14 +343,19 @@ bool create_transmission_session() {
  * Uses DynamicAssets to retrieve and validate protected session keys (Req 6.1.2)
  */
 bool validate_current_session() {
-    if (!session_active) {
+    OBFUSCATED_FUNCTION_ENTRY();
+    
+    OBFUSCATED_IF(!session_active) {
         printf("No active transmission session.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
-    if (!validate_session(&global_session)) {
+    OBFUSCATED_IF(!validate_session(&global_session)) {
+        SECURE_LOG_ERROR("Transmission session is invalid or expired");
         printf("Current transmission session is invalid or expired.\n");
         session_active = false;
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
@@ -320,15 +393,18 @@ bool validate_current_session() {
                 secure_memcmp(retrieved_hmac_key, global_session.session_hmac_key, retrieved_hmac_len) == 0) {
                 printf("Session HMAC key integrity verified via DynamicAssets.\n");
             } else {
+                SECURE_LOG_ERROR("HMAC key mismatch detected - possible tampering");
                 printf("WARNING: HMAC key mismatch detected - possible tampering.\n");
                 secure_memzero(retrieved_hmac_key, sizeof(retrieved_hmac_key));
                 session_active = false;
+                OBFUSCATED_FUNCTION_EXIT();
                 return false;
             }
             secure_memzero(retrieved_hmac_key, sizeof(retrieved_hmac_key));
         }
     }
     
+    OBFUSCATED_FUNCTION_EXIT();
     return true;
 }
 
@@ -343,8 +419,12 @@ bool validate_current_session() {
  * 5. TLS transport (if connected)
  */
 bool secure_transmit_data(const char* data) {
+    OBFUSCATED_FUNCTION_ENTRY();
+    
     if (data == nullptr) {
+        SECURE_LOG_ERROR("No data provided for transmission");
         printf("ERROR: No data provided for transmission.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
@@ -447,7 +527,7 @@ bool secure_transmit_data(const char* data) {
     if (has_signature) {
         secure_memzero(&signature, sizeof(signature));
     }
-    
+    OBFUSCATED_FUNCTION_EXIT();
     return true;
 }
 
@@ -455,14 +535,20 @@ bool secure_transmit_data(const char* data) {
  * @brief Decrypt received transmission data
  */
 bool secure_receive_data(const char* encrypted_data, char* output_data, size_t output_size) {
+    OBFUSCATED_FUNCTION_ENTRY();
+    
     if (encrypted_data == nullptr || output_data == nullptr || output_size == 0) {
+        SECURE_LOG_ERROR("Invalid parameters for data reception");
         printf("ERROR: Invalid parameters for data reception.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
     // Validate session before reception
-    if (!validate_current_session()) {
+    OBFUSCATED_IF(!validate_current_session()) {
+        SECURE_LOG_ERROR("No valid session for secure reception");
         printf("ERROR: No valid session for secure reception.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
@@ -475,38 +561,46 @@ bool secure_receive_data(const char* encrypted_data, char* output_data, size_t o
     
     uint8_t* binary_encrypted = static_cast<uint8_t*>(secure_malloc(encrypted_len));
     if (binary_encrypted == nullptr) {
+        SECURE_LOG_ERROR("Failed to allocate memory for decryption");
         printf("ERROR: Failed to allocate memory for decryption.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
     // Convert hex to binary
     size_t decoded_len;
-    if (!hex_to_binary(encrypted_data, binary_encrypted, encrypted_len, &decoded_len)) {
+    OBFUSCATED_IF(!hex_to_binary(encrypted_data, binary_encrypted, encrypted_len, &decoded_len)) {
+        SECURE_LOG_ERROR("Failed to convert hex to binary");
         printf("ERROR: Failed to convert hex to binary.\n");
         secure_free(binary_encrypted, encrypted_len);
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     encrypted_len = decoded_len; // Update length to actual decoded size
     
     // Decrypt the data
     size_t decrypted_size = output_size - 1; // Leave space for null terminator
-    if (!decrypt_transmission_payload(&global_session, 
+    OBFUSCATED_IF(!decrypt_transmission_payload(&global_session, 
                                      binary_encrypted, encrypted_len,
                                      reinterpret_cast<uint8_t*>(output_data), &decrypted_size)) {
+        SECURE_LOG_ERROR("Failed to decrypt received data");
         printf("ERROR: Failed to decrypt received data.\n");
         secure_free(binary_encrypted, encrypted_len);
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
     // Null-terminate the decrypted string
     output_data[decrypted_size] = '\0';
     
+    SECURE_LOG("Data received and decrypted successfully");
     printf("Decrypted data: %s\n", output_data);
     printf("Data reception: SECURED\n");
     
     // Clean up
     secure_free(binary_encrypted, encrypted_len);
     
+    OBFUSCATED_FUNCTION_EXIT();
     return true;
 }
 
@@ -519,24 +613,34 @@ bool secure_receive_data(const char* encrypted_data, char* output_data, size_t o
  */
 bool sign_transmission_data(const uint8_t* data, size_t data_len,
                            DigitalSignature* signature) {
+    OBFUSCATED_FUNCTION_ENTRY();
+    
     if (data == nullptr || signature == nullptr) {
+        SECURE_LOG_ERROR("Invalid parameters for signing");
         printf("ERROR: Invalid parameters for signing.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
-    if (transmission_signing_key == nullptr || !transmission_signing_key->is_initialized) {
+    OBFUSCATED_IF(transmission_signing_key == nullptr || !transmission_signing_key->is_initialized) {
+        SECURE_LOG_ERROR("Digital signature key not initialized");
         printf("ERROR: Digital signature key not initialized.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
     printf("\n=== Digital Signature (RSA-SHA256) ===\n");
     
-    if (!rsa_sign(transmission_signing_key, data, data_len, signature)) {
+    OBFUSCATED_IF(!rsa_sign(transmission_signing_key, data, data_len, signature)) {
+        SECURE_LOG_ERROR("Failed to create digital signature");
         printf("ERROR: Failed to create digital signature.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
+    SECURE_LOG("Data signed successfully with RSA-SHA256");
     printf("Data signed successfully (%u bytes signature).\n", signature->signature_len);
+    OBFUSCATED_FUNCTION_EXIT();
     return true;
 }
 
@@ -549,30 +653,42 @@ bool sign_transmission_data(const uint8_t* data, size_t data_len,
  */
 bool verify_transmission_signature(const uint8_t* data, size_t data_len,
                                    const DigitalSignature* signature) {
+    OBFUSCATED_FUNCTION_ENTRY();
+    
     if (data == nullptr || signature == nullptr) {
+        SECURE_LOG_ERROR("Invalid parameters for verification");
         printf("ERROR: Invalid parameters for verification.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
-    if (transmission_signing_key == nullptr || !transmission_signing_key->is_initialized) {
+    OBFUSCATED_IF(transmission_signing_key == nullptr || !transmission_signing_key->is_initialized) {
+        SECURE_LOG_ERROR("Digital signature key not initialized");
         printf("ERROR: Digital signature key not initialized.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
     printf("\n=== Signature Verification (RSA-SHA256) ===\n");
     
     RSAPublicKey pub_key;
-    if (!rsa_get_public_key(transmission_signing_key, &pub_key)) {
+    OBFUSCATED_IF(!rsa_get_public_key(transmission_signing_key, &pub_key)) {
+        SECURE_LOG_ERROR("Failed to extract public key");
         printf("ERROR: Failed to extract public key.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
-    if (!rsa_verify(&pub_key, data, data_len, signature)) {
+    OBFUSCATED_IF(!rsa_verify(&pub_key, data, data_len, signature)) {
+        SECURE_LOG_ERROR("Signature verification FAILED");
         printf("ERROR: Signature verification FAILED.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
+    SECURE_LOG("Signature verified successfully");
     printf("Signature verified successfully.\n");
+    OBFUSCATED_FUNCTION_EXIT();
     return true;
 }
 
@@ -583,8 +699,12 @@ bool verify_transmission_signature(const uint8_t* data, size_t data_len,
  * @return true if connected successfully
  */
 bool establish_tls_connection(const char* hostname, uint16_t port) {
-    if (!tls_initialized || global_tls_connection == nullptr) {
+    OBFUSCATED_FUNCTION_ENTRY();
+    
+    OBFUSCATED_IF(!tls_initialized || global_tls_connection == nullptr) {
+        SECURE_LOG_ERROR("TLS not initialized");
         printf("ERROR: TLS not initialized.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
@@ -592,22 +712,28 @@ bool establish_tls_connection(const char* hostname, uint16_t port) {
     printf("Connecting to %s:%d...\n", hostname, port);
     
     SCError err = sc_connect(global_tls_connection, hostname, port);
-    if (err != SC_SUCCESS) {
+    OBFUSCATED_IF(err != SC_SUCCESS) {
+        SECURE_LOG_ERROR("TLS connection failed");
         printf("ERROR: TLS connection failed (code: %d).\n", err);
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
     printf("TLS handshake in progress...\n");
     err = sc_handshake(global_tls_connection);
-    if (err != SC_SUCCESS) {
+    OBFUSCATED_IF(err != SC_SUCCESS) {
+        SECURE_LOG_ERROR("TLS handshake failed");
         printf("ERROR: TLS handshake failed (code: %d).\n", err);
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
+    SECURE_LOG("TLS connection established successfully");
     printf("TLS connection established successfully.\n");
     printf("  Protocol: TLS 1.%d\n", 
            global_tls_connection->session.version == TLS_VERSION_1_3 ? 3 : 2);
     
+    OBFUSCATED_FUNCTION_EXIT();
     return true;
 }
 
@@ -618,16 +744,23 @@ bool establish_tls_connection(const char* hostname, uint16_t port) {
  * @return true if successful
  */
 bool add_certificate_pin(const char* hostname, const uint8_t* fingerprint) {
-    if (global_cert_pin_store == nullptr) {
+    OBFUSCATED_FUNCTION_ENTRY();
+    
+    OBFUSCATED_IF(global_cert_pin_store == nullptr) {
+        SECURE_LOG_ERROR("Certificate pin store not initialized");
         printf("ERROR: Certificate pin store not initialized.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
-    if (global_cert_pin_store->pin_count >= SC_MAX_PINNED_CERTS) {
+    OBFUSCATED_IF(global_cert_pin_store->pin_count >= SC_MAX_PINNED_CERTS) {
+        SECURE_LOG_ERROR("Maximum certificate pins reached");
         printf("ERROR: Maximum certificate pins reached.\n");
+        OBFUSCATED_FUNCTION_EXIT();
         return false;
     }
     
+    SECURE_LOG("Adding certificate pin");
     printf("Adding certificate pin for: %s\n", hostname);
     
     PinnedCertificate* pin = &global_cert_pin_store->pins[global_cert_pin_store->pin_count];
@@ -639,7 +772,9 @@ bool add_certificate_pin(const char* hostname, const uint8_t* fingerprint) {
     
     global_cert_pin_store->pin_count++;
     
+    SECURE_LOG("Certificate pin added successfully");
     printf("Certificate pin added successfully.\n");
+    OBFUSCATED_FUNCTION_EXIT();
     return true;
 }
 
@@ -647,10 +782,13 @@ bool add_certificate_pin(const char* hostname, const uint8_t* fingerprint) {
  * @brief Cleanup device security resources
  */
 void cleanup_device_security() {
+    OBFUSCATED_FUNCTION_ENTRY();
+    
+    SECURE_LOG("Cleaning up device security resources");
     printf("\n=== Cleaning up Device Security ===\n");
     
     // Terminate active session and cleanup dynamic assets
-    if (session_active) {
+    OBFUSCATED_IF(session_active) {
         // Revoke session-related dynamic assets
         remove_dynamic_asset("current_session_key");
         remove_dynamic_asset("current_session_hmac");
@@ -665,7 +803,7 @@ void cleanup_device_security() {
     printf("Dynamic assets cleaned up.\n");
     
     // Cleanup TLS resources
-    if (tls_initialized) {
+    OBFUSCATED_IF(tls_initialized) {
         if (global_tls_connection != nullptr) {
             sc_disconnect(global_tls_connection);
             secure_free(global_tls_connection, sizeof(SecureConnection));
@@ -681,7 +819,7 @@ void cleanup_device_security() {
     }
     
     // Cleanup HSM resources
-    if (hsm_initialized) {
+    OBFUSCATED_IF(hsm_initialized) {
         if (global_hsm_session != HSM_INVALID_HANDLE) {
             hsm_close_session(global_hsm_context, global_hsm_session);
             global_hsm_session = HSM_INVALID_HANDLE;
@@ -696,7 +834,7 @@ void cleanup_device_security() {
     }
     
     // Cleanup RSA signing key
-    if (transmission_signing_key != nullptr) {
+    OBFUSCATED_IF(transmission_signing_key != nullptr) {
         rsa_keypair_destroy(transmission_signing_key);
         secure_free(transmission_signing_key, sizeof(RSAKeyPair));
         transmission_signing_key = nullptr;
@@ -704,5 +842,8 @@ void cleanup_device_security() {
     }
     
     device_security_cleanup();
+    SECURE_LOG("Device security cleanup completed");
     printf("Device security cleanup completed.\n");
+    
+    OBFUSCATED_FUNCTION_EXIT();
 }

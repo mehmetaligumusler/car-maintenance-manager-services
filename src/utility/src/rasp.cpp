@@ -17,6 +17,13 @@
 #include <tlhelp32.h>
 #include <psapi.h>
 #pragma comment(lib, "ntdll.lib")
+#elif defined(__APPLE__)
+#include <unistd.h>
+#include <sys/ptrace.h>
+#include <sys/stat.h>
+#include <fcntl.h>
+#include <signal.h>
+#include <mach-o/dyld.h>
 #else
 #include <unistd.h>
 #include <sys/ptrace.h>

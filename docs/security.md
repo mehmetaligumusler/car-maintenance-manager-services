@@ -54,6 +54,14 @@ OBFUSCATED_LOOP(i, strlen(key)) {
 **Applied in**:
 - `user_authentication.cpp` - Hash functions, authentication loops
 - `secureMemory.cpp` - Memory clearing operations
+- `carmaintenancemenu.cpp` - Menu control flow
+- `transmission_security.cpp` - Security initialization loops
+- `service_history.cpp` - Data iteration
+- `maintenance_reminders.cpp` - Reminder processing
+- `expense_logging.cpp` - Expense calculations
+- `fuel_efficiency.cpp` - Efficiency computations
+- `diagnostic_tool.cpp` - Diagnostic operations
+- `component_status.cpp` - Component checks
 
 ### 2. Opaque Predicates
 
@@ -84,6 +92,8 @@ OBFUSCATED_IF(condition && OPAQUE_TRUE_SYSTEM()) {
 - Hash calculations
 - Index computations
 - Control flow decisions
+- All carmaintenance source files (menu, authentication, data modules)
+- Transmission security operations
 
 ### 4. String Obfuscation
 
