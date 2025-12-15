@@ -19,7 +19,8 @@
 /**
  * @brief User data structure to store username, password, and occupancy status.
  */
-typedef struct {
+typedef struct
+{
   char username[30]; /**< Username of the user */
   char password[30]; /**< Password of the user */
   bool isOccupied;   /**< Occupancy status of the user slot */
@@ -86,9 +87,10 @@ void guest_mode();
 /**
  * @brief Structure to hold component status information.
  */
-typedef struct {
-  int id; /**< ID of the component */
-  char name[50]; /**< Name of the component */
+typedef struct
+{
+  int id;          /**< ID of the component */
+  char name[50];   /**< Name of the component */
   char status[20]; /**< Status of the component */
 } ComponentStatus;
 
@@ -205,31 +207,59 @@ void transmission_security_menu();
 /// @brief Initialize and validate device security before application start
 bool init_device_security();
 
-/// @brief Create secure transmission session  
+/// @brief Create secure transmission session
 bool create_transmission_session();
 
 /// @brief Validate current transmission session
 bool validate_current_session();
 
 /// @brief Encrypt data for secure transmission
-bool secure_transmit_data(const char* data);
+bool secure_transmit_data(const char *data);
 
 /// @brief Decrypt received transmission data
-bool secure_receive_data(const char* encrypted_data, char* output_data, size_t output_size);
+bool secure_receive_data(const char *encrypted_data, char *output_data, size_t output_size);
 
 /// @brief Sign data using RSA digital signature (Requirement 3.2.1)
-bool sign_transmission_data(const uint8_t* data, size_t data_len, DigitalSignature* signature);
+bool sign_transmission_data(const uint8_t *data, size_t data_len, DigitalSignature *signature);
 
 /// @brief Verify RSA digital signature
-bool verify_transmission_signature(const uint8_t* data, size_t data_len, const DigitalSignature* signature);
+bool verify_transmission_signature(const uint8_t *data, size_t data_len, const DigitalSignature *signature);
 
 /// @brief Establish a secure TLS connection (Requirement 12.1.1)
-bool establish_tls_connection(const char* hostname, uint16_t port);
+bool establish_tls_connection(const char *hostname, uint16_t port);
 
 /// @brief Add a certificate pin for a hostname (Requirement 12.2.1)
-bool add_certificate_pin(const char* hostname, const uint8_t* fingerprint);
+bool add_certificate_pin(const char *hostname, const uint8_t *fingerprint);
 
 /// @brief Cleanup device security resources
 void cleanup_device_security();
+
+// ==================== Test Isolation Functions ====================
+// These functions are used to reset global state for test isolation
+
+/// @brief Securely clears user authentication global state
+void secure_clear_user_table();
+
+/// @brief Securely clears reminders global state
+void secure_clear_reminders();
+
+/// @brief Securely clears service history global state
+void secure_clear_services();
+
+/// @brief Securely clears fuel records global state
+void secure_clear_fuel_records();
+
+/// @brief Securely clears expenses global state
+void secure_clear_expenses();
+
+/// @brief Securely clears diagnostics global state
+void secure_clear_diagnostics();
+
+/// @brief Securely clears component status global state
+void secure_clear_components();
+
+/// @brief Master function to reset ALL carmaintenance global state
+/// This function calls all module-specific clear functions
+void reset_all_carmaintenance_state();
 
 #endif // CARMAINTENANCE_H

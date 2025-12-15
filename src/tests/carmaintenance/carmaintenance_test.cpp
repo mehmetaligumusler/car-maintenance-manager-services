@@ -1,12 +1,12 @@
 /**
  * @file carmaintenance_test.cpp
  * @brief Car Maintenance System - Main Test File
- * 
+ *
  * This is the main test file that includes:
  * - Test fixture definitions (CarMaintenanceTest)
  * - Source file includes
  * - main() function
- * 
+ *
  * Individual module tests are in separate files:
  * - authentication_test.cpp: User authentication tests
  * - database_test.cpp: Database operation tests
@@ -45,6 +45,13 @@ protected:
 
   /**
    * @brief Setup function to initialize environment for each test.
+   *
+   * This function ensures complete test isolation by:
+   * 1. Creating a unique database for each test
+   * 2. Clearing all global state variables
+   * 3. Resetting all counters and IDs
+   *
+   * Test isolation is critical for reliable test execution.
    */
   void SetUp() override
   {
@@ -54,70 +61,60 @@ protected:
                    test_info->test_suite_name() + "_" +
                    test_info->name() + ".db";
 
+    // STEP 1: Reset ALL global state using master reset function
+    // This single function replaces all the individual memset calls
+    reset_all_carmaintenance_state();
+
+    // STEP 2: Close any existing database connection
     close_database();
+
+    // STEP 3: Remove any leftover test database files (defensive cleanup)
     remove(test_db_name.c_str());
 
+    // STEP 4: Initialize fresh database for this test
     if (!init_database(test_db_name.c_str()))
     {
       FAIL() << "Failed to initialize database!";
     }
 
-    memset(userTable, 0, sizeof(userTable));
-    memset(diagnostics, 0, sizeof(diagnostics));
-    diagnosticCount = 0;
-    memset(expenses, 0, sizeof(expenses));
-    expenseCount = 0;
-    currentExpenseID = 1;
-    memset(serviceHistory, 0, sizeof(serviceHistory));
-    serviceCount = 0;
-    currentID = 1;
-    memset(reminders, 0, sizeof(reminders));
-    reminderCount = 0;
-    currentReminderID = 1;
-    memset(fuelRecords, 0, sizeof(fuelRecords));
-    fuelRecordCount = 0;
-    currentFuelID = 1;
-    memset(components, 0, sizeof(components));
-    componentCount = 0;
-    currentComponentID = 1;
+    // STEP 5: Verify clean state
     currentUserID = -1;
   }
 
   /**
    * @brief Cleanup function to remove any test artifacts after each test.
+   *
+   * This function ensures:
+   * 1. Input streams are restored to normal
+   * 2. Temporary test files are removed
+   * 3. Database connections are closed
+   * 4. Test database files are deleted
+   * 5. All global state is cleared (defensive cleanup)
+   *
+   * The global state clearing here is defensive - it ensures
+   * that even if SetUp fails, the next test starts clean.
    */
   void TearDown() override
   {
+    // Restore standard input stream
 #ifdef _WIN32
     freopen("CON", "r", stdin);
 #else
     freopen("/dev/tty", "r", stdin);
 #endif
 
+    // Remove temporary test input file
     remove("test_input.txt");
+
+    // Close database and remove test database file
     close_database();
     remove(test_db_name.c_str());
 
-    memset(userTable, 0, sizeof(userTable));
-    memset(diagnostics, 0, sizeof(diagnostics));
-    diagnosticCount = 0;
-    memset(expenses, 0, sizeof(expenses));
-    expenseCount = 0;
-    currentExpenseID = 1;
-    memset(serviceHistory, 0, sizeof(serviceHistory));
-    serviceCount = 0;
-    currentID = 1;
-    memset(reminders, 0, sizeof(reminders));
-    reminderCount = 0;
-    currentReminderID = 1;
-    memset(fuelRecords, 0, sizeof(fuelRecords));
-    fuelRecordCount = 0;
-    currentFuelID = 1;
-    memset(components, 0, sizeof(components));
-    componentCount = 0;
-    currentComponentID = 1;
-    currentUserID = -1;
+    // Defensive cleanup: Reset ALL global state using master reset function
+    // This ensures next test starts clean even if something went wrong
+    reset_all_carmaintenance_state();
 
+    // Remove any remaining test database files
     remove("test_carmaintenance.db");
     remove("carmaintenance.db");
   }
