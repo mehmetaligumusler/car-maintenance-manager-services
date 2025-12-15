@@ -267,6 +267,52 @@ AuthResult login_from_input(const LoginInput *input);
 /// @return AuthResult with status and error_msg
 AuthResult register_from_input(const RegisterInput *input);
 
+// ==================== Reminder Input/Output Structures ====================
+// Return codes for reminder operations
+#define REMINDER_SUCCESS 1
+#define REMINDER_FAILED 0
+#define REMINDER_NOT_FOUND -1
+#define REMINDER_FULL -2
+#define REMINDER_INVALID_INPUT -3
+#define REMINDER_DB_ERROR -4
+
+/**
+ * @brief Input structure for adding a reminder
+ */
+typedef struct
+{
+  const char *description; /**< Reminder description */
+  int priority;            /**< Priority level */
+} ReminderInput;
+
+/**
+ * @brief Input structure for editing a reminder
+ */
+typedef struct
+{
+  int id;                      /**< Reminder ID to edit */
+  const char *new_description; /**< New description */
+  int new_priority;            /**< New priority */
+} ReminderEditInput;
+
+/**
+ * @brief Input structure for deleting a reminder
+ */
+typedef struct
+{
+  int id; /**< Reminder ID to delete */
+} ReminderDeleteInput;
+
+/**
+ * @brief Output/Result structure for reminder operations
+ */
+typedef struct
+{
+  int status;          /**< Result status code */
+  int reminder_id;     /**< Created/affected reminder ID (-1 if N/A) */
+  char error_msg[128]; /**< Error message if failed */
+} ReminderResult;
+
 // ==================== Maintenance Reminders Functions ====================
 /// @brief Adds a new maintenance reminder
 void add_reminder();
@@ -280,6 +326,35 @@ void delete_reminder();
 void save_reminders_to_file();
 /// @brief Loads reminders from database
 void load_reminders_from_file();
+
+// ==================== Reminder Input/Output Pattern Functions ====================
+/// @brief Adds a reminder using input struct (fully testable)
+/// @param input Pointer to ReminderInput structure
+/// @return ReminderResult with status, reminder_id, and error_msg
+ReminderResult add_reminder_from_input(const ReminderInput *input);
+
+/// @brief Edits a reminder using input struct (fully testable)
+/// @param input Pointer to ReminderEditInput structure
+/// @return ReminderResult with status and error_msg
+ReminderResult edit_reminder_from_input(const ReminderEditInput *input);
+
+/// @brief Deletes a reminder using input struct (fully testable)
+/// @param input Pointer to ReminderDeleteInput structure
+/// @return ReminderResult with status and error_msg
+ReminderResult delete_reminder_from_input(const ReminderDeleteInput *input);
+
+/// @brief Gets the count of reminders (testable)
+/// @return Number of reminders in memory
+int get_reminder_count();
+
+/// @brief Gets a reminder by index (testable)
+/// @param index The index in the reminders array
+/// @param out_id Output for reminder ID
+/// @param out_description Output buffer for description
+/// @param desc_size Size of description buffer
+/// @param out_priority Output for priority
+/// @return REMINDER_SUCCESS if found, REMINDER_NOT_FOUND otherwise
+int get_reminder_by_index(int index, int *out_id, char *out_description, size_t desc_size, int *out_priority);
 
 // ==================== Expense Logging Functions ====================
 /// @brief Logs a new expense

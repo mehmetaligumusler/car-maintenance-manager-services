@@ -319,3 +319,301 @@ void secure_clear_reminders()
   reminderCount = 0;
   currentReminderID = 1;
 }
+
+// ==================== Input/Output Pattern Functions ====================
+
+/**
+ * @brief Adds a reminder using input struct (fully testable)
+ *
+ * @param input Pointer to ReminderInput structure
+ * @return ReminderResult with status, reminder_id, and error_msg
+ */
+ReminderResult add_reminder_from_input(const ReminderInput *input)
+{
+  ReminderResult result = {REMINDER_FAILED, -1, ""};
+
+  // NULL input check
+  if (input == NULL)
+  {
+    result.status = REMINDER_INVALID_INPUT;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Input is NULL");
+    return result;
+  }
+
+  // Validate description
+  if (input->description == NULL)
+  {
+    result.status = REMINDER_INVALID_INPUT;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Description is NULL");
+    return result;
+  }
+
+  if (strlen(input->description) == 0)
+  {
+    result.status = REMINDER_INVALID_INPUT;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Description is empty");
+    return result;
+  }
+
+  if (strlen(input->description) >= 50)
+  {
+    result.status = REMINDER_INVALID_INPUT;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Description too long (max 49 chars)");
+    return result;
+  }
+
+  // Validate priority
+  if (input->priority < 0)
+  {
+    result.status = REMINDER_INVALID_INPUT;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Priority cannot be negative");
+    return result;
+  }
+
+  // Check capacity
+  if (reminderCount >= MAX_REMINDERS)
+  {
+    result.status = REMINDER_FULL;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Reminder list is full (max %d)", MAX_REMINDERS);
+    return result;
+  }
+
+  // Add to database
+  int id = db_add_reminder(input->description, input->priority);
+  if (id < 0)
+  {
+    result.status = REMINDER_DB_ERROR;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Database error when adding reminder");
+    return result;
+  }
+
+  // Add to memory
+  Reminder newReminder;
+  newReminder.id = id;
+  strncpy(newReminder.description, input->description, sizeof(newReminder.description) - 1);
+  newReminder.description[sizeof(newReminder.description) - 1] = '\0';
+  newReminder.priority = input->priority;
+  reminders[reminderCount++] = newReminder;
+
+  result.status = REMINDER_SUCCESS;
+  result.reminder_id = id;
+  result.error_msg[0] = '\0';
+
+  SECURE_LOG("Reminder added via input struct: '%s', priority %d (ID: %d)\n",
+             input->description, input->priority, id);
+
+  return result;
+}
+
+/**
+ * @brief Edits a reminder using input struct (fully testable)
+ *
+ * @param input Pointer to ReminderEditInput structure
+ * @return ReminderResult with status and error_msg
+ */
+ReminderResult edit_reminder_from_input(const ReminderEditInput *input)
+{
+  ReminderResult result = {REMINDER_FAILED, -1, ""};
+
+  // NULL input check
+  if (input == NULL)
+  {
+    result.status = REMINDER_INVALID_INPUT;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Input is NULL");
+    return result;
+  }
+
+  // Validate ID
+  if (input->id <= 0)
+  {
+    result.status = REMINDER_INVALID_INPUT;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Invalid reminder ID");
+    return result;
+  }
+
+  // Validate description
+  if (input->new_description == NULL)
+  {
+    result.status = REMINDER_INVALID_INPUT;
+    snprintf(result.error_msg, sizeof(result.error_msg), "New description is NULL");
+    return result;
+  }
+
+  if (strlen(input->new_description) == 0)
+  {
+    result.status = REMINDER_INVALID_INPUT;
+    snprintf(result.error_msg, sizeof(result.error_msg), "New description is empty");
+    return result;
+  }
+
+  if (strlen(input->new_description) >= 50)
+  {
+    result.status = REMINDER_INVALID_INPUT;
+    snprintf(result.error_msg, sizeof(result.error_msg), "New description too long (max 49 chars)");
+    return result;
+  }
+
+  // Validate priority
+  if (input->new_priority < 0)
+  {
+    result.status = REMINDER_INVALID_INPUT;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Priority cannot be negative");
+    return result;
+  }
+
+  // Find in memory
+  int foundIndex = -1;
+  for (int i = 0; i < reminderCount; i++)
+  {
+    if (reminders[i].id == input->id)
+    {
+      foundIndex = i;
+      break;
+    }
+  }
+
+  if (foundIndex < 0)
+  {
+    result.status = REMINDER_NOT_FOUND;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Reminder with ID %d not found", input->id);
+    return result;
+  }
+
+  // Update in database
+  if (!db_update_reminder(input->id, input->new_description, input->new_priority))
+  {
+    result.status = REMINDER_DB_ERROR;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Database error when updating reminder");
+    return result;
+  }
+
+  // Update in memory
+  strncpy(reminders[foundIndex].description, input->new_description, sizeof(reminders[foundIndex].description) - 1);
+  reminders[foundIndex].description[sizeof(reminders[foundIndex].description) - 1] = '\0';
+  reminders[foundIndex].priority = input->new_priority;
+
+  result.status = REMINDER_SUCCESS;
+  result.reminder_id = input->id;
+  result.error_msg[0] = '\0';
+
+  SECURE_LOG("Reminder %d edited via input struct: '%s', priority %d\n",
+             input->id, input->new_description, input->new_priority);
+
+  return result;
+}
+
+/**
+ * @brief Deletes a reminder using input struct (fully testable)
+ *
+ * @param input Pointer to ReminderDeleteInput structure
+ * @return ReminderResult with status and error_msg
+ */
+ReminderResult delete_reminder_from_input(const ReminderDeleteInput *input)
+{
+  ReminderResult result = {REMINDER_FAILED, -1, ""};
+
+  // NULL input check
+  if (input == NULL)
+  {
+    result.status = REMINDER_INVALID_INPUT;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Input is NULL");
+    return result;
+  }
+
+  // Validate ID
+  if (input->id <= 0)
+  {
+    result.status = REMINDER_INVALID_INPUT;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Invalid reminder ID");
+    return result;
+  }
+
+  // First check if reminder exists in memory
+  int foundIndex = -1;
+  for (int i = 0; i < reminderCount; i++)
+  {
+    if (reminders[i].id == input->id)
+    {
+      foundIndex = i;
+      break;
+    }
+  }
+
+  if (foundIndex < 0)
+  {
+    result.status = REMINDER_NOT_FOUND;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Reminder with ID %d not found", input->id);
+    return result;
+  }
+
+  // Delete from database
+  if (!db_delete_reminder(input->id))
+  {
+    result.status = REMINDER_DB_ERROR;
+    snprintf(result.error_msg, sizeof(result.error_msg), "Database error when deleting reminder");
+    return result;
+  }
+
+  // Remove from memory
+  // Shift elements
+  for (int j = foundIndex; j < reminderCount - 1; j++)
+  {
+    reminders[j] = reminders[j + 1];
+  }
+  reminderCount--;
+  secure_memzero(&reminders[reminderCount], sizeof(Reminder));
+
+  result.status = REMINDER_SUCCESS;
+  result.reminder_id = input->id;
+  result.error_msg[0] = '\0';
+
+  SECURE_LOG("Reminder %d deleted via input struct\n", input->id);
+
+  return result;
+}
+
+/**
+ * @brief Gets the count of reminders (testable)
+ *
+ * @return Number of reminders in memory
+ */
+int get_reminder_count()
+{
+  return reminderCount;
+}
+
+/**
+ * @brief Gets a reminder by index (testable)
+ *
+ * @param index The index in the reminders array
+ * @param out_id Output for reminder ID
+ * @param out_description Output buffer for description
+ * @param desc_size Size of description buffer
+ * @param out_priority Output for priority
+ * @return REMINDER_SUCCESS if found, REMINDER_NOT_FOUND otherwise
+ */
+int get_reminder_by_index(int index, int *out_id, char *out_description, size_t desc_size, int *out_priority)
+{
+  if (index < 0 || index >= reminderCount)
+  {
+    return REMINDER_NOT_FOUND;
+  }
+
+  if (out_id != NULL)
+  {
+    *out_id = reminders[index].id;
+  }
+
+  if (out_description != NULL && desc_size > 0)
+  {
+    strncpy(out_description, reminders[index].description, desc_size - 1);
+    out_description[desc_size - 1] = '\0';
+  }
+
+  if (out_priority != NULL)
+  {
+    *out_priority = reminders[index].priority;
+  }
+
+  return REMINDER_SUCCESS;
+}
