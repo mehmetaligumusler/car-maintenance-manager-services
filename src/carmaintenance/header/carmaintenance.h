@@ -21,8 +21,11 @@
 #define LOGIN_SUCCESS 1
 #define LOGIN_FAILED 0
 #define LOGIN_MEMORY_ERROR -1
+#define LOGIN_INVALID_INPUT -2
 #define REGISTER_SUCCESS 1
 #define REGISTER_FAILED 0
+#define REGISTER_DUPLICATE -1
+#define REGISTER_INVALID_INPUT -2
 
 // Service operation return codes
 #define SERVICE_SUCCESS 1
@@ -72,6 +75,35 @@ typedef struct
 {
   int id; /**< Service ID to delete */
 } ServiceDeleteInput;
+
+// ==================== Authentication Input/Output Structures ====================
+/**
+ * @brief Input structure for login operations
+ */
+typedef struct
+{
+  const char *username; /**< Username for login */
+  const char *password; /**< Password for login */
+} LoginInput;
+
+/**
+ * @brief Input structure for registration operations
+ */
+typedef struct
+{
+  const char *username; /**< Username for new account */
+  const char *password; /**< Password for new account */
+} RegisterInput;
+
+/**
+ * @brief Output/Result structure for authentication operations
+ */
+typedef struct
+{
+  int status;          /**< Result status code (LOGIN_SUCCESS, etc.) */
+  int user_id;         /**< User ID if login successful (-1 otherwise) */
+  char error_msg[128]; /**< Error message if operation failed */
+} AuthResult;
 
 /**
  * @brief User data structure to store username, password, and occupancy status.
@@ -223,6 +255,17 @@ int login_with_credentials(const char *username, const char *password);
 /// @brief Register user with credentials (testable version)
 /// @return LOGIN_SUCCESS on success, LOGIN_FAILED on failure
 int register_user_with_credentials(const char *username, const char *password);
+
+// ==================== Auth Input/Output Struct Pattern Functions ====================
+/// @brief Login using input struct (fully testable)
+/// @param input Pointer to LoginInput structure
+/// @return AuthResult with status, user_id, and error_msg
+AuthResult login_from_input(const LoginInput *input);
+
+/// @brief Register using input struct (fully testable)
+/// @param input Pointer to RegisterInput structure
+/// @return AuthResult with status and error_msg
+AuthResult register_from_input(const RegisterInput *input);
 
 // ==================== Maintenance Reminders Functions ====================
 /// @brief Adds a new maintenance reminder

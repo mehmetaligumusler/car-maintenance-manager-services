@@ -1927,8 +1927,8 @@ TEST_F(CarMaintenanceTest, LoginWithCredentials_NullUsername_ReturnsFailed)
     // Act
     int result = login_with_credentials(NULL, "password");
 
-    // Assert
-    EXPECT_EQ(result, LOGIN_FAILED) << "Login should fail with NULL username";
+    // Assert - NULL input returns INVALID_INPUT
+    EXPECT_EQ(result, LOGIN_INVALID_INPUT) << "Login should return INVALID_INPUT with NULL username";
 }
 
 /**
@@ -1944,8 +1944,8 @@ TEST_F(CarMaintenanceTest, LoginWithCredentials_NullPassword_ReturnsFailed)
     // Act
     int result = login_with_credentials(username, NULL);
 
-    // Assert
-    EXPECT_EQ(result, LOGIN_FAILED) << "Login should fail with NULL password";
+    // Assert - NULL input returns INVALID_INPUT
+    EXPECT_EQ(result, LOGIN_INVALID_INPUT) << "Login should return INVALID_INPUT with NULL password";
 }
 
 /**
@@ -1957,8 +1957,8 @@ TEST_F(CarMaintenanceTest, LoginWithCredentials_EmptyUsername_ReturnsFailed)
     // Act
     int result = login_with_credentials("", "password");
 
-    // Assert
-    EXPECT_EQ(result, LOGIN_FAILED) << "Login should fail with empty username";
+    // Assert - Empty input returns INVALID_INPUT
+    EXPECT_EQ(result, LOGIN_INVALID_INPUT) << "Login should return INVALID_INPUT with empty username";
 }
 
 /**
@@ -1974,8 +1974,8 @@ TEST_F(CarMaintenanceTest, LoginWithCredentials_EmptyPassword_ReturnsFailed)
     // Act
     int result = login_with_credentials(username, "");
 
-    // Assert
-    EXPECT_EQ(result, LOGIN_FAILED) << "Login should fail with empty password";
+    // Assert - Empty input returns INVALID_INPUT
+    EXPECT_EQ(result, LOGIN_INVALID_INPUT) << "Login should return INVALID_INPUT with empty password";
 }
 
 /**
@@ -2042,8 +2042,8 @@ TEST_F(CarMaintenanceTest, RegisterUserWithCredentials_NullUsername_ReturnsFaile
     // Act
     int result = register_user_with_credentials(NULL, "password");
 
-    // Assert
-    EXPECT_EQ(result, REGISTER_FAILED) << "Registration should fail with NULL username";
+    // Assert - NULL input returns INVALID_INPUT
+    EXPECT_EQ(result, REGISTER_INVALID_INPUT) << "Registration should return INVALID_INPUT with NULL username";
 }
 
 /**
@@ -2055,36 +2055,34 @@ TEST_F(CarMaintenanceTest, RegisterUserWithCredentials_NullPassword_ReturnsFaile
     // Act
     int result = register_user_with_credentials("validuser", NULL);
 
-    // Assert
-    EXPECT_EQ(result, REGISTER_FAILED) << "Registration should fail with NULL password";
+    // Assert - NULL input returns INVALID_INPUT
+    EXPECT_EQ(result, REGISTER_INVALID_INPUT) << "Registration should return INVALID_INPUT with NULL password";
 }
 
 /**
  * @brief Test register_user_with_credentials with empty username
- * @test Verifies empty username handling (db may accept or reject)
+ * @test Verifies empty username handling
  */
 TEST_F(CarMaintenanceTest, RegisterUserWithCredentials_EmptyUsername_Handled)
 {
     // Act
     int result = register_user_with_credentials("", "password");
 
-    // Assert - Either success or fail is acceptable, just shouldn't crash
-    EXPECT_TRUE(result == REGISTER_SUCCESS || result == REGISTER_FAILED)
-        << "Should handle empty username without crash";
+    // Assert - Empty input returns INVALID_INPUT
+    EXPECT_EQ(result, REGISTER_INVALID_INPUT) << "Registration should return INVALID_INPUT with empty username";
 }
 
 /**
  * @brief Test register_user_with_credentials with empty password
- * @test Verifies empty password handling (db may accept or reject)
+ * @test Verifies empty password handling
  */
 TEST_F(CarMaintenanceTest, RegisterUserWithCredentials_EmptyPassword_Handled)
 {
     // Act
     int result = register_user_with_credentials("emptypassuser", "");
 
-    // Assert - Either success or fail is acceptable, just shouldn't crash
-    EXPECT_TRUE(result == REGISTER_SUCCESS || result == REGISTER_FAILED)
-        << "Should handle empty password without crash";
+    // Assert - Empty input returns INVALID_INPUT
+    EXPECT_EQ(result, REGISTER_INVALID_INPUT) << "Registration should return INVALID_INPUT with empty password";
 }
 
 /**
@@ -2158,4 +2156,504 @@ TEST_F(CarMaintenanceTest, RegisterUserWithCredentials_LongPassword_Handled)
     // Assert - Should handle gracefully without crash
     EXPECT_TRUE(result == REGISTER_SUCCESS || result == REGISTER_FAILED)
         << "Should handle long password without crash";
+}
+
+// ============================================================================
+// INPUT/OUTPUT STRUCT PATTERN TESTS FOR AUTHENTICATION
+// ============================================================================
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 18: login_from_input() Tests (12 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test login_from_input with valid credentials
+ * @test Verifies successful login returns correct result
+ */
+TEST_F(CarMaintenanceTest, LoginFromInput_ValidCredentials_ReturnsSuccess)
+{
+    // Arrange - First register user
+    RegisterInput regInput = {"logintest_user", "TestPass123"};
+    register_from_input(&regInput);
+
+    LoginInput loginInput = {"logintest_user", "TestPass123"};
+
+    // Act
+    AuthResult result = login_from_input(&loginInput);
+
+    // Assert
+    EXPECT_EQ(result.status, LOGIN_SUCCESS);
+    EXPECT_GT(result.user_id, 0) << "Should return valid user ID";
+    EXPECT_STREQ(result.error_msg, "") << "No error message on success";
+}
+
+/**
+ * @brief Test login_from_input with NULL input
+ * @test Verifies NULL input returns proper error
+ */
+TEST_F(CarMaintenanceTest, LoginFromInput_NullInput_ReturnsInvalidInput)
+{
+    // Act
+    AuthResult result = login_from_input(NULL);
+
+    // Assert
+    EXPECT_EQ(result.status, LOGIN_INVALID_INPUT);
+    EXPECT_EQ(result.user_id, -1);
+    EXPECT_STRNE(result.error_msg, "") << "Should have error message";
+}
+
+/**
+ * @brief Test login_from_input with NULL username
+ * @test Verifies NULL username returns proper error
+ */
+TEST_F(CarMaintenanceTest, LoginFromInput_NullUsername_ReturnsInvalidInput)
+{
+    // Arrange
+    LoginInput input = {NULL, "password123"};
+
+    // Act
+    AuthResult result = login_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, LOGIN_INVALID_INPUT);
+    EXPECT_NE(std::string(result.error_msg).find("Username"), std::string::npos)
+        << "Error should mention username";
+}
+
+/**
+ * @brief Test login_from_input with empty username
+ * @test Verifies empty username returns proper error
+ */
+TEST_F(CarMaintenanceTest, LoginFromInput_EmptyUsername_ReturnsInvalidInput)
+{
+    // Arrange
+    LoginInput input = {"", "password123"};
+
+    // Act
+    AuthResult result = login_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, LOGIN_INVALID_INPUT);
+}
+
+/**
+ * @brief Test login_from_input with NULL password
+ * @test Verifies NULL password returns proper error
+ */
+TEST_F(CarMaintenanceTest, LoginFromInput_NullPassword_ReturnsInvalidInput)
+{
+    // Arrange
+    LoginInput input = {"testuser", NULL};
+
+    // Act
+    AuthResult result = login_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, LOGIN_INVALID_INPUT);
+    EXPECT_NE(std::string(result.error_msg).find("Password"), std::string::npos)
+        << "Error should mention password";
+}
+
+/**
+ * @brief Test login_from_input with empty password
+ * @test Verifies empty password returns proper error
+ */
+TEST_F(CarMaintenanceTest, LoginFromInput_EmptyPassword_ReturnsInvalidInput)
+{
+    // Arrange
+    LoginInput input = {"testuser", ""};
+
+    // Act
+    AuthResult result = login_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, LOGIN_INVALID_INPUT);
+}
+
+/**
+ * @brief Test login_from_input with wrong password
+ * @test Verifies wrong password returns failed
+ */
+TEST_F(CarMaintenanceTest, LoginFromInput_WrongPassword_ReturnsFailed)
+{
+    // Arrange - Register user first
+    RegisterInput regInput = {"wrongpw_user", "CorrectPass"};
+    register_from_input(&regInput);
+
+    LoginInput loginInput = {"wrongpw_user", "WrongPassword"};
+
+    // Act
+    AuthResult result = login_from_input(&loginInput);
+
+    // Assert
+    EXPECT_EQ(result.status, LOGIN_FAILED);
+    EXPECT_EQ(result.user_id, -1);
+    EXPECT_STRNE(result.error_msg, "") << "Should have error message";
+}
+
+/**
+ * @brief Test login_from_input with non-existent user
+ * @test Verifies non-existent user returns failed
+ */
+TEST_F(CarMaintenanceTest, LoginFromInput_NonExistentUser_ReturnsFailed)
+{
+    // Arrange
+    LoginInput input = {"nonexistent_user_xyz", "somepassword"};
+
+    // Act
+    AuthResult result = login_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, LOGIN_FAILED);
+}
+
+/**
+ * @brief Test login_from_input error message contains details
+ * @test Verifies error messages are informative
+ */
+TEST_F(CarMaintenanceTest, LoginFromInput_ErrorMessages_AreInformative)
+{
+    // Test NULL input message
+    AuthResult r1 = login_from_input(NULL);
+    EXPECT_NE(std::string(r1.error_msg).find("NULL"), std::string::npos);
+
+    // Test NULL username message
+    LoginInput nullUsername = {NULL, "pass"};
+    AuthResult r2 = login_from_input(&nullUsername);
+    EXPECT_NE(std::string(r2.error_msg).find("Username"), std::string::npos);
+
+    // Test failed login message
+    LoginInput wrongCreds = {"nonexistent", "wrong"};
+    AuthResult r3 = login_from_input(&wrongCreds);
+    EXPECT_NE(std::string(r3.error_msg).find("Invalid"), std::string::npos);
+}
+
+/**
+ * @brief Test login_from_input success has empty error_msg
+ * @test Verifies error_msg is empty on success
+ */
+TEST_F(CarMaintenanceTest, LoginFromInput_Success_EmptyErrorMsg)
+{
+    // Arrange
+    RegisterInput regInput = {"emptyerr_user", "TestPass"};
+    register_from_input(&regInput);
+
+    LoginInput loginInput = {"emptyerr_user", "TestPass"};
+
+    // Act
+    AuthResult result = login_from_input(&loginInput);
+
+    // Assert
+    EXPECT_EQ(result.status, LOGIN_SUCCESS);
+    EXPECT_STREQ(result.error_msg, "");
+}
+
+/**
+ * @brief Test login_from_input with special characters
+ * @test Verifies special characters in credentials work
+ */
+TEST_F(CarMaintenanceTest, LoginFromInput_SpecialChars_Handled)
+{
+    // Arrange - Register with special chars
+    RegisterInput regInput = {"user_123", "Pass!@#$"};
+    AuthResult regResult = register_from_input(&regInput);
+
+    // Only test login if registration succeeded
+    if (regResult.status == REGISTER_SUCCESS)
+    {
+        LoginInput loginInput = {"user_123", "Pass!@#$"};
+        AuthResult result = login_from_input(&loginInput);
+        EXPECT_EQ(result.status, LOGIN_SUCCESS);
+    }
+}
+
+/**
+ * @brief Test login_from_input user_id matches generateUserID
+ * @test Verifies user_id is correctly calculated
+ */
+TEST_F(CarMaintenanceTest, LoginFromInput_UserId_MatchesGenerateUserID)
+{
+    // Arrange
+    const char *username = "userid_test_user";
+    RegisterInput regInput = {username, "TestPass"};
+    register_from_input(&regInput);
+
+    LoginInput loginInput = {username, "TestPass"};
+
+    // Act
+    AuthResult result = login_from_input(&loginInput);
+    int expectedId = generateUserID(username);
+
+    // Assert
+    EXPECT_EQ(result.status, LOGIN_SUCCESS);
+    EXPECT_EQ(result.user_id, expectedId);
+}
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 19: register_from_input() Tests (10 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test register_from_input with valid input
+ * @test Verifies successful registration
+ */
+TEST_F(CarMaintenanceTest, RegisterFromInput_ValidInput_ReturnsSuccess)
+{
+    // Arrange
+    RegisterInput input = {"newuser_test", "SecurePass123"};
+
+    // Act
+    AuthResult result = register_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, REGISTER_SUCCESS);
+    EXPECT_GT(result.user_id, 0) << "Should return valid user ID";
+    EXPECT_STREQ(result.error_msg, "") << "No error message on success";
+}
+
+/**
+ * @brief Test register_from_input with NULL input
+ * @test Verifies NULL input returns proper error
+ */
+TEST_F(CarMaintenanceTest, RegisterFromInput_NullInput_ReturnsInvalidInput)
+{
+    // Act
+    AuthResult result = register_from_input(NULL);
+
+    // Assert
+    EXPECT_EQ(result.status, REGISTER_INVALID_INPUT);
+    EXPECT_EQ(result.user_id, -1);
+    EXPECT_STRNE(result.error_msg, "");
+}
+
+/**
+ * @brief Test register_from_input with NULL username
+ * @test Verifies NULL username returns proper error
+ */
+TEST_F(CarMaintenanceTest, RegisterFromInput_NullUsername_ReturnsInvalidInput)
+{
+    // Arrange
+    RegisterInput input = {NULL, "password123"};
+
+    // Act
+    AuthResult result = register_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, REGISTER_INVALID_INPUT);
+    EXPECT_NE(std::string(result.error_msg).find("Username"), std::string::npos);
+}
+
+/**
+ * @brief Test register_from_input with empty username
+ * @test Verifies empty username returns proper error
+ */
+TEST_F(CarMaintenanceTest, RegisterFromInput_EmptyUsername_ReturnsInvalidInput)
+{
+    // Arrange
+    RegisterInput input = {"", "password123"};
+
+    // Act
+    AuthResult result = register_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, REGISTER_INVALID_INPUT);
+}
+
+/**
+ * @brief Test register_from_input with NULL password
+ * @test Verifies NULL password returns proper error
+ */
+TEST_F(CarMaintenanceTest, RegisterFromInput_NullPassword_ReturnsInvalidInput)
+{
+    // Arrange
+    RegisterInput input = {"testuser", NULL};
+
+    // Act
+    AuthResult result = register_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, REGISTER_INVALID_INPUT);
+    EXPECT_NE(std::string(result.error_msg).find("Password"), std::string::npos);
+}
+
+/**
+ * @brief Test register_from_input with empty password
+ * @test Verifies empty password returns proper error
+ */
+TEST_F(CarMaintenanceTest, RegisterFromInput_EmptyPassword_ReturnsInvalidInput)
+{
+    // Arrange
+    RegisterInput input = {"testuser", ""};
+
+    // Act
+    AuthResult result = register_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, REGISTER_INVALID_INPUT);
+}
+
+/**
+ * @brief Test register_from_input duplicate username
+ * @test Verifies duplicate registration fails
+ */
+TEST_F(CarMaintenanceTest, RegisterFromInput_DuplicateUsername_ReturnsFailed)
+{
+    // Arrange - First registration
+    RegisterInput input1 = {"duplicate_user", "Pass123"};
+    AuthResult r1 = register_from_input(&input1);
+    ASSERT_EQ(r1.status, REGISTER_SUCCESS);
+
+    // Act - Second registration with same username
+    RegisterInput input2 = {"duplicate_user", "DifferentPass"};
+    AuthResult result = register_from_input(&input2);
+
+    // Assert
+    EXPECT_EQ(result.status, REGISTER_FAILED);
+}
+
+/**
+ * @brief Test register_from_input then login works
+ * @test Verifies registered user can login
+ */
+TEST_F(CarMaintenanceTest, RegisterFromInput_ThenLogin_Works)
+{
+    // Arrange & Act - Register
+    RegisterInput regInput = {"reg_login_user", "MyPassword"};
+    AuthResult regResult = register_from_input(&regInput);
+    ASSERT_EQ(regResult.status, REGISTER_SUCCESS);
+
+    // Act - Login
+    LoginInput loginInput = {"reg_login_user", "MyPassword"};
+    AuthResult loginResult = login_from_input(&loginInput);
+
+    // Assert
+    EXPECT_EQ(loginResult.status, LOGIN_SUCCESS);
+}
+
+/**
+ * @brief Test register_from_input error messages are informative
+ * @test Verifies error messages contain useful info
+ */
+TEST_F(CarMaintenanceTest, RegisterFromInput_ErrorMessages_AreInformative)
+{
+    // Test NULL input
+    AuthResult r1 = register_from_input(NULL);
+    EXPECT_NE(std::string(r1.error_msg).find("NULL"), std::string::npos);
+
+    // Test empty username
+    RegisterInput emptyUser = {"", "pass"};
+    AuthResult r2 = register_from_input(&emptyUser);
+    EXPECT_NE(std::string(r2.error_msg).find("empty"), std::string::npos);
+}
+
+/**
+ * @brief Test register_from_input success has empty error_msg
+ * @test Verifies error_msg is empty on success
+ */
+TEST_F(CarMaintenanceTest, RegisterFromInput_Success_EmptyErrorMsg)
+{
+    // Arrange
+    RegisterInput input = {"success_errormsg_user", "Pass123"};
+
+    // Act
+    AuthResult result = register_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, REGISTER_SUCCESS);
+    EXPECT_STREQ(result.error_msg, "");
+}
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 20: Full Auth CRUD with Input/Output Struct Pattern (4 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test full authentication cycle
+ * @test Register -> Login -> Verify user_id
+ */
+TEST_F(CarMaintenanceTest, AuthInputOutput_FullCycle_Works)
+{
+    // Arrange
+    const char *username = "fullcycle_user";
+    const char *password = "CyclePass123";
+
+    // Act - Register
+    RegisterInput regInput = {username, password};
+    AuthResult regResult = register_from_input(&regInput);
+    ASSERT_EQ(regResult.status, REGISTER_SUCCESS);
+
+    // Act - Login
+    LoginInput loginInput = {username, password};
+    AuthResult loginResult = login_from_input(&loginInput);
+
+    // Assert
+    EXPECT_EQ(loginResult.status, LOGIN_SUCCESS);
+    EXPECT_EQ(loginResult.user_id, regResult.user_id) << "User IDs should match";
+}
+
+/**
+ * @brief Test multiple users registration and login
+ * @test Verifies multiple users can register and login independently
+ */
+TEST_F(CarMaintenanceTest, AuthInputOutput_MultipleUsers_Works)
+{
+    // Register multiple users
+    RegisterInput reg1 = {"multi_user1", "Pass1"};
+    RegisterInput reg2 = {"multi_user2", "Pass2"};
+    RegisterInput reg3 = {"multi_user3", "Pass3"};
+
+    EXPECT_EQ(register_from_input(&reg1).status, REGISTER_SUCCESS);
+    EXPECT_EQ(register_from_input(&reg2).status, REGISTER_SUCCESS);
+    EXPECT_EQ(register_from_input(&reg3).status, REGISTER_SUCCESS);
+
+    // Login each user
+    LoginInput login1 = {"multi_user1", "Pass1"};
+    LoginInput login2 = {"multi_user2", "Pass2"};
+    LoginInput login3 = {"multi_user3", "Pass3"};
+
+    EXPECT_EQ(login_from_input(&login1).status, LOGIN_SUCCESS);
+    EXPECT_EQ(login_from_input(&login2).status, LOGIN_SUCCESS);
+    EXPECT_EQ(login_from_input(&login3).status, LOGIN_SUCCESS);
+}
+
+/**
+ * @brief Test wrong password after registration
+ * @test Verifies wrong password fails even after successful registration
+ */
+TEST_F(CarMaintenanceTest, AuthInputOutput_WrongPasswordAfterRegister_Fails)
+{
+    // Arrange - Register
+    RegisterInput regInput = {"wrongpw_after", "CorrectPassword"};
+    ASSERT_EQ(register_from_input(&regInput).status, REGISTER_SUCCESS);
+
+    // Act - Login with wrong password
+    LoginInput loginInput = {"wrongpw_after", "WrongPassword"};
+    AuthResult result = login_from_input(&loginInput);
+
+    // Assert
+    EXPECT_EQ(result.status, LOGIN_FAILED);
+    EXPECT_EQ(result.user_id, -1);
+}
+
+/**
+ * @brief Test user_id consistency
+ * @test Verifies user_id is same for register and login
+ */
+TEST_F(CarMaintenanceTest, AuthInputOutput_UserIdConsistency)
+{
+    // Arrange
+    const char *username = "consistency_user";
+    RegisterInput regInput = {username, "ConsistPass"};
+
+    // Act
+    AuthResult regResult = register_from_input(&regInput);
+    int expectedId = generateUserID(username);
+
+    LoginInput loginInput = {username, "ConsistPass"};
+    AuthResult loginResult = login_from_input(&loginInput);
+
+    // Assert
+    EXPECT_EQ(regResult.user_id, expectedId);
+    EXPECT_EQ(loginResult.user_id, expectedId);
+    EXPECT_EQ(regResult.user_id, loginResult.user_id);
 }

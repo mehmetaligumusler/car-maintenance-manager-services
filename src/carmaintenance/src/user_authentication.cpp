@@ -657,6 +657,9 @@ bool authenticateUser(const char *username, const char *password)
 
 /**
  * @brief Internal testable login function with provided credentials.
+ *
+ * Wrapper function that delegates to login_from_input().
+ *
  * @param username The username to authenticate.
  * @param password The password to authenticate.
  * @return LOGIN_SUCCESS (1) on success, LOGIN_FAILED (0) on invalid credentials,
@@ -664,51 +667,33 @@ bool authenticateUser(const char *username, const char *password)
  */
 int login_with_credentials(const char *username, const char *password)
 {
-  // Input validation
-  if (username == nullptr || password == nullptr)
-  {
-    return LOGIN_FAILED;
-  }
+  LoginInput input;
+  input.username = username;
+  input.password = password;
 
-  // Use secure strings for sensitive data
-  SecureString *username_str = secure_string_create(30);
-  SecureString *password_str = secure_string_create(30);
+  AuthResult result = login_from_input(&input);
 
-  if (username_str == nullptr || password_str == nullptr)
-  {
-    printf("Memory allocation failed.\n");
-    if (username_str)
-      secure_string_destroy(username_str);
-    if (password_str)
-      secure_string_destroy(password_str);
-    return LOGIN_MEMORY_ERROR;
-  }
-
-  // Set secure strings
-  secure_string_set(username_str, username);
-  secure_string_set(password_str, password);
-
-  // Authenticate
-  bool auth_result = authenticateUser(secure_string_get(username_str), secure_string_get(password_str));
-
-  // Clean up secure strings
-  secure_string_destroy(username_str);
-  secure_string_destroy(password_str);
-
-  if (auth_result)
+  // Print message for backward compatibility
+  if (result.status == LOGIN_SUCCESS)
   {
     printf("Login successful.\n");
-    return LOGIN_SUCCESS;
+  }
+  else if (result.status == LOGIN_MEMORY_ERROR)
+  {
+    printf("Memory allocation failed.\n");
   }
   else
   {
     printf("Invalid credentials.\n");
-    return LOGIN_FAILED;
   }
+
+  return result.status;
 }
 
 /**
  * @brief Registers a user with provided credentials (testable version).
+ *
+ * Wrapper function that delegates to register_from_input().
  *
  * @param username Username for the new user
  * @param password Password for the new user
@@ -716,48 +701,12 @@ int login_with_credentials(const char *username, const char *password)
  */
 int register_user_with_credentials(const char *username, const char *password)
 {
-  OBFUSCATED_FUNCTION_ENTRY();
+  RegisterInput input;
+  input.username = username;
+  input.password = password;
 
-  // Input validation
-  OBFUSCATED_IF(username == nullptr || password == nullptr)
-  {
-    OBFUSCATED_FUNCTION_EXIT();
-    return REGISTER_FAILED;
-  }
-
-  OBFUSCATED_IF(strlen(username) == 0 || strlen(password) == 0)
-  {
-    OBFUSCATED_FUNCTION_EXIT();
-    return REGISTER_FAILED;
-  }
-
-  // Use secure strings for sensitive data
-  SecureString *username_str = secure_string_create(30);
-  SecureString *password_str = secure_string_create(30);
-
-  OBFUSCATED_IF(username_str == nullptr || password_str == nullptr)
-  {
-    if (username_str)
-      secure_string_destroy(username_str);
-    if (password_str)
-      secure_string_destroy(password_str);
-    OBFUSCATED_FUNCTION_EXIT();
-    return REGISTER_FAILED;
-  }
-
-  // Set secure strings
-  secure_string_set(username_str, username);
-  secure_string_set(password_str, password);
-
-  // Register user
-  bool register_result = addUser(secure_string_get(username_str), secure_string_get(password_str));
-
-  // Clean up secure strings
-  secure_string_destroy(username_str);
-  secure_string_destroy(password_str);
-
-  OBFUSCATED_FUNCTION_EXIT();
-  return register_result ? REGISTER_SUCCESS : REGISTER_FAILED;
+  AuthResult result = register_from_input(&input);
+  return result.status;
 }
 
 /**
@@ -898,4 +847,184 @@ bool init_authentication_system()
   load_users_from_file();
 
   return true;
+}
+
+// ============================================================================
+// INPUT/OUTPUT STRUCT PATTERN FUNCTIONS (Fully Testable)
+// ============================================================================
+
+/**
+ * @brief Login using input struct (fully testable)
+ *
+ * This function provides a fully testable interface for user login.
+ * Returns detailed result with status code, user ID, and error message.
+ *
+ * @param input Pointer to LoginInput structure containing credentials
+ * @return AuthResult with status code, user_id, and error message
+ */
+AuthResult login_from_input(const LoginInput *input)
+{
+  AuthResult result;
+  result.user_id = -1;
+  result.status = LOGIN_SUCCESS;
+  secure_memzero(result.error_msg, sizeof(result.error_msg));
+
+  OBFUSCATED_FUNCTION_ENTRY();
+
+  // Validate input pointer
+  if (input == NULL)
+  {
+    result.status = LOGIN_INVALID_INPUT;
+    strncpy(result.error_msg, "Input structure is NULL", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // Validate username
+  OBFUSCATED_IF(input->username == NULL || input->username[0] == '\0')
+  {
+    result.status = LOGIN_INVALID_INPUT;
+    strncpy(result.error_msg, "Username is NULL or empty", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // Validate password
+  OBFUSCATED_IF(input->password == NULL || input->password[0] == '\0')
+  {
+    result.status = LOGIN_INVALID_INPUT;
+    strncpy(result.error_msg, "Password is NULL or empty", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // Use secure strings for sensitive data
+  SecureString *username_str = secure_string_create(30);
+  SecureString *password_str = secure_string_create(30);
+
+  OBFUSCATED_IF(username_str == NULL || password_str == NULL)
+  {
+    if (username_str)
+      secure_string_destroy(username_str);
+    if (password_str)
+      secure_string_destroy(password_str);
+    result.status = LOGIN_MEMORY_ERROR;
+    strncpy(result.error_msg, "Memory allocation failed", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // Set secure strings
+  secure_string_set(username_str, input->username);
+  secure_string_set(password_str, input->password);
+
+  // Authenticate
+  bool auth_result = authenticateUser(secure_string_get(username_str), secure_string_get(password_str));
+
+  // Clean up secure strings
+  secure_string_destroy(username_str);
+  secure_string_destroy(password_str);
+
+  OBFUSCATED_IF(auth_result)
+  {
+    result.status = LOGIN_SUCCESS;
+    result.user_id = generateUserID(input->username);
+    // error_msg stays empty on success
+  }
+  else
+  {
+    result.status = LOGIN_FAILED;
+    strncpy(result.error_msg, "Invalid username or password", sizeof(result.error_msg) - 1);
+  }
+
+  OBFUSCATED_FUNCTION_EXIT();
+  return result;
+}
+
+/**
+ * @brief Register using input struct (fully testable)
+ *
+ * This function provides a fully testable interface for user registration.
+ * Returns detailed result with status code and error message.
+ *
+ * @param input Pointer to RegisterInput structure containing credentials
+ * @return AuthResult with status code and error message
+ */
+AuthResult register_from_input(const RegisterInput *input)
+{
+  AuthResult result;
+  result.user_id = -1;
+  result.status = REGISTER_SUCCESS;
+  secure_memzero(result.error_msg, sizeof(result.error_msg));
+
+  OBFUSCATED_FUNCTION_ENTRY();
+
+  // Validate input pointer
+  if (input == NULL)
+  {
+    result.status = REGISTER_INVALID_INPUT;
+    strncpy(result.error_msg, "Input structure is NULL", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // Validate username
+  OBFUSCATED_IF(input->username == NULL || input->username[0] == '\0')
+  {
+    result.status = REGISTER_INVALID_INPUT;
+    strncpy(result.error_msg, "Username is NULL or empty", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // Validate password
+  OBFUSCATED_IF(input->password == NULL || input->password[0] == '\0')
+  {
+    result.status = REGISTER_INVALID_INPUT;
+    strncpy(result.error_msg, "Password is NULL or empty", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // Use secure strings for sensitive data
+  SecureString *username_str = secure_string_create(30);
+  SecureString *password_str = secure_string_create(30);
+
+  OBFUSCATED_IF(username_str == NULL || password_str == NULL)
+  {
+    if (username_str)
+      secure_string_destroy(username_str);
+    if (password_str)
+      secure_string_destroy(password_str);
+    result.status = LOGIN_MEMORY_ERROR;
+    strncpy(result.error_msg, "Memory allocation failed", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // Set secure strings
+  secure_string_set(username_str, input->username);
+  secure_string_set(password_str, input->password);
+
+  // Register user
+  bool register_result = addUser(secure_string_get(username_str), secure_string_get(password_str));
+
+  // Clean up secure strings
+  secure_string_destroy(username_str);
+  secure_string_destroy(password_str);
+
+  OBFUSCATED_IF(register_result)
+  {
+    result.status = REGISTER_SUCCESS;
+    result.user_id = generateUserID(input->username);
+    // error_msg stays empty on success
+  }
+  else
+  {
+    result.status = REGISTER_FAILED;
+    strncpy(result.error_msg, "Registration failed - username may already exist", sizeof(result.error_msg) - 1);
+  }
+
+  OBFUSCATED_FUNCTION_EXIT();
+  return result;
 }
