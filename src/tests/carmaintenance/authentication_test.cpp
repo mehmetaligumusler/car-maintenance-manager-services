@@ -1156,40 +1156,11 @@ TEST_F(CarMaintenanceTest, AuthSystem_ClearAndInit_RestoresFunctionality)
 }
 
 // ----------------------------------------------------------------------------
-// TEST GROUP 15: Database Authentication Integration Tests (4 tests)
+// TEST GROUP 15: Database Authentication Integration Tests (2 tests)
+// Note: Removed duplicate tests DbAuthenticateUser_CorrectCredentials_Succeeds
+//       and DbAuthenticateUser_WrongPassword_Fails as they duplicate
+//       TEST GROUP 6 tests (lines 460-490)
 // ----------------------------------------------------------------------------
-
-/**
- * @brief Test db_authenticate_user with correct credentials
- * @test Verifies database-level authentication
- */
-TEST_F(CarMaintenanceTest, DbAuthenticateUser_CorrectCredentials_Succeeds)
-{
-    // Arrange
-    db_add_user("dbtest1", "dbpass1");
-
-    // Act
-    bool result = db_authenticate_user("dbtest1", "dbpass1");
-
-    // Assert
-    EXPECT_TRUE(result);
-}
-
-/**
- * @brief Test db_authenticate_user with wrong password
- * @test Verifies password validation at DB level
- */
-TEST_F(CarMaintenanceTest, DbAuthenticateUser_WrongPassword_Fails)
-{
-    // Arrange
-    db_add_user("dbtest2", "correctpw");
-
-    // Act
-    bool result = db_authenticate_user("dbtest2", "wrongpw");
-
-    // Assert
-    EXPECT_FALSE(result);
-}
 
 /**
  * @brief Test db_authenticate_user for non-existent user
