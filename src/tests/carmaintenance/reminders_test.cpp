@@ -21,13 +21,13 @@
  */
 TEST_F(CarMaintenanceTest, AddReminderFromInput_NullInput_ReturnsInvalidInput)
 {
-  // Execute
-  ReminderResult result = add_reminder_from_input(NULL);
+    // Execute
+    ReminderResult result = add_reminder_from_input(NULL);
 
-  // Verify
-  EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
-  EXPECT_EQ(result.reminder_id, -1);
-  EXPECT_STRNE(result.error_msg, "");
+    // Verify
+    EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
+    EXPECT_EQ(result.reminder_id, -1);
+    EXPECT_STRNE(result.error_msg, "");
 }
 
 /**
@@ -35,15 +35,15 @@ TEST_F(CarMaintenanceTest, AddReminderFromInput_NullInput_ReturnsInvalidInput)
  */
 TEST_F(CarMaintenanceTest, AddReminderFromInput_NullDescription_ReturnsInvalidInput)
 {
-  ReminderInput input = {NULL, 5};
+    ReminderInput input = {NULL, 5};
 
-  // Execute
-  ReminderResult result = add_reminder_from_input(&input);
+    // Execute
+    ReminderResult result = add_reminder_from_input(&input);
 
-  // Verify
-  EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
-  EXPECT_EQ(result.reminder_id, -1);
-  EXPECT_TRUE(strstr(result.error_msg, "NULL") != NULL);
+    // Verify
+    EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
+    EXPECT_EQ(result.reminder_id, -1);
+    EXPECT_TRUE(strstr(result.error_msg, "NULL") != NULL);
 }
 
 /**
@@ -51,15 +51,15 @@ TEST_F(CarMaintenanceTest, AddReminderFromInput_NullDescription_ReturnsInvalidIn
  */
 TEST_F(CarMaintenanceTest, AddReminderFromInput_EmptyDescription_ReturnsInvalidInput)
 {
-  ReminderInput input = {"", 5};
+    ReminderInput input = {"", 5};
 
-  // Execute
-  ReminderResult result = add_reminder_from_input(&input);
+    // Execute
+    ReminderResult result = add_reminder_from_input(&input);
 
-  // Verify
-  EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
-  EXPECT_EQ(result.reminder_id, -1);
-  EXPECT_TRUE(strstr(result.error_msg, "empty") != NULL);
+    // Verify
+    EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
+    EXPECT_EQ(result.reminder_id, -1);
+    EXPECT_TRUE(strstr(result.error_msg, "empty") != NULL);
 }
 
 /**
@@ -67,15 +67,15 @@ TEST_F(CarMaintenanceTest, AddReminderFromInput_EmptyDescription_ReturnsInvalidI
  */
 TEST_F(CarMaintenanceTest, AddReminderFromInput_NegativePriority_ReturnsInvalidInput)
 {
-  ReminderInput input = {"Oil Change", -1};
+    ReminderInput input = {"Oil Change", -1};
 
-  // Execute
-  ReminderResult result = add_reminder_from_input(&input);
+    // Execute
+    ReminderResult result = add_reminder_from_input(&input);
 
-  // Verify
-  EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
-  EXPECT_EQ(result.reminder_id, -1);
-  EXPECT_TRUE(strstr(result.error_msg, "negative") != NULL);
+    // Verify
+    EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
+    EXPECT_EQ(result.reminder_id, -1);
+    EXPECT_TRUE(strstr(result.error_msg, "negative") != NULL);
 }
 
 /**
@@ -83,16 +83,16 @@ TEST_F(CarMaintenanceTest, AddReminderFromInput_NegativePriority_ReturnsInvalidI
  */
 TEST_F(CarMaintenanceTest, AddReminderFromInput_DescriptionTooLong_ReturnsInvalidInput)
 {
-  // 60 characters - exceeds 49 char limit
-  ReminderInput input = {"This description is way too long and exceeds the maximum allowed length for reminder", 5};
+    // 60 characters - exceeds 49 char limit
+    ReminderInput input = {"This description is way too long and exceeds the maximum allowed length for reminder", 5};
 
-  // Execute
-  ReminderResult result = add_reminder_from_input(&input);
+    // Execute
+    ReminderResult result = add_reminder_from_input(&input);
 
-  // Verify
-  EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
-  EXPECT_EQ(result.reminder_id, -1);
-  EXPECT_TRUE(strstr(result.error_msg, "long") != NULL);
+    // Verify
+    EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
+    EXPECT_EQ(result.reminder_id, -1);
+    EXPECT_TRUE(strstr(result.error_msg, "long") != NULL);
 }
 
 // ============================================================================
@@ -104,15 +104,15 @@ TEST_F(CarMaintenanceTest, AddReminderFromInput_DescriptionTooLong_ReturnsInvali
  */
 TEST_F(CarMaintenanceTest, AddReminderFromInput_ValidData_ReturnsSuccess)
 {
-  ReminderInput input = {"Oil Change Due", 10};
+    ReminderInput input = {"Oil Change Due", 10};
 
-  // Execute
-  ReminderResult result = add_reminder_from_input(&input);
+    // Execute
+    ReminderResult result = add_reminder_from_input(&input);
 
-  // Verify
-  EXPECT_EQ(result.status, REMINDER_SUCCESS);
-  EXPECT_GT(result.reminder_id, 0);
-  EXPECT_STREQ(result.error_msg, "");
+    // Verify
+    EXPECT_EQ(result.status, REMINDER_SUCCESS);
+    EXPECT_GT(result.reminder_id, 0);
+    EXPECT_STREQ(result.error_msg, "");
 }
 
 /**
@@ -120,15 +120,15 @@ TEST_F(CarMaintenanceTest, AddReminderFromInput_ValidData_ReturnsSuccess)
  */
 TEST_F(CarMaintenanceTest, AddReminderFromInput_ValidData_IncrementsCount)
 {
-  EXPECT_EQ(get_reminder_count(), 0);
+    EXPECT_EQ(get_reminder_count(), 0);
 
-  ReminderInput input = {"Brake Check", 5};
+    ReminderInput input = {"Brake Check", 5};
 
-  // Execute
-  add_reminder_from_input(&input);
+    // Execute
+    add_reminder_from_input(&input);
 
-  // Verify
-  EXPECT_EQ(get_reminder_count(), 1);
+    // Verify
+    EXPECT_EQ(get_reminder_count(), 1);
 }
 
 /**
@@ -136,19 +136,19 @@ TEST_F(CarMaintenanceTest, AddReminderFromInput_ValidData_IncrementsCount)
  */
 TEST_F(CarMaintenanceTest, AddReminderFromInput_ValidData_StoresCorrectData)
 {
-  ReminderInput input = {"Tire Rotation", 15};
+    ReminderInput input = {"Tire Rotation", 15};
 
-  // Execute
-  ReminderResult result = add_reminder_from_input(&input);
+    // Execute
+    ReminderResult result = add_reminder_from_input(&input);
 
-  // Verify by reading back
-  int out_id;
-  char out_desc[50];
-  int out_priority;
-  EXPECT_EQ(get_reminder_by_index(0, &out_id, out_desc, sizeof(out_desc), &out_priority), REMINDER_SUCCESS);
-  EXPECT_EQ(out_id, result.reminder_id);
-  EXPECT_STREQ(out_desc, "Tire Rotation");
-  EXPECT_EQ(out_priority, 15);
+    // Verify by reading back
+    int out_id;
+    char out_desc[50];
+    int out_priority;
+    EXPECT_EQ(get_reminder_by_index(0, &out_id, out_desc, sizeof(out_desc), &out_priority), REMINDER_SUCCESS);
+    EXPECT_EQ(out_id, result.reminder_id);
+    EXPECT_STREQ(out_desc, "Tire Rotation");
+    EXPECT_EQ(out_priority, 15);
 }
 
 /**
@@ -156,23 +156,23 @@ TEST_F(CarMaintenanceTest, AddReminderFromInput_ValidData_StoresCorrectData)
  */
 TEST_F(CarMaintenanceTest, AddReminderFromInput_MultipleReminders_UniqueIDs)
 {
-  ReminderInput input1 = {"Reminder 1", 1};
-  ReminderInput input2 = {"Reminder 2", 2};
-  ReminderInput input3 = {"Reminder 3", 3};
+    ReminderInput input1 = {"Reminder 1", 1};
+    ReminderInput input2 = {"Reminder 2", 2};
+    ReminderInput input3 = {"Reminder 3", 3};
 
-  // Execute
-  ReminderResult r1 = add_reminder_from_input(&input1);
-  ReminderResult r2 = add_reminder_from_input(&input2);
-  ReminderResult r3 = add_reminder_from_input(&input3);
+    // Execute
+    ReminderResult r1 = add_reminder_from_input(&input1);
+    ReminderResult r2 = add_reminder_from_input(&input2);
+    ReminderResult r3 = add_reminder_from_input(&input3);
 
-  // Verify all success and unique IDs
-  EXPECT_EQ(r1.status, REMINDER_SUCCESS);
-  EXPECT_EQ(r2.status, REMINDER_SUCCESS);
-  EXPECT_EQ(r3.status, REMINDER_SUCCESS);
-  EXPECT_NE(r1.reminder_id, r2.reminder_id);
-  EXPECT_NE(r2.reminder_id, r3.reminder_id);
-  EXPECT_NE(r1.reminder_id, r3.reminder_id);
-  EXPECT_EQ(get_reminder_count(), 3);
+    // Verify all success and unique IDs
+    EXPECT_EQ(r1.status, REMINDER_SUCCESS);
+    EXPECT_EQ(r2.status, REMINDER_SUCCESS);
+    EXPECT_EQ(r3.status, REMINDER_SUCCESS);
+    EXPECT_NE(r1.reminder_id, r2.reminder_id);
+    EXPECT_NE(r2.reminder_id, r3.reminder_id);
+    EXPECT_NE(r1.reminder_id, r3.reminder_id);
+    EXPECT_EQ(get_reminder_count(), 3);
 }
 
 /**
@@ -180,14 +180,14 @@ TEST_F(CarMaintenanceTest, AddReminderFromInput_MultipleReminders_UniqueIDs)
  */
 TEST_F(CarMaintenanceTest, AddReminderFromInput_ZeroPriority_Succeeds)
 {
-  ReminderInput input = {"Low Priority Task", 0};
+    ReminderInput input = {"Low Priority Task", 0};
 
-  // Execute
-  ReminderResult result = add_reminder_from_input(&input);
+    // Execute
+    ReminderResult result = add_reminder_from_input(&input);
 
-  // Verify
-  EXPECT_EQ(result.status, REMINDER_SUCCESS);
-  EXPECT_GT(result.reminder_id, 0);
+    // Verify
+    EXPECT_EQ(result.status, REMINDER_SUCCESS);
+    EXPECT_GT(result.reminder_id, 0);
 }
 
 // ============================================================================
@@ -199,12 +199,12 @@ TEST_F(CarMaintenanceTest, AddReminderFromInput_ZeroPriority_Succeeds)
  */
 TEST_F(CarMaintenanceTest, EditReminderFromInput_NullInput_ReturnsInvalidInput)
 {
-  // Execute
-  ReminderResult result = edit_reminder_from_input(NULL);
+    // Execute
+    ReminderResult result = edit_reminder_from_input(NULL);
 
-  // Verify
-  EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
-  EXPECT_EQ(result.reminder_id, -1);
+    // Verify
+    EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
+    EXPECT_EQ(result.reminder_id, -1);
 }
 
 /**
@@ -212,13 +212,13 @@ TEST_F(CarMaintenanceTest, EditReminderFromInput_NullInput_ReturnsInvalidInput)
  */
 TEST_F(CarMaintenanceTest, EditReminderFromInput_InvalidID_ReturnsInvalidInput)
 {
-  ReminderEditInput input = {0, "New Description", 5};
+    ReminderEditInput input = {0, "New Description", 5};
 
-  // Execute
-  ReminderResult result = edit_reminder_from_input(&input);
+    // Execute
+    ReminderResult result = edit_reminder_from_input(&input);
 
-  // Verify
-  EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
+    // Verify
+    EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
 }
 
 /**
@@ -226,13 +226,13 @@ TEST_F(CarMaintenanceTest, EditReminderFromInput_InvalidID_ReturnsInvalidInput)
  */
 TEST_F(CarMaintenanceTest, EditReminderFromInput_NonExistentID_ReturnsNotFound)
 {
-  ReminderEditInput input = {9999, "New Description", 5};
+    ReminderEditInput input = {9999, "New Description", 5};
 
-  // Execute
-  ReminderResult result = edit_reminder_from_input(&input);
+    // Execute
+    ReminderResult result = edit_reminder_from_input(&input);
 
-  // Verify
-  EXPECT_EQ(result.status, REMINDER_NOT_FOUND);
+    // Verify
+    EXPECT_EQ(result.status, REMINDER_NOT_FOUND);
 }
 
 /**
@@ -240,19 +240,19 @@ TEST_F(CarMaintenanceTest, EditReminderFromInput_NonExistentID_ReturnsNotFound)
  */
 TEST_F(CarMaintenanceTest, EditReminderFromInput_ValidData_Succeeds)
 {
-  // First add a reminder
-  ReminderInput add_input = {"Original Description", 5};
-  ReminderResult add_result = add_reminder_from_input(&add_input);
-  ASSERT_EQ(add_result.status, REMINDER_SUCCESS);
+    // First add a reminder
+    ReminderInput add_input = {"Original Description", 5};
+    ReminderResult add_result = add_reminder_from_input(&add_input);
+    ASSERT_EQ(add_result.status, REMINDER_SUCCESS);
 
-  ReminderEditInput edit_input = {add_result.reminder_id, "Updated Description", 10};
+    ReminderEditInput edit_input = {add_result.reminder_id, "Updated Description", 10};
 
-  // Execute
-  ReminderResult result = edit_reminder_from_input(&edit_input);
+    // Execute
+    ReminderResult result = edit_reminder_from_input(&edit_input);
 
-  // Verify
-  EXPECT_EQ(result.status, REMINDER_SUCCESS);
-  EXPECT_EQ(result.reminder_id, add_result.reminder_id);
+    // Verify
+    EXPECT_EQ(result.status, REMINDER_SUCCESS);
+    EXPECT_EQ(result.reminder_id, add_result.reminder_id);
 }
 
 /**
@@ -260,22 +260,22 @@ TEST_F(CarMaintenanceTest, EditReminderFromInput_ValidData_Succeeds)
  */
 TEST_F(CarMaintenanceTest, EditReminderFromInput_ValidData_UpdatesMemory)
 {
-  // First add a reminder
-  ReminderInput add_input = {"Old Text", 1};
-  ReminderResult add_result = add_reminder_from_input(&add_input);
-  ASSERT_EQ(add_result.status, REMINDER_SUCCESS);
+    // First add a reminder
+    ReminderInput add_input = {"Old Text", 1};
+    ReminderResult add_result = add_reminder_from_input(&add_input);
+    ASSERT_EQ(add_result.status, REMINDER_SUCCESS);
 
-  ReminderEditInput edit_input = {add_result.reminder_id, "New Text", 99};
+    ReminderEditInput edit_input = {add_result.reminder_id, "New Text", 99};
 
-  // Execute
-  edit_reminder_from_input(&edit_input);
+    // Execute
+    edit_reminder_from_input(&edit_input);
 
-  // Verify
-  char out_desc[50];
-  int out_priority;
-  get_reminder_by_index(0, NULL, out_desc, sizeof(out_desc), &out_priority);
-  EXPECT_STREQ(out_desc, "New Text");
-  EXPECT_EQ(out_priority, 99);
+    // Verify
+    char out_desc[50];
+    int out_priority;
+    get_reminder_by_index(0, NULL, out_desc, sizeof(out_desc), &out_priority);
+    EXPECT_STREQ(out_desc, "New Text");
+    EXPECT_EQ(out_priority, 99);
 }
 
 // ============================================================================
@@ -287,11 +287,11 @@ TEST_F(CarMaintenanceTest, EditReminderFromInput_ValidData_UpdatesMemory)
  */
 TEST_F(CarMaintenanceTest, DeleteReminderFromInput_NullInput_ReturnsInvalidInput)
 {
-  // Execute
-  ReminderResult result = delete_reminder_from_input(NULL);
+    // Execute
+    ReminderResult result = delete_reminder_from_input(NULL);
 
-  // Verify
-  EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
+    // Verify
+    EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
 }
 
 /**
@@ -299,13 +299,13 @@ TEST_F(CarMaintenanceTest, DeleteReminderFromInput_NullInput_ReturnsInvalidInput
  */
 TEST_F(CarMaintenanceTest, DeleteReminderFromInput_InvalidID_ReturnsInvalidInput)
 {
-  ReminderDeleteInput input = {0};
+    ReminderDeleteInput input = {0};
 
-  // Execute
-  ReminderResult result = delete_reminder_from_input(&input);
+    // Execute
+    ReminderResult result = delete_reminder_from_input(&input);
 
-  // Verify
-  EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
+    // Verify
+    EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
 }
 
 /**
@@ -313,13 +313,13 @@ TEST_F(CarMaintenanceTest, DeleteReminderFromInput_InvalidID_ReturnsInvalidInput
  */
 TEST_F(CarMaintenanceTest, DeleteReminderFromInput_NonExistentID_ReturnsNotFound)
 {
-  ReminderDeleteInput input = {9999};
+    ReminderDeleteInput input = {9999};
 
-  // Execute
-  ReminderResult result = delete_reminder_from_input(&input);
+    // Execute
+    ReminderResult result = delete_reminder_from_input(&input);
 
-  // Verify
-  EXPECT_EQ(result.status, REMINDER_NOT_FOUND);
+    // Verify
+    EXPECT_EQ(result.status, REMINDER_NOT_FOUND);
 }
 
 /**
@@ -327,20 +327,20 @@ TEST_F(CarMaintenanceTest, DeleteReminderFromInput_NonExistentID_ReturnsNotFound
  */
 TEST_F(CarMaintenanceTest, DeleteReminderFromInput_ValidID_Succeeds)
 {
-  // First add a reminder
-  ReminderInput add_input = {"To Be Deleted", 5};
-  ReminderResult add_result = add_reminder_from_input(&add_input);
-  ASSERT_EQ(add_result.status, REMINDER_SUCCESS);
-  ASSERT_EQ(get_reminder_count(), 1);
+    // First add a reminder
+    ReminderInput add_input = {"To Be Deleted", 5};
+    ReminderResult add_result = add_reminder_from_input(&add_input);
+    ASSERT_EQ(add_result.status, REMINDER_SUCCESS);
+    ASSERT_EQ(get_reminder_count(), 1);
 
-  ReminderDeleteInput delete_input = {add_result.reminder_id};
+    ReminderDeleteInput delete_input = {add_result.reminder_id};
 
-  // Execute
-  ReminderResult result = delete_reminder_from_input(&delete_input);
+    // Execute
+    ReminderResult result = delete_reminder_from_input(&delete_input);
 
-  // Verify
-  EXPECT_EQ(result.status, REMINDER_SUCCESS);
-  EXPECT_EQ(get_reminder_count(), 0);
+    // Verify
+    EXPECT_EQ(result.status, REMINDER_SUCCESS);
+    EXPECT_EQ(get_reminder_count(), 0);
 }
 
 /**
@@ -348,31 +348,31 @@ TEST_F(CarMaintenanceTest, DeleteReminderFromInput_ValidID_Succeeds)
  */
 TEST_F(CarMaintenanceTest, DeleteReminderFromInput_MiddleElement_ShiftsCorrectly)
 {
-  // Add 3 reminders
-  ReminderInput input1 = {"First", 1};
-  ReminderInput input2 = {"Second", 2};
-  ReminderInput input3 = {"Third", 3};
-  ReminderResult r1 = add_reminder_from_input(&input1);
-  ReminderResult r2 = add_reminder_from_input(&input2);
-  ReminderResult r3 = add_reminder_from_input(&input3);
+    // Add 3 reminders
+    ReminderInput input1 = {"First", 1};
+    ReminderInput input2 = {"Second", 2};
+    ReminderInput input3 = {"Third", 3};
+    ReminderResult r1 = add_reminder_from_input(&input1);
+    ReminderResult r2 = add_reminder_from_input(&input2);
+    ReminderResult r3 = add_reminder_from_input(&input3);
 
-  ASSERT_EQ(get_reminder_count(), 3);
+    ASSERT_EQ(get_reminder_count(), 3);
 
-  // Delete middle (second)
-  ReminderDeleteInput delete_input = {r2.reminder_id};
+    // Delete middle (second)
+    ReminderDeleteInput delete_input = {r2.reminder_id};
 
-  // Execute
-  delete_reminder_from_input(&delete_input);
+    // Execute
+    delete_reminder_from_input(&delete_input);
 
-  // Verify
-  EXPECT_EQ(get_reminder_count(), 2);
+    // Verify
+    EXPECT_EQ(get_reminder_count(), 2);
 
-  // First and Third should remain
-  char desc[50];
-  get_reminder_by_index(0, NULL, desc, sizeof(desc), NULL);
-  EXPECT_STREQ(desc, "First");
-  get_reminder_by_index(1, NULL, desc, sizeof(desc), NULL);
-  EXPECT_STREQ(desc, "Third");
+    // First and Third should remain
+    char desc[50];
+    get_reminder_by_index(0, NULL, desc, sizeof(desc), NULL);
+    EXPECT_STREQ(desc, "First");
+    get_reminder_by_index(1, NULL, desc, sizeof(desc), NULL);
+    EXPECT_STREQ(desc, "Third");
 }
 
 // ============================================================================
@@ -384,21 +384,21 @@ TEST_F(CarMaintenanceTest, DeleteReminderFromInput_MiddleElement_ShiftsCorrectly
  */
 TEST_F(CarMaintenanceTest, GetReminderCount_AfterMultipleOps_ReturnsCorrectCount)
 {
-  EXPECT_EQ(get_reminder_count(), 0);
+    EXPECT_EQ(get_reminder_count(), 0);
 
-  // Add 3
-  ReminderInput input = {"Test", 1};
-  add_reminder_from_input(&input);
-  add_reminder_from_input(&input);
-  ReminderResult r3 = add_reminder_from_input(&input);
+    // Add 3
+    ReminderInput input = {"Test", 1};
+    add_reminder_from_input(&input);
+    add_reminder_from_input(&input);
+    ReminderResult r3 = add_reminder_from_input(&input);
 
-  EXPECT_EQ(get_reminder_count(), 3);
+    EXPECT_EQ(get_reminder_count(), 3);
 
-  // Delete 1
-  ReminderDeleteInput del = {r3.reminder_id};
-  delete_reminder_from_input(&del);
+    // Delete 1
+    ReminderDeleteInput del = {r3.reminder_id};
+    delete_reminder_from_input(&del);
 
-  EXPECT_EQ(get_reminder_count(), 2);
+    EXPECT_EQ(get_reminder_count(), 2);
 }
 
 /**
@@ -406,14 +406,14 @@ TEST_F(CarMaintenanceTest, GetReminderCount_AfterMultipleOps_ReturnsCorrectCount
  */
 TEST_F(CarMaintenanceTest, GetReminderByIndex_InvalidIndex_ReturnsNotFound)
 {
-  // Execute with negative
-  int result1 = get_reminder_by_index(-1, NULL, NULL, 0, NULL);
-  // Execute with out of range
-  int result2 = get_reminder_by_index(100, NULL, NULL, 0, NULL);
+    // Execute with negative
+    int result1 = get_reminder_by_index(-1, NULL, NULL, 0, NULL);
+    // Execute with out of range
+    int result2 = get_reminder_by_index(100, NULL, NULL, 0, NULL);
 
-  // Verify
-  EXPECT_EQ(result1, REMINDER_NOT_FOUND);
-  EXPECT_EQ(result2, REMINDER_NOT_FOUND);
+    // Verify
+    EXPECT_EQ(result1, REMINDER_NOT_FOUND);
+    EXPECT_EQ(result2, REMINDER_NOT_FOUND);
 }
 
 /**
@@ -421,33 +421,33 @@ TEST_F(CarMaintenanceTest, GetReminderByIndex_InvalidIndex_ReturnsNotFound)
  */
 TEST_F(CarMaintenanceTest, ReminderCRUD_FullCycle_Works)
 {
-  // CREATE
-  ReminderInput add_input = {"CRUD Test", 50};
-  ReminderResult create_result = add_reminder_from_input(&add_input);
-  EXPECT_EQ(create_result.status, REMINDER_SUCCESS);
-  int id = create_result.reminder_id;
+    // CREATE
+    ReminderInput add_input = {"CRUD Test", 50};
+    ReminderResult create_result = add_reminder_from_input(&add_input);
+    EXPECT_EQ(create_result.status, REMINDER_SUCCESS);
+    int id = create_result.reminder_id;
 
-  // READ
-  char desc[50];
-  int priority;
-  EXPECT_EQ(get_reminder_by_index(0, NULL, desc, sizeof(desc), &priority), REMINDER_SUCCESS);
-  EXPECT_STREQ(desc, "CRUD Test");
-  EXPECT_EQ(priority, 50);
+    // READ
+    char desc[50];
+    int priority;
+    EXPECT_EQ(get_reminder_by_index(0, NULL, desc, sizeof(desc), &priority), REMINDER_SUCCESS);
+    EXPECT_STREQ(desc, "CRUD Test");
+    EXPECT_EQ(priority, 50);
 
-  // UPDATE
-  ReminderEditInput edit_input = {id, "Updated CRUD", 100};
-  ReminderResult update_result = edit_reminder_from_input(&edit_input);
-  EXPECT_EQ(update_result.status, REMINDER_SUCCESS);
+    // UPDATE
+    ReminderEditInput edit_input = {id, "Updated CRUD", 100};
+    ReminderResult update_result = edit_reminder_from_input(&edit_input);
+    EXPECT_EQ(update_result.status, REMINDER_SUCCESS);
 
-  get_reminder_by_index(0, NULL, desc, sizeof(desc), &priority);
-  EXPECT_STREQ(desc, "Updated CRUD");
-  EXPECT_EQ(priority, 100);
+    get_reminder_by_index(0, NULL, desc, sizeof(desc), &priority);
+    EXPECT_STREQ(desc, "Updated CRUD");
+    EXPECT_EQ(priority, 100);
 
-  // DELETE
-  ReminderDeleteInput del_input = {id};
-  ReminderResult delete_result = delete_reminder_from_input(&del_input);
-  EXPECT_EQ(delete_result.status, REMINDER_SUCCESS);
-  EXPECT_EQ(get_reminder_count(), 0);
+    // DELETE
+    ReminderDeleteInput del_input = {id};
+    ReminderResult delete_result = delete_reminder_from_input(&del_input);
+    EXPECT_EQ(delete_result.status, REMINDER_SUCCESS);
+    EXPECT_EQ(get_reminder_count(), 0);
 }
 
 /**
@@ -455,19 +455,19 @@ TEST_F(CarMaintenanceTest, ReminderCRUD_FullCycle_Works)
  */
 TEST_F(CarMaintenanceTest, ReminderFromInput_ErrorMessages_AreInformative)
 {
-  // Test various error scenarios
-  ReminderResult r1 = add_reminder_from_input(NULL);
-  EXPECT_TRUE(strlen(r1.error_msg) > 0);
-  EXPECT_TRUE(strstr(r1.error_msg, "NULL") != NULL);
+    // Test various error scenarios
+    ReminderResult r1 = add_reminder_from_input(NULL);
+    EXPECT_TRUE(strlen(r1.error_msg) > 0);
+    EXPECT_TRUE(strstr(r1.error_msg, "NULL") != NULL);
 
-  ReminderInput empty_input = {"", 1};
-  ReminderResult r2 = add_reminder_from_input(&empty_input);
-  EXPECT_TRUE(strlen(r2.error_msg) > 0);
+    ReminderInput empty_input = {"", 1};
+    ReminderResult r2 = add_reminder_from_input(&empty_input);
+    EXPECT_TRUE(strlen(r2.error_msg) > 0);
 
-  ReminderEditInput invalid_edit = {9999, "Test", 1};
-  ReminderResult r3 = edit_reminder_from_input(&invalid_edit);
-  EXPECT_TRUE(strlen(r3.error_msg) > 0);
-  EXPECT_TRUE(strstr(r3.error_msg, "not found") != NULL);
+    ReminderEditInput invalid_edit = {9999, "Test", 1};
+    ReminderResult r3 = edit_reminder_from_input(&invalid_edit);
+    EXPECT_TRUE(strlen(r3.error_msg) > 0);
+    EXPECT_TRUE(strstr(r3.error_msg, "not found") != NULL);
 }
 
 /**
@@ -475,18 +475,18 @@ TEST_F(CarMaintenanceTest, ReminderFromInput_ErrorMessages_AreInformative)
  */
 TEST_F(CarMaintenanceTest, SecureClearReminders_ResetsState_Reminder)
 {
-  // Add some reminders
-  ReminderInput input = {"Test Reminder", 10};
-  add_reminder_from_input(&input);
-  add_reminder_from_input(&input);
-  add_reminder_from_input(&input);
+    // Add some reminders
+    ReminderInput input = {"Test Reminder", 10};
+    add_reminder_from_input(&input);
+    add_reminder_from_input(&input);
+    add_reminder_from_input(&input);
 
-  ASSERT_EQ(get_reminder_count(), 3);
+    ASSERT_EQ(get_reminder_count(), 3);
 
-  // Execute
-  secure_clear_reminders();
+    // Execute
+    secure_clear_reminders();
 
-  // Verify
-  EXPECT_EQ(get_reminder_count(), 0);
-  EXPECT_EQ(get_reminder_by_index(0, NULL, NULL, 0, NULL), REMINDER_NOT_FOUND);
+    // Verify
+    EXPECT_EQ(get_reminder_count(), 0);
+    EXPECT_EQ(get_reminder_by_index(0, NULL, NULL, 0, NULL), REMINDER_NOT_FOUND);
 }
