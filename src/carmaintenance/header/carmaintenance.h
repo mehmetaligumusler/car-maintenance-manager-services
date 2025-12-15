@@ -16,6 +16,22 @@
 
 #define TABLE_SIZE 100
 
+// ==================== Return Codes for Testable Functions ====================
+// Login/Register return codes
+#define LOGIN_SUCCESS 1
+#define LOGIN_FAILED 0
+#define LOGIN_MEMORY_ERROR -1
+#define REGISTER_SUCCESS 1
+#define REGISTER_FAILED 0
+
+// Service operation return codes
+#define SERVICE_SUCCESS 1
+#define SERVICE_FAILED 0
+#define SERVICE_NOT_FOUND -1
+#define SERVICE_FULL -2
+#define SERVICE_INVALID_INPUT -3
+#define SERVICE_DB_ERROR -4
+
 /**
  * @brief User data structure to store username, password, and occupancy status.
  */
@@ -80,40 +96,13 @@ bool authenticateUser(const char *username, const char *password);
  */
 int generateUserID(const char *username);
 
-// ==================== Login/Register Return Codes ====================
-#define LOGIN_SUCCESS 1
-#define LOGIN_FAILED 0
-#define LOGIN_MEMORY_ERROR -1
-
-#define REGISTER_SUCCESS 1
-#define REGISTER_FAILED 0
-#define REGISTER_MEMORY_ERROR -1
-
 /**
- * @brief Internal testable login function with provided credentials.
- * @param username The username to authenticate.
- * @param password The password to authenticate.
- * @return LOGIN_SUCCESS (1) on success, LOGIN_FAILED (0) on invalid credentials,
- *         LOGIN_MEMORY_ERROR (-1) on memory allocation failure.
- */
-int login_with_credentials(const char *username, const char *password);
-
-/**
- * @brief Login function for the user (interactive - prompts for input).
+ * @brief Login function for the user.
  */
 void login();
 
 /**
- * @brief Internal testable register function with provided credentials.
- * @param username The username to register.
- * @param password The password for the new user.
- * @return REGISTER_SUCCESS (1) on success, REGISTER_FAILED (0) on failure,
- *         REGISTER_MEMORY_ERROR (-1) on memory allocation failure.
- */
-int register_user_with_credentials(const char *username, const char *password);
-
-/**
- * @brief Registers a new user (interactive - prompts for input).
+ * @brief Registers a new user.
  */
 void register_user();
 
@@ -155,6 +144,28 @@ void delete_service_entry();
 void save_service_history();
 /// @brief Loads service history from database
 void load_service_history();
+
+// ==================== Testable Service Functions ====================
+/// @brief Logs a service with provided data (testable version)
+/// @return SERVICE_SUCCESS on success, error code on failure
+int log_service_with_data(const char *date, const char *type, const char *provider, double cost);
+
+/// @brief Edits a service with provided data (testable version)
+/// @return SERVICE_SUCCESS on success, SERVICE_NOT_FOUND if ID not found
+int edit_service_with_data(int id, const char *newType, const char *newProvider, double newCost);
+
+/// @brief Deletes a service by ID (testable version)
+/// @return SERVICE_SUCCESS on success, SERVICE_NOT_FOUND if ID not found
+int delete_service_by_id(int id);
+
+// ==================== Testable Login/Register Functions ====================
+/// @brief Login with credentials (testable version)
+/// @return LOGIN_SUCCESS on success, LOGIN_FAILED on failure
+int login_with_credentials(const char *username, const char *password);
+
+/// @brief Register user with credentials (testable version)
+/// @return LOGIN_SUCCESS on success, LOGIN_FAILED on failure
+int register_user_with_credentials(const char *username, const char *password);
 
 // ==================== Maintenance Reminders Functions ====================
 /// @brief Adds a new maintenance reminder

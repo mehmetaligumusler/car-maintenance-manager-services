@@ -708,6 +708,59 @@ int login_with_credentials(const char *username, const char *password)
 }
 
 /**
+ * @brief Registers a user with provided credentials (testable version).
+ *
+ * @param username Username for the new user
+ * @param password Password for the new user
+ * @return REGISTER_SUCCESS on success, REGISTER_FAILED on failure
+ */
+int register_user_with_credentials(const char *username, const char *password)
+{
+  OBFUSCATED_FUNCTION_ENTRY();
+
+  // Input validation
+  OBFUSCATED_IF(username == nullptr || password == nullptr)
+  {
+    OBFUSCATED_FUNCTION_EXIT();
+    return REGISTER_FAILED;
+  }
+
+  OBFUSCATED_IF(strlen(username) == 0 || strlen(password) == 0)
+  {
+    OBFUSCATED_FUNCTION_EXIT();
+    return REGISTER_FAILED;
+  }
+
+  // Use secure strings for sensitive data
+  SecureString *username_str = secure_string_create(30);
+  SecureString *password_str = secure_string_create(30);
+
+  OBFUSCATED_IF(username_str == nullptr || password_str == nullptr)
+  {
+    if (username_str)
+      secure_string_destroy(username_str);
+    if (password_str)
+      secure_string_destroy(password_str);
+    OBFUSCATED_FUNCTION_EXIT();
+    return REGISTER_FAILED;
+  }
+
+  // Set secure strings
+  secure_string_set(username_str, username);
+  secure_string_set(password_str, password);
+
+  // Register user
+  bool register_result = addUser(secure_string_get(username_str), secure_string_get(password_str));
+
+  // Clean up secure strings
+  secure_string_destroy(username_str);
+  secure_string_destroy(password_str);
+
+  OBFUSCATED_FUNCTION_EXIT();
+  return register_result ? REGISTER_SUCCESS : REGISTER_FAILED;
+}
+
+/**
  * @brief Prompts for login credentials and attempts to authenticate the user.
  */
 void login()
@@ -732,20 +785,10 @@ void login()
 }
 
 /**
- * @brief Internal testable register function with provided credentials.
- * @param username The username to register.
- * @param password The password for the new user.
- * @return REGISTER_SUCCESS (1) on success, REGISTER_FAILED (0) on failure,
- *         REGISTER_MEMORY_ERROR (-1) on memory allocation failure.
+ * @brief Prompts for new user credentials and registers the user.
  */
-int register_user_with_credentials(const char *username, const char *password)
+void register_user()
 {
-  // Input validation
-  if (username == nullptr || password == nullptr)
-  {
-    return REGISTER_FAILED;
-  }
-
   // Use secure strings for sensitive data
   SecureString *username_str = secure_string_create(30);
   SecureString *password_str = secure_string_create(30);
@@ -757,37 +800,9 @@ int register_user_with_credentials(const char *username, const char *password)
       secure_string_destroy(username_str);
     if (password_str)
       secure_string_destroy(password_str);
-    return REGISTER_MEMORY_ERROR;
+    return;
   }
 
-  // Set secure strings
-  secure_string_set(username_str, username);
-  secure_string_set(password_str, password);
-
-  // Register user
-  bool register_result = addUser(secure_string_get(username_str), secure_string_get(password_str));
-
-  // Clean up secure strings
-  secure_string_destroy(username_str);
-  secure_string_destroy(password_str);
-
-  if (register_result)
-  {
-    printf("User registered successfully.\n");
-    return REGISTER_SUCCESS;
-  }
-  else
-  {
-    printf("User registration failed.\n");
-    return REGISTER_FAILED;
-  }
-}
-
-/**
- * @brief Prompts for new user credentials and registers the user.
- */
-void register_user()
-{
   char temp_username[30], temp_password[30];
 
   printf("Username: ");
@@ -799,12 +814,29 @@ void register_user()
   printf("Password: ");
   secure_password_input(temp_password, sizeof(temp_password));
 
-  // Use testable register function
-  register_user_with_credentials(temp_username, temp_password);
+  // Set secure strings
+  secure_string_set(username_str, temp_username);
+  secure_string_set(password_str, temp_password);
 
   // Clear temporary buffers
   secure_memzero(temp_username, sizeof(temp_username));
   secure_memzero(temp_password, sizeof(temp_password));
+
+  // Register user
+  bool register_result = addUser(secure_string_get(username_str), secure_string_get(password_str));
+
+  if (register_result)
+  {
+    printf("User registered successfully.\n");
+  }
+  else
+  {
+    printf("User registration failed.\n");
+  }
+
+  // Clean up secure strings
+  secure_string_destroy(username_str);
+  secure_string_destroy(password_str);
 }
 
 /**
