@@ -1438,3 +1438,753 @@ TEST_F(CarMaintenanceTest, GuestMode_DoesNotAffectUserTable)
     EXPECT_EQ(occupiedBefore, occupiedAfter)
         << "Guest mode should not change table";
 }
+
+// ============================================================================
+// AUTHENTICATEUSER_INTERNAL TESTS (DEPENDENCY INJECTION PATTERN)
+// ============================================================================
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 19: authenticateUser_internal Mock Table Tests (8 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test authenticateUser_internal with mock table - valid credentials
+ * @test Verifies internal function works with injected table
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUserInternal_MockTable_ValidCredentials)
+{
+    // Arrange - Create mock user table
+    User mockTable[TABLE_SIZE];
+    memset(mockTable, 0, sizeof(mockTable));
+
+    // Add test user to mock table manually
+    int testIndex = hashFunction1("mockuser") % TABLE_SIZE;
+    strcpy(mockTable[testIndex].username, "mockuser");
+    strcpy(mockTable[testIndex].password, "mockpass");
+    mockTable[testIndex].isOccupied = true;
+
+    // Act
+    bool result = authenticateUser_internal(mockTable, TABLE_SIZE, "mockuser", "mockpass");
+
+    // Assert
+    EXPECT_TRUE(result) << "Mock table authentication should succeed";
+}
+
+/**
+ * @brief Test authenticateUser_internal with empty mock table
+ * @test Verifies function handles empty table gracefully
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUserInternal_EmptyMockTable_ReturnsFalse)
+{
+    // Arrange - Empty mock table
+    User mockTable[TABLE_SIZE];
+    memset(mockTable, 0, sizeof(mockTable));
+
+    // Act
+    bool result = authenticateUser_internal(mockTable, TABLE_SIZE, "anyuser", "anypass");
+
+    // Assert
+    EXPECT_FALSE(result) << "Empty mock table should fail authentication";
+}
+
+/**
+ * @brief Test authenticateUser_internal with wrong password in mock table
+ * @test Verifies password validation with injected table
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUserInternal_MockTable_WrongPassword)
+{
+    // Arrange
+    User mockTable[TABLE_SIZE];
+    memset(mockTable, 0, sizeof(mockTable));
+
+    int testIndex = hashFunction1("secureuser") % TABLE_SIZE;
+    strcpy(mockTable[testIndex].username, "secureuser");
+    strcpy(mockTable[testIndex].password, "correctpass");
+    mockTable[testIndex].isOccupied = true;
+
+    // Act
+    bool result = authenticateUser_internal(mockTable, TABLE_SIZE, "secureuser", "wrongpass");
+
+    // Assert
+    EXPECT_FALSE(result) << "Wrong password should fail even in mock table";
+}
+
+/**
+ * @brief Test authenticateUser_internal with null parameters
+ * @test Verifies null safety of internal function
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUserInternal_NullUsername_ReturnsFalse)
+{
+    // Arrange
+    User mockTable[TABLE_SIZE];
+    memset(mockTable, 0, sizeof(mockTable));
+
+    // Act
+    bool result = authenticateUser_internal(mockTable, TABLE_SIZE, nullptr, "password");
+
+    // Assert
+    EXPECT_FALSE(result) << "Null username should fail";
+}
+
+/**
+ * @brief Test authenticateUser_internal with null password
+ * @test Verifies null password handling
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUserInternal_NullPassword_ReturnsFalse)
+{
+    // Arrange
+    User mockTable[TABLE_SIZE];
+    memset(mockTable, 0, sizeof(mockTable));
+
+    // Act
+    bool result = authenticateUser_internal(mockTable, TABLE_SIZE, "user", nullptr);
+
+    // Assert
+    EXPECT_FALSE(result) << "Null password should fail";
+}
+
+/**
+ * @brief Test authenticateUser_internal with multiple users in mock table
+ * @test Verifies correct user lookup with multiple entries
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUserInternal_MockTable_MultipleUsers)
+{
+    // Arrange
+    User mockTable[TABLE_SIZE];
+    memset(mockTable, 0, sizeof(mockTable));
+
+    // Add multiple users
+    int idx1 = hashFunction1("user1") % TABLE_SIZE;
+    strcpy(mockTable[idx1].username, "user1");
+    strcpy(mockTable[idx1].password, "pass1");
+    mockTable[idx1].isOccupied = true;
+
+    int idx2 = hashFunction1("user2") % TABLE_SIZE;
+    // Handle collision if same index
+    if (idx2 == idx1)
+    {
+        idx2 = (idx2 + hashFunction2("user2")) % TABLE_SIZE;
+    }
+    strcpy(mockTable[idx2].username, "user2");
+    strcpy(mockTable[idx2].password, "pass2");
+    mockTable[idx2].isOccupied = true;
+
+    // Act
+    bool result1 = authenticateUser_internal(mockTable, TABLE_SIZE, "user1", "pass1");
+    bool result2 = authenticateUser_internal(mockTable, TABLE_SIZE, "user2", "pass2");
+    bool resultWrong = authenticateUser_internal(mockTable, TABLE_SIZE, "user1", "pass2");
+
+    // Assert
+    EXPECT_TRUE(result1) << "User1 should authenticate";
+    EXPECT_TRUE(result2) << "User2 should authenticate";
+    EXPECT_FALSE(resultWrong) << "Wrong password should fail";
+}
+
+/**
+ * @brief Test authenticateUser_internal with collision handling
+ * @test Verifies double hashing works with mock table using hash function
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUserInternal_MockTable_CollisionResolution)
+{
+    // Arrange
+    User mockTable[TABLE_SIZE];
+    memset(mockTable, 0, sizeof(mockTable));
+
+    // Use hash function to determine correct index
+    const char *user1 = "testcol1";
+    const char *user2 = "testcol2";
+
+    int idx1 = hashFunction1(user1) % TABLE_SIZE;
+    strcpy(mockTable[idx1].username, user1);
+    strcpy(mockTable[idx1].password, "pass1");
+    mockTable[idx1].isOccupied = true;
+
+    int idx2 = hashFunction1(user2) % TABLE_SIZE;
+    if (idx2 == idx1)
+    {
+        idx2 = (idx2 + hashFunction2(user2)) % TABLE_SIZE;
+    }
+    strcpy(mockTable[idx2].username, user2);
+    strcpy(mockTable[idx2].password, "pass2");
+    mockTable[idx2].isOccupied = true;
+
+    // Act
+    bool result1 = authenticateUser_internal(mockTable, TABLE_SIZE, user1, "pass1");
+    bool result2 = authenticateUser_internal(mockTable, TABLE_SIZE, user2, "pass2");
+
+    // Assert
+    EXPECT_TRUE(result1) << "First user should authenticate";
+    EXPECT_TRUE(result2) << "Second user should authenticate with probing";
+}
+
+/**
+ * @brief Test authenticateUser_internal with small table size
+ * @test Verifies function works with different table sizes
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUserInternal_SmallTable_Works)
+{
+    // Arrange - Small mock table
+    const size_t SMALL_SIZE = 10;
+    User smallTable[SMALL_SIZE];
+    memset(smallTable, 0, sizeof(smallTable));
+
+    strcpy(smallTable[0].username, "smalluser");
+    strcpy(smallTable[0].password, "smallpass");
+    smallTable[0].isOccupied = true;
+
+    // Act
+    bool result = authenticateUser_internal(smallTable, SMALL_SIZE, "smalluser", "smallpass");
+
+    // Assert
+    EXPECT_TRUE(result) << "Should work with small table";
+}
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 20: authenticateUser Wrapper Compatibility Tests (4 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test authenticateUser wrapper still works with global table
+ * @test Verifies backward compatibility
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUser_Wrapper_UsesGlobalTable)
+{
+    // Arrange
+    ASSERT_TRUE(addUser("globaluser", "globalpass"));
+
+    // Act
+    bool result = authenticateUser("globaluser", "globalpass");
+
+    // Assert
+    EXPECT_TRUE(result) << "Wrapper should use global userTable";
+}
+
+/**
+ * @brief Test authenticateUser wrapper with non-existent user
+ * @test Verifies wrapper delegates correctly
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUser_Wrapper_NonExistentUser)
+{
+    // Act
+    bool result = authenticateUser("nonexistent", "password");
+
+    // Assert
+    EXPECT_FALSE(result) << "Wrapper should handle non-existent users";
+}
+
+/**
+ * @brief Test both functions produce same result for same data
+ * @test Verifies consistency between wrapper and internal
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUser_WrapperAndInternal_Consistent)
+{
+    // Arrange
+    ASSERT_TRUE(addUser("consistentuser", "consistentpass"));
+
+    // Act
+    bool wrapperResult = authenticateUser("consistentuser", "consistentpass");
+    bool internalResult = authenticateUser_internal(userTable, TABLE_SIZE,
+                                                    "consistentuser", "consistentpass");
+
+    // Assert
+    EXPECT_EQ(wrapperResult, internalResult)
+        << "Wrapper and internal should produce same result";
+    EXPECT_TRUE(wrapperResult) << "Both should succeed";
+}
+
+/**
+ * @brief Test wrapper doesn't modify global table
+ * @test Verifies read-only behavior
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUser_Wrapper_DoesNotModifyTable)
+{
+    // Arrange
+    ASSERT_TRUE(addUser("readonly", "readpass"));
+
+    // Get initial state
+    int initialOccupied = 0;
+    for (int i = 0; i < TABLE_SIZE; i++)
+    {
+        if (userTable[i].isOccupied)
+            initialOccupied++;
+    }
+
+    // Act
+    authenticateUser("readonly", "readpass");
+    authenticateUser("nonexistent", "fake");
+
+    // Assert
+    int finalOccupied = 0;
+    for (int i = 0; i < TABLE_SIZE; i++)
+    {
+        if (userTable[i].isOccupied)
+            finalOccupied++;
+    }
+    EXPECT_EQ(initialOccupied, finalOccupied)
+        << "Authentication should not modify table";
+}
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 21: Isolated Testing Without Database (5 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test authentication logic without database dependency
+ * @test Verifies pure in-memory testing is possible
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUserInternal_NoDatabase_PureLogic)
+{
+    // Arrange - Pure in-memory table, no DB calls
+    User pureTable[TABLE_SIZE];
+    memset(pureTable, 0, sizeof(pureTable));
+
+    // Use hash function to determine correct index
+    const char *username = "pureuser";
+    int idx = hashFunction1(username) % TABLE_SIZE;
+    strcpy(pureTable[idx].username, username);
+    strcpy(pureTable[idx].password, "purepass");
+    pureTable[idx].isOccupied = true;
+
+    // Act - No database initialized
+    bool result = authenticateUser_internal(pureTable, TABLE_SIZE, username, "purepass");
+
+    // Assert - Works without DB for in-memory match
+    EXPECT_TRUE(result) << "Should work without database for exact match";
+}
+
+/**
+ * @brief Test edge case with all table slots occupied
+ * @test Verifies behavior with full mock table using proper hashing
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUserInternal_FullTable_FindsUser)
+{
+    // Arrange - Fill table using hash function
+    User fullTable[TABLE_SIZE];
+    memset(fullTable, 0, sizeof(fullTable));
+
+    // Add users using hash function
+    for (int i = 0; i < TABLE_SIZE; i++)
+    {
+        char username[30];
+        snprintf(username, sizeof(username), "user%d", i);
+
+        int idx = hashFunction1(username) % TABLE_SIZE;
+        int step = hashFunction2(username);
+
+        // Find free slot with collision resolution
+        for (int j = 0; j < TABLE_SIZE; j++)
+        {
+            int newIdx = (idx + j * step) % TABLE_SIZE;
+            if (!fullTable[newIdx].isOccupied)
+            {
+                strcpy(fullTable[newIdx].username, username);
+                snprintf(fullTable[newIdx].password, sizeof(fullTable[newIdx].password), "pass%d", i);
+                fullTable[newIdx].isOccupied = true;
+                break;
+            }
+        }
+    }
+
+    // Act - Find user
+    bool result = authenticateUser_internal(fullTable, TABLE_SIZE, "user50", "pass50");
+
+    // Assert
+    EXPECT_TRUE(result) << "Should find user in full table";
+}
+
+/**
+ * @brief Test performance with large mock dataset
+ * @test Verifies function scales with injected data using proper hashing
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUserInternal_LargeDataset_Performs)
+{
+    // Arrange - Add many users to mock table
+    User largeTable[TABLE_SIZE];
+    memset(largeTable, 0, sizeof(largeTable));
+
+    // Add 50 users using double hashing
+    for (int i = 0; i < 50 && i < TABLE_SIZE; i++)
+    {
+        char username[30];
+        snprintf(username, sizeof(username), "loaduser%d", i);
+
+        int idx = hashFunction1(username) % TABLE_SIZE;
+        int step = hashFunction2(username);
+
+        // Handle collisions with double hashing (not linear probing)
+        for (int j = 0; j < TABLE_SIZE; j++)
+        {
+            int newIdx = (idx + j * step) % TABLE_SIZE;
+            if (!largeTable[newIdx].isOccupied)
+            {
+                strcpy(largeTable[newIdx].username, username);
+                snprintf(largeTable[newIdx].password, sizeof(largeTable[newIdx].password), "loadpass%d", i);
+                largeTable[newIdx].isOccupied = true;
+                break;
+            }
+        }
+    }
+
+    // Act - Authenticate multiple users
+    bool result1 = authenticateUser_internal(largeTable, TABLE_SIZE, "loaduser0", "loadpass0");
+    bool result2 = authenticateUser_internal(largeTable, TABLE_SIZE, "loaduser25", "loadpass25");
+    bool result3 = authenticateUser_internal(largeTable, TABLE_SIZE, "loaduser49", "loadpass49");
+
+    // Assert
+    EXPECT_TRUE(result1) << "Should find first user";
+    EXPECT_TRUE(result2) << "Should find middle user";
+    EXPECT_TRUE(result3) << "Should find last user";
+}
+
+/**
+ * @brief Test mock table isolation between test runs
+ * @test Verifies mock tables don't interfere with each other
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUserInternal_MockIsolation_Independent)
+{
+    // Test 1 - Create mock table
+    User mockTable1[TABLE_SIZE];
+    memset(mockTable1, 0, sizeof(mockTable1));
+    strcpy(mockTable1[0].username, "isolated1");
+    strcpy(mockTable1[0].password, "pass1");
+    mockTable1[0].isOccupied = true;
+
+    bool result1 = authenticateUser_internal(mockTable1, TABLE_SIZE, "isolated1", "pass1");
+
+    // Test 2 - Create different mock table
+    User mockTable2[TABLE_SIZE];
+    memset(mockTable2, 0, sizeof(mockTable2));
+    strcpy(mockTable2[0].username, "isolated2");
+    strcpy(mockTable2[0].password, "pass2");
+    mockTable2[0].isOccupied = true;
+
+    bool result2 = authenticateUser_internal(mockTable2, TABLE_SIZE, "isolated2", "pass2");
+    bool crossTest = authenticateUser_internal(mockTable2, TABLE_SIZE, "isolated1", "pass1");
+
+    // Assert
+    EXPECT_TRUE(result1) << "First mock should authenticate its user";
+    EXPECT_TRUE(result2) << "Second mock should authenticate its user";
+    EXPECT_FALSE(crossTest) << "Second mock should not find first user";
+}
+
+/**
+ * @brief Test deterministic behavior with same mock table
+ * @test Verifies repeatable results
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUserInternal_Deterministic_SameResults)
+{
+    // Arrange
+    User mockTable[TABLE_SIZE];
+    memset(mockTable, 0, sizeof(mockTable));
+
+    strcpy(mockTable[10].username, "deteruser");
+    strcpy(mockTable[10].password, "deterpass");
+    mockTable[10].isOccupied = true;
+
+    // Act - Call multiple times
+    bool result1 = authenticateUser_internal(mockTable, TABLE_SIZE, "deteruser", "deterpass");
+    bool result2 = authenticateUser_internal(mockTable, TABLE_SIZE, "deteruser", "deterpass");
+    bool result3 = authenticateUser_internal(mockTable, TABLE_SIZE, "deteruser", "deterpass");
+
+    // Assert - All should be identical
+    EXPECT_TRUE(result1);
+    EXPECT_TRUE(result2);
+    EXPECT_TRUE(result3);
+    EXPECT_EQ(result1, result2);
+    EXPECT_EQ(result2, result3);
+}
+
+// ==================== login_with_credentials Tests ====================
+
+/**
+ * @brief Test login_with_credentials with valid credentials
+ * @test Verifies successful login returns LOGIN_SUCCESS
+ */
+TEST_F(CarMaintenanceTest, LoginWithCredentials_ValidUser_ReturnsSuccess)
+{
+    // Arrange - First register a user in the database
+    const char *username = "logintest_user";
+    const char *password = "SecurePass123!";
+    bool addResult = addUser(username, password);
+    ASSERT_TRUE(addResult) << "User registration should succeed";
+
+    // Act
+    int result = login_with_credentials(username, password);
+
+    // Assert
+    EXPECT_EQ(result, LOGIN_SUCCESS) << "Login should succeed with valid credentials";
+}
+
+/**
+ * @brief Test login_with_credentials with wrong password
+ * @test Verifies failed login returns LOGIN_FAILED
+ */
+TEST_F(CarMaintenanceTest, LoginWithCredentials_WrongPassword_ReturnsFailed)
+{
+    // Arrange
+    const char *username = "logintest_wrongpw";
+    const char *password = "CorrectPass123!";
+    bool addResult = addUser(username, password);
+    ASSERT_TRUE(addResult) << "User registration should succeed";
+
+    // Act
+    int result = login_with_credentials(username, "WrongPassword");
+
+    // Assert
+    EXPECT_EQ(result, LOGIN_FAILED) << "Login should fail with wrong password";
+}
+
+/**
+ * @brief Test login_with_credentials with non-existent user
+ * @test Verifies login with non-existent user returns LOGIN_FAILED
+ */
+TEST_F(CarMaintenanceTest, LoginWithCredentials_NonExistentUser_ReturnsFailed)
+{
+    // Act
+    int result = login_with_credentials("nonexistent_user_xyz", "anypassword");
+
+    // Assert
+    EXPECT_EQ(result, LOGIN_FAILED) << "Login should fail for non-existent user";
+}
+
+/**
+ * @brief Test login_with_credentials with NULL username
+ * @test Verifies NULL username is handled safely
+ */
+TEST_F(CarMaintenanceTest, LoginWithCredentials_NullUsername_ReturnsFailed)
+{
+    // Act
+    int result = login_with_credentials(NULL, "password");
+
+    // Assert
+    EXPECT_EQ(result, LOGIN_FAILED) << "Login should fail with NULL username";
+}
+
+/**
+ * @brief Test login_with_credentials with NULL password
+ * @test Verifies NULL password is handled safely
+ */
+TEST_F(CarMaintenanceTest, LoginWithCredentials_NullPassword_ReturnsFailed)
+{
+    // Arrange
+    const char *username = "logintest_nullpw";
+    addUser(username, "somepass");
+
+    // Act
+    int result = login_with_credentials(username, NULL);
+
+    // Assert
+    EXPECT_EQ(result, LOGIN_FAILED) << "Login should fail with NULL password";
+}
+
+/**
+ * @brief Test login_with_credentials with empty username
+ * @test Verifies empty username is handled correctly
+ */
+TEST_F(CarMaintenanceTest, LoginWithCredentials_EmptyUsername_ReturnsFailed)
+{
+    // Act
+    int result = login_with_credentials("", "password");
+
+    // Assert
+    EXPECT_EQ(result, LOGIN_FAILED) << "Login should fail with empty username";
+}
+
+/**
+ * @brief Test login_with_credentials with empty password
+ * @test Verifies empty password is handled correctly
+ */
+TEST_F(CarMaintenanceTest, LoginWithCredentials_EmptyPassword_ReturnsFailed)
+{
+    // Arrange
+    const char *username = "logintest_emptypw";
+    addUser(username, "realpass");
+
+    // Act
+    int result = login_with_credentials(username, "");
+
+    // Assert
+    EXPECT_EQ(result, LOGIN_FAILED) << "Login should fail with empty password";
+}
+
+/**
+ * @brief Test login_with_credentials with case sensitive username
+ * @test Verifies case sensitivity in login
+ */
+TEST_F(CarMaintenanceTest, LoginWithCredentials_CaseSensitive_ReturnsFailed)
+{
+    // Arrange
+    const char *username = "LoginTestCaseUser";
+    const char *password = "TestPass123!";
+    addUser(username, password);
+
+    // Act - Try to login with different case
+    int result = login_with_credentials("logintestcaseuser", password);
+
+    // Assert - Should fail due to case sensitivity
+    EXPECT_EQ(result, LOGIN_FAILED) << "Login should be case sensitive";
+}
+
+// ==================== register_user_with_credentials Tests ====================
+
+/**
+ * @brief Test register_user_with_credentials with valid credentials
+ * @test Verifies successful registration returns REGISTER_SUCCESS
+ */
+TEST_F(CarMaintenanceTest, RegisterUserWithCredentials_ValidData_ReturnsSuccess)
+{
+    // Act
+    int result = register_user_with_credentials("newreguser1", "StrongPass123!");
+
+    // Assert
+    EXPECT_EQ(result, REGISTER_SUCCESS) << "Registration should succeed with valid data";
+
+    // Verify user can login
+    bool authResult = authenticateUser("newreguser1", "StrongPass123!");
+    EXPECT_TRUE(authResult) << "Newly registered user should be able to authenticate";
+}
+
+/**
+ * @brief Test register_user_with_credentials with duplicate username
+ * @test Verifies duplicate registration returns REGISTER_FAILED
+ */
+TEST_F(CarMaintenanceTest, RegisterUserWithCredentials_DuplicateUsername_ReturnsFailed)
+{
+    // Arrange - First register successfully
+    const char *username = "duplicate_reg_user";
+    int firstResult = register_user_with_credentials(username, "FirstPass123!");
+    ASSERT_EQ(firstResult, REGISTER_SUCCESS) << "First registration should succeed";
+
+    // Act - Try to register again with same username
+    int secondResult = register_user_with_credentials(username, "SecondPass456!");
+
+    // Assert
+    EXPECT_EQ(secondResult, REGISTER_FAILED) << "Duplicate registration should fail";
+}
+
+/**
+ * @brief Test register_user_with_credentials with NULL username
+ * @test Verifies NULL username is handled safely
+ */
+TEST_F(CarMaintenanceTest, RegisterUserWithCredentials_NullUsername_ReturnsFailed)
+{
+    // Act
+    int result = register_user_with_credentials(NULL, "password");
+
+    // Assert
+    EXPECT_EQ(result, REGISTER_FAILED) << "Registration should fail with NULL username";
+}
+
+/**
+ * @brief Test register_user_with_credentials with NULL password
+ * @test Verifies NULL password is handled safely
+ */
+TEST_F(CarMaintenanceTest, RegisterUserWithCredentials_NullPassword_ReturnsFailed)
+{
+    // Act
+    int result = register_user_with_credentials("validuser", NULL);
+
+    // Assert
+    EXPECT_EQ(result, REGISTER_FAILED) << "Registration should fail with NULL password";
+}
+
+/**
+ * @brief Test register_user_with_credentials with empty username
+ * @test Verifies empty username handling (db may accept or reject)
+ */
+TEST_F(CarMaintenanceTest, RegisterUserWithCredentials_EmptyUsername_Handled)
+{
+    // Act
+    int result = register_user_with_credentials("", "password");
+
+    // Assert - Either success or fail is acceptable, just shouldn't crash
+    EXPECT_TRUE(result == REGISTER_SUCCESS || result == REGISTER_FAILED)
+        << "Should handle empty username without crash";
+}
+
+/**
+ * @brief Test register_user_with_credentials with empty password
+ * @test Verifies empty password handling (db may accept or reject)
+ */
+TEST_F(CarMaintenanceTest, RegisterUserWithCredentials_EmptyPassword_Handled)
+{
+    // Act
+    int result = register_user_with_credentials("emptypassuser", "");
+
+    // Assert - Either success or fail is acceptable, just shouldn't crash
+    EXPECT_TRUE(result == REGISTER_SUCCESS || result == REGISTER_FAILED)
+        << "Should handle empty password without crash";
+}
+
+/**
+ * @brief Test register then login flow
+ * @test Verifies complete registration-login workflow
+ */
+TEST_F(CarMaintenanceTest, RegisterThenLogin_ValidFlow_BothSucceed)
+{
+    // Arrange
+    const char *username = "flowtest_user";
+    const char *password = "FlowPass123!";
+
+    // Act - Register
+    int regResult = register_user_with_credentials(username, password);
+
+    // Act - Login with same credentials
+    int loginResult = login_with_credentials(username, password);
+
+    // Assert
+    EXPECT_EQ(regResult, REGISTER_SUCCESS) << "Registration should succeed";
+    EXPECT_EQ(loginResult, LOGIN_SUCCESS) << "Login after registration should succeed";
+}
+
+/**
+ * @brief Test register with special characters in username
+ * @test Verifies special characters are handled correctly
+ */
+TEST_F(CarMaintenanceTest, RegisterUserWithCredentials_SpecialCharsUsername_Handled)
+{
+    // Act
+    int result = register_user_with_credentials("user_test-123", "TestPass!");
+
+    // Assert - Should either succeed or fail gracefully
+    EXPECT_TRUE(result == REGISTER_SUCCESS || result == REGISTER_FAILED)
+        << "Should handle special characters without crash";
+}
+
+/**
+ * @brief Test register with very long username
+ * @test Verifies long username is handled without buffer overflow
+ */
+TEST_F(CarMaintenanceTest, RegisterUserWithCredentials_LongUsername_Handled)
+{
+    // Arrange - Create username longer than typical buffer
+    char longUsername[300];
+    memset(longUsername, 'a', 299);
+    longUsername[299] = '\0';
+
+    // Act
+    int result = register_user_with_credentials(longUsername, "TestPass!");
+
+    // Assert - Should fail gracefully without crash
+    EXPECT_TRUE(result == REGISTER_SUCCESS || result == REGISTER_FAILED)
+        << "Should handle long username without crash";
+}
+
+/**
+ * @brief Test register with very long password
+ * @test Verifies long password is handled without buffer overflow
+ */
+TEST_F(CarMaintenanceTest, RegisterUserWithCredentials_LongPassword_Handled)
+{
+    // Arrange - Create password longer than typical buffer
+    char longPassword[300];
+    memset(longPassword, 'p', 299);
+    longPassword[299] = '\0';
+
+    // Act
+    int result = register_user_with_credentials("longpwuser", longPassword);
+
+    // Assert - Should handle gracefully without crash
+    EXPECT_TRUE(result == REGISTER_SUCCESS || result == REGISTER_FAILED)
+        << "Should handle long password without crash";
+}

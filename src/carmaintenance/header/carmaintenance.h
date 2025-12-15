@@ -55,6 +55,17 @@ int hashFunction2(const char *key);
 bool addUser(const char *username, const char *password);
 
 /**
+ * @brief Authenticates a user based on username and password (internal testable version).
+ * @param userTable Pointer to user table array.
+ * @param tableSize Size of the user table.
+ * @param username Username of the user.
+ * @param password Password of the user.
+ * @return True if authentication is successful, false otherwise.
+ */
+bool authenticateUser_internal(User *userTable, size_t tableSize,
+                               const char *username, const char *password);
+
+/**
  * @brief Authenticates a user based on username and password.
  * @param username Username of the user.
  * @param password Password of the user.
@@ -69,13 +80,40 @@ bool authenticateUser(const char *username, const char *password);
  */
 int generateUserID(const char *username);
 
+// ==================== Login/Register Return Codes ====================
+#define LOGIN_SUCCESS 1
+#define LOGIN_FAILED 0
+#define LOGIN_MEMORY_ERROR -1
+
+#define REGISTER_SUCCESS 1
+#define REGISTER_FAILED 0
+#define REGISTER_MEMORY_ERROR -1
+
 /**
- * @brief Login function for the user.
+ * @brief Internal testable login function with provided credentials.
+ * @param username The username to authenticate.
+ * @param password The password to authenticate.
+ * @return LOGIN_SUCCESS (1) on success, LOGIN_FAILED (0) on invalid credentials,
+ *         LOGIN_MEMORY_ERROR (-1) on memory allocation failure.
+ */
+int login_with_credentials(const char *username, const char *password);
+
+/**
+ * @brief Login function for the user (interactive - prompts for input).
  */
 void login();
 
 /**
- * @brief Registers a new user.
+ * @brief Internal testable register function with provided credentials.
+ * @param username The username to register.
+ * @param password The password for the new user.
+ * @return REGISTER_SUCCESS (1) on success, REGISTER_FAILED (0) on failure,
+ *         REGISTER_MEMORY_ERROR (-1) on memory allocation failure.
+ */
+int register_user_with_credentials(const char *username, const char *password);
+
+/**
+ * @brief Registers a new user (interactive - prompts for input).
  */
 void register_user();
 
