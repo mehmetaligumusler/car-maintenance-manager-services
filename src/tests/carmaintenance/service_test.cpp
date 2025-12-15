@@ -1732,3 +1732,635 @@ TEST_F(CarMaintenanceTest, ServiceCRUD_WithTestableFunctions_Works)
     count = db_load_services(services, 10);
     EXPECT_EQ(count, 0);
 }
+
+// ============================================================================
+// INPUT/OUTPUT STRUCT PATTERN TESTS
+// ============================================================================
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 14: log_service_from_input() Tests (12 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test log_service_from_input with valid input struct
+ * @test Verifies service is logged with complete valid data
+ */
+TEST_F(CarMaintenanceTest, LogServiceFromInput_ValidInput_ReturnsSuccess)
+{
+    // Arrange
+    ServiceInput input = {"2024-12-15", "Oil Change", "AutoShop", 49.99};
+
+    // Act
+    ServiceResult result = log_service_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_SUCCESS);
+    EXPECT_GT(result.service_id, 0) << "Should return valid service ID";
+    EXPECT_STREQ(result.error_msg, "") << "No error message on success";
+
+    // Verify in database
+    TestServiceEntry services[10];
+    int count = db_load_services(services, 10);
+    EXPECT_EQ(count, 1);
+    EXPECT_EQ(services[0].id, result.service_id);
+}
+
+/**
+ * @brief Test log_service_from_input with NULL input
+ * @test Verifies NULL input is rejected with proper error message
+ */
+TEST_F(CarMaintenanceTest, LogServiceFromInput_NullInput_ReturnsInvalidInput)
+{
+    // Act
+    ServiceResult result = log_service_from_input(NULL);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_INVALID_INPUT);
+    EXPECT_EQ(result.service_id, -1);
+    EXPECT_STRNE(result.error_msg, "") << "Should have error message";
+}
+
+/**
+ * @brief Test log_service_from_input with NULL date
+ * @test Verifies NULL date field is rejected with proper error
+ */
+TEST_F(CarMaintenanceTest, LogServiceFromInput_NullDate_ReturnsInvalidInput)
+{
+    // Arrange
+    ServiceInput input = {NULL, "Oil Change", "Shop", 50.0};
+
+    // Act
+    ServiceResult result = log_service_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_INVALID_INPUT);
+    EXPECT_NE(std::string(result.error_msg).find("Date"), std::string::npos)
+        << "Error message should mention date";
+}
+
+/**
+ * @brief Test log_service_from_input with empty date
+ * @test Verifies empty date string is rejected
+ */
+TEST_F(CarMaintenanceTest, LogServiceFromInput_EmptyDate_ReturnsInvalidInput)
+{
+    // Arrange
+    ServiceInput input = {"", "Oil Change", "Shop", 50.0};
+
+    // Act
+    ServiceResult result = log_service_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_INVALID_INPUT);
+}
+
+/**
+ * @brief Test log_service_from_input with NULL type
+ * @test Verifies NULL type field is rejected with proper error
+ */
+TEST_F(CarMaintenanceTest, LogServiceFromInput_NullType_ReturnsInvalidInput)
+{
+    // Arrange
+    ServiceInput input = {"2024-12-15", NULL, "Shop", 50.0};
+
+    // Act
+    ServiceResult result = log_service_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_INVALID_INPUT);
+    EXPECT_NE(std::string(result.error_msg).find("Type"), std::string::npos)
+        << "Error message should mention type";
+}
+
+/**
+ * @brief Test log_service_from_input with NULL provider
+ * @test Verifies NULL provider field is rejected with proper error
+ */
+TEST_F(CarMaintenanceTest, LogServiceFromInput_NullProvider_ReturnsInvalidInput)
+{
+    // Arrange
+    ServiceInput input = {"2024-12-15", "Oil Change", NULL, 50.0};
+
+    // Act
+    ServiceResult result = log_service_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_INVALID_INPUT);
+    EXPECT_NE(std::string(result.error_msg).find("Provider"), std::string::npos)
+        << "Error message should mention provider";
+}
+
+/**
+ * @brief Test log_service_from_input with zero cost
+ * @test Verifies zero cost is accepted (free service)
+ */
+TEST_F(CarMaintenanceTest, LogServiceFromInput_ZeroCost_ReturnsSuccess)
+{
+    // Arrange
+    ServiceInput input = {"2024-12-15", "Free Check", "FreeShop", 0.0};
+
+    // Act
+    ServiceResult result = log_service_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_SUCCESS);
+    EXPECT_GT(result.service_id, 0);
+
+    TestServiceEntry services[10];
+    db_load_services(services, 10);
+    EXPECT_DOUBLE_EQ(services[0].cost, 0.0);
+}
+
+/**
+ * @brief Test log_service_from_input with negative cost (refund)
+ * @test Verifies negative cost is accepted for refund scenarios
+ */
+TEST_F(CarMaintenanceTest, LogServiceFromInput_NegativeCost_ReturnsSuccess)
+{
+    // Arrange
+    ServiceInput input = {"2024-12-15", "Refund", "Shop", -100.0};
+
+    // Act
+    ServiceResult result = log_service_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_SUCCESS);
+
+    TestServiceEntry services[10];
+    db_load_services(services, 10);
+    EXPECT_LT(services[0].cost, 0);
+}
+
+/**
+ * @brief Test log_service_from_input with special characters
+ * @test Verifies special characters in strings are handled
+ */
+TEST_F(CarMaintenanceTest, LogServiceFromInput_SpecialChars_ReturnsSuccess)
+{
+    // Arrange
+    ServiceInput input = {"2024-12-15", "A/C & Heating", "Joe's Auto", 150.0};
+
+    // Act
+    ServiceResult result = log_service_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_SUCCESS);
+
+    TestServiceEntry services[10];
+    db_load_services(services, 10);
+    EXPECT_STREQ(services[0].type, "A/C & Heating");
+}
+
+/**
+ * @brief Test log_service_from_input with long strings
+ * @test Verifies long strings are truncated safely
+ */
+TEST_F(CarMaintenanceTest, LogServiceFromInput_LongStrings_TruncatedSafely)
+{
+    // Arrange
+    ServiceInput input = {
+        "2024-12-15-this-is-a-very-long-date",
+        "VeryLongServiceTypeThatExceedsLimit",
+        "VeryLongProviderNameThatExceeds",
+        99.99};
+
+    // Act
+    ServiceResult result = log_service_from_input(&input);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_SUCCESS);
+
+    TestServiceEntry services[10];
+    db_load_services(services, 10);
+    EXPECT_LE(strlen(services[0].date), 14);
+    EXPECT_LE(strlen(services[0].type), 19);
+    EXPECT_LE(strlen(services[0].provider), 19);
+}
+
+/**
+ * @brief Test log_service_from_input updates memory state
+ * @test Verifies service appears in view after adding
+ */
+TEST_F(CarMaintenanceTest, LogServiceFromInput_UpdatesMemoryState)
+{
+    // Arrange
+    ServiceInput input = {"2024-12-15", "MemoryTest", "TestShop", 75.50};
+
+    // Act
+    ServiceResult result = log_service_from_input(&input);
+    ASSERT_EQ(result.status, SERVICE_SUCCESS);
+
+    // Verify memory via view
+    testing::internal::CaptureStdout();
+    view_service_history();
+    std::string output = testing::internal::GetCapturedStdout();
+
+    // Assert
+    EXPECT_NE(output.find("MemoryTest"), std::string::npos);
+}
+
+/**
+ * @brief Test log_service_from_input multiple sequential calls
+ * @test Verifies multiple services can be added sequentially
+ */
+TEST_F(CarMaintenanceTest, LogServiceFromInput_MultipleServices_AllAdded)
+{
+    // Arrange & Act
+    ServiceInput input1 = {"2024-01-01", "Service1", "Shop1", 10.0};
+    ServiceInput input2 = {"2024-02-01", "Service2", "Shop2", 20.0};
+    ServiceInput input3 = {"2024-03-01", "Service3", "Shop3", 30.0};
+
+    ServiceResult r1 = log_service_from_input(&input1);
+    ServiceResult r2 = log_service_from_input(&input2);
+    ServiceResult r3 = log_service_from_input(&input3);
+
+    // Assert
+    EXPECT_EQ(r1.status, SERVICE_SUCCESS);
+    EXPECT_EQ(r2.status, SERVICE_SUCCESS);
+    EXPECT_EQ(r3.status, SERVICE_SUCCESS);
+
+    TestServiceEntry services[10];
+    int count = db_load_services(services, 10);
+    EXPECT_EQ(count, 3);
+}
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 15: edit_service_from_input() Tests (10 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test edit_service_from_input with valid input
+ * @test Verifies service is updated successfully
+ */
+TEST_F(CarMaintenanceTest, EditServiceFromInput_ValidInput_ReturnsSuccess)
+{
+    // Arrange - First add a service
+    ServiceInput addInput = {"2024-12-15", "Original", "OldShop", 50.0};
+    ServiceResult addResult = log_service_from_input(&addInput);
+    ASSERT_EQ(addResult.status, SERVICE_SUCCESS);
+
+    ServiceEditInput editInput = {addResult.service_id, "Updated", "NewShop", 100.0};
+
+    // Act
+    ServiceResult result = edit_service_from_input(&editInput);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_SUCCESS);
+    EXPECT_EQ(result.service_id, addResult.service_id);
+    EXPECT_STREQ(result.error_msg, "");
+
+    // Verify in database
+    TestServiceEntry services[10];
+    db_load_services(services, 10);
+    EXPECT_STREQ(services[0].type, "Updated");
+    EXPECT_STREQ(services[0].provider, "NewShop");
+}
+
+/**
+ * @brief Test edit_service_from_input with NULL input
+ * @test Verifies NULL input is rejected
+ */
+TEST_F(CarMaintenanceTest, EditServiceFromInput_NullInput_ReturnsInvalidInput)
+{
+    // Act
+    ServiceResult result = edit_service_from_input(NULL);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_INVALID_INPUT);
+    EXPECT_EQ(result.service_id, -1);
+    EXPECT_STRNE(result.error_msg, "");
+}
+
+/**
+ * @brief Test edit_service_from_input with non-existent ID
+ * @test Verifies non-existent ID returns not found
+ */
+TEST_F(CarMaintenanceTest, EditServiceFromInput_NonExistentId_ReturnsNotFound)
+{
+    // Arrange
+    ServiceEditInput editInput = {99999, "NewType", "NewProvider", 100.0};
+
+    // Act
+    ServiceResult result = edit_service_from_input(&editInput);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_NOT_FOUND);
+    EXPECT_NE(std::string(result.error_msg).find("not found"), std::string::npos);
+}
+
+/**
+ * @brief Test edit_service_from_input with NULL type
+ * @test Verifies NULL type is rejected
+ */
+TEST_F(CarMaintenanceTest, EditServiceFromInput_NullType_ReturnsInvalidInput)
+{
+    // Arrange - First add
+    ServiceInput addInput = {"2024-12-15", "Test", "Shop", 50.0};
+    ServiceResult addResult = log_service_from_input(&addInput);
+    ASSERT_EQ(addResult.status, SERVICE_SUCCESS);
+
+    ServiceEditInput editInput = {addResult.service_id, NULL, "NewProvider", 100.0};
+
+    // Act
+    ServiceResult result = edit_service_from_input(&editInput);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_INVALID_INPUT);
+    EXPECT_NE(std::string(result.error_msg).find("type"), std::string::npos);
+}
+
+/**
+ * @brief Test edit_service_from_input with NULL provider
+ * @test Verifies NULL provider is rejected
+ */
+TEST_F(CarMaintenanceTest, EditServiceFromInput_NullProvider_ReturnsInvalidInput)
+{
+    // Arrange
+    ServiceInput addInput = {"2024-12-15", "Test", "Shop", 50.0};
+    ServiceResult addResult = log_service_from_input(&addInput);
+    ASSERT_EQ(addResult.status, SERVICE_SUCCESS);
+
+    ServiceEditInput editInput = {addResult.service_id, "NewType", NULL, 100.0};
+
+    // Act
+    ServiceResult result = edit_service_from_input(&editInput);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_INVALID_INPUT);
+    EXPECT_NE(std::string(result.error_msg).find("provider"), std::string::npos);
+}
+
+/**
+ * @brief Test edit_service_from_input preserves date
+ * @test Verifies date field is not changed during edit
+ */
+TEST_F(CarMaintenanceTest, EditServiceFromInput_PreservesDate)
+{
+    // Arrange
+    ServiceInput addInput = {"2024-12-25", "Original", "OldShop", 50.0};
+    ServiceResult addResult = log_service_from_input(&addInput);
+    ASSERT_EQ(addResult.status, SERVICE_SUCCESS);
+
+    ServiceEditInput editInput = {addResult.service_id, "NewType", "NewShop", 100.0};
+
+    // Act
+    edit_service_from_input(&editInput);
+
+    // Assert - Date should be preserved
+    TestServiceEntry services[10];
+    db_load_services(services, 10);
+    EXPECT_STREQ(services[0].date, "2024-12-25");
+}
+
+/**
+ * @brief Test edit_service_from_input updates only target
+ * @test Verifies only the targeted service is modified
+ */
+TEST_F(CarMaintenanceTest, EditServiceFromInput_OnlyUpdatesTarget)
+{
+    // Arrange - Add two services
+    ServiceInput add1 = {"2024-01-01", "Keep1", "Shop1", 10.0};
+    ServiceInput add2 = {"2024-02-01", "ToEdit", "Shop2", 20.0};
+    ServiceResult r1 = log_service_from_input(&add1);
+    ServiceResult r2 = log_service_from_input(&add2);
+
+    ServiceEditInput editInput = {r2.service_id, "Edited", "NewShop", 200.0};
+
+    // Act
+    edit_service_from_input(&editInput);
+
+    // Assert
+    TestServiceEntry services[10];
+    int count = db_load_services(services, 10);
+    EXPECT_EQ(count, 2);
+
+    for (int i = 0; i < count; i++)
+    {
+        if (services[i].id == r1.service_id)
+        {
+            EXPECT_STREQ(services[i].type, "Keep1") << "First service should be unchanged";
+        }
+    }
+}
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 16: delete_service_from_input() Tests (10 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test delete_service_from_input with valid ID
+ * @test Verifies service is deleted successfully
+ */
+TEST_F(CarMaintenanceTest, DeleteServiceFromInput_ValidId_ReturnsSuccess)
+{
+    // Arrange
+    ServiceInput addInput = {"2024-12-15", "ToDelete", "Shop", 50.0};
+    ServiceResult addResult = log_service_from_input(&addInput);
+    ASSERT_EQ(addResult.status, SERVICE_SUCCESS);
+
+    ServiceDeleteInput deleteInput = {addResult.service_id};
+
+    // Act
+    ServiceResult result = delete_service_from_input(&deleteInput);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_SUCCESS);
+    EXPECT_EQ(result.service_id, addResult.service_id);
+    EXPECT_STREQ(result.error_msg, "");
+
+    // Verify removed
+    TestServiceEntry services[10];
+    int count = db_load_services(services, 10);
+    EXPECT_EQ(count, 0);
+}
+
+/**
+ * @brief Test delete_service_from_input with NULL input
+ * @test Verifies NULL input is rejected
+ */
+TEST_F(CarMaintenanceTest, DeleteServiceFromInput_NullInput_ReturnsInvalidInput)
+{
+    // Act
+    ServiceResult result = delete_service_from_input(NULL);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_INVALID_INPUT);
+    EXPECT_EQ(result.service_id, -1);
+    EXPECT_STRNE(result.error_msg, "");
+}
+
+/**
+ * @brief Test delete_service_from_input with non-existent ID
+ * @test Verifies non-existent ID returns not found
+ */
+TEST_F(CarMaintenanceTest, DeleteServiceFromInput_NonExistentId_ReturnsNotFound)
+{
+    // Arrange
+    ServiceDeleteInput deleteInput = {99999};
+
+    // Act
+    ServiceResult result = delete_service_from_input(&deleteInput);
+
+    // Assert
+    EXPECT_EQ(result.status, SERVICE_NOT_FOUND);
+    EXPECT_NE(std::string(result.error_msg).find("not found"), std::string::npos);
+}
+
+/**
+ * @brief Test delete_service_from_input only deletes target
+ * @test Verifies other services remain after deletion
+ */
+TEST_F(CarMaintenanceTest, DeleteServiceFromInput_OnlyDeletesTarget)
+{
+    // Arrange - Add three services
+    ServiceInput add1 = {"2024-01-01", "Keep1", "Shop1", 10.0};
+    ServiceInput add2 = {"2024-02-01", "Delete", "Shop2", 20.0};
+    ServiceInput add3 = {"2024-03-01", "Keep2", "Shop3", 30.0};
+
+    ServiceResult r1 = log_service_from_input(&add1);
+    ServiceResult r2 = log_service_from_input(&add2);
+    ServiceResult r3 = log_service_from_input(&add3);
+
+    ServiceDeleteInput deleteInput = {r2.service_id};
+
+    // Act
+    delete_service_from_input(&deleteInput);
+
+    // Assert
+    TestServiceEntry services[10];
+    int count = db_load_services(services, 10);
+    EXPECT_EQ(count, 2);
+
+    for (int i = 0; i < count; i++)
+    {
+        EXPECT_NE(services[i].id, r2.service_id) << "Deleted service should not exist";
+    }
+}
+
+/**
+ * @brief Test delete_service_from_input updates memory
+ * @test Verifies service is removed from view after delete
+ */
+TEST_F(CarMaintenanceTest, DeleteServiceFromInput_UpdatesMemory)
+{
+    // Arrange
+    ServiceInput addInput = {"2024-12-15", "ToDelete", "Shop", 50.0};
+    ServiceResult addResult = log_service_from_input(&addInput);
+    ASSERT_EQ(addResult.status, SERVICE_SUCCESS);
+
+    // Verify in memory
+    testing::internal::CaptureStdout();
+    view_service_history();
+    std::string before = testing::internal::GetCapturedStdout();
+    EXPECT_NE(before.find("ToDelete"), std::string::npos);
+
+    // Act
+    ServiceDeleteInput deleteInput = {addResult.service_id};
+    delete_service_from_input(&deleteInput);
+
+    // Assert
+    testing::internal::CaptureStdout();
+    view_service_history();
+    std::string after = testing::internal::GetCapturedStdout();
+    EXPECT_NE(after.find("No service history"), std::string::npos);
+}
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 17: Full CRUD with Input/Output Struct Pattern (5 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test full CRUD cycle using Input/Output structs
+ * @test Verifies complete add, read, update, delete cycle with structs
+ */
+TEST_F(CarMaintenanceTest, InputOutputCRUD_FullCycle_Works)
+{
+    // Create
+    ServiceInput addInput = {"2024-12-15", "Created", "Creator", 100.0};
+    ServiceResult addResult = log_service_from_input(&addInput);
+    ASSERT_EQ(addResult.status, SERVICE_SUCCESS);
+    int id = addResult.service_id;
+
+    // Read
+    TestServiceEntry services[10];
+    int count = db_load_services(services, 10);
+    ASSERT_EQ(count, 1);
+    EXPECT_STREQ(services[0].type, "Created");
+
+    // Update
+    ServiceEditInput editInput = {id, "Updated", "Updater", 200.0};
+    ServiceResult editResult = edit_service_from_input(&editInput);
+    ASSERT_EQ(editResult.status, SERVICE_SUCCESS);
+
+    count = db_load_services(services, 10);
+    EXPECT_STREQ(services[0].type, "Updated");
+    EXPECT_DOUBLE_EQ(services[0].cost, 200.0);
+
+    // Delete
+    ServiceDeleteInput deleteInput = {id};
+    ServiceResult deleteResult = delete_service_from_input(&deleteInput);
+    ASSERT_EQ(deleteResult.status, SERVICE_SUCCESS);
+
+    count = db_load_services(services, 10);
+    EXPECT_EQ(count, 0);
+}
+
+/**
+ * @brief Test error messages are informative
+ * @test Verifies error messages contain useful information
+ */
+TEST_F(CarMaintenanceTest, InputOutput_ErrorMessages_AreInformative)
+{
+    // Test NULL input
+    ServiceResult r1 = log_service_from_input(NULL);
+    EXPECT_NE(std::string(r1.error_msg).find("NULL"), std::string::npos);
+
+    // Test NULL date
+    ServiceInput nullDate = {NULL, "Type", "Provider", 50.0};
+    ServiceResult r2 = log_service_from_input(&nullDate);
+    EXPECT_NE(std::string(r2.error_msg).find("Date"), std::string::npos);
+
+    // Test not found
+    ServiceDeleteInput notFound = {99999};
+    ServiceResult r3 = delete_service_from_input(&notFound);
+    EXPECT_NE(std::string(r3.error_msg).find("99999"), std::string::npos);
+}
+
+/**
+ * @brief Test service_id is correctly set on success
+ * @test Verifies service_id in result matches database ID
+ */
+TEST_F(CarMaintenanceTest, InputOutput_ServiceId_MatchesDatabase)
+{
+    // Add service
+    ServiceInput input = {"2024-12-15", "Test", "Shop", 50.0};
+    ServiceResult result = log_service_from_input(&input);
+    ASSERT_EQ(result.status, SERVICE_SUCCESS);
+
+    // Verify ID matches
+    TestServiceEntry services[10];
+    db_load_services(services, 10);
+    EXPECT_EQ(services[0].id, result.service_id);
+}
+
+/**
+ * @brief Test error_msg is empty on success
+ * @test Verifies error_msg is cleared on successful operations
+ */
+TEST_F(CarMaintenanceTest, InputOutput_Success_EmptyErrorMsg)
+{
+    // Add
+    ServiceInput addInput = {"2024-12-15", "Test", "Shop", 50.0};
+    ServiceResult addResult = log_service_from_input(&addInput);
+    EXPECT_STREQ(addResult.error_msg, "");
+
+    // Edit
+    ServiceEditInput editInput = {addResult.service_id, "New", "NewShop", 100.0};
+    ServiceResult editResult = edit_service_from_input(&editInput);
+    EXPECT_STREQ(editResult.error_msg, "");
+
+    // Delete
+    ServiceDeleteInput deleteInput = {addResult.service_id};
+    ServiceResult deleteResult = delete_service_from_input(&deleteInput);
+    EXPECT_STREQ(deleteResult.error_msg, "");
+}

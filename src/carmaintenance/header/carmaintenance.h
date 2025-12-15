@@ -32,6 +32,47 @@
 #define SERVICE_INVALID_INPUT -3
 #define SERVICE_DB_ERROR -4
 
+// ==================== Service Input/Output Structures ====================
+/**
+ * @brief Input structure for service log operations
+ */
+typedef struct
+{
+  const char *date;     /**< Service date (YYYY-MM-DD format) */
+  const char *type;     /**< Service type (e.g., "Oil Change") */
+  const char *provider; /**< Service provider name */
+  double cost;          /**< Service cost */
+} ServiceInput;
+
+/**
+ * @brief Output/Result structure for service operations
+ */
+typedef struct
+{
+  int status;          /**< Result status code (SERVICE_SUCCESS, etc.) */
+  int service_id;      /**< Created/affected service ID (-1 if not applicable) */
+  char error_msg[128]; /**< Error message if operation failed */
+} ServiceResult;
+
+/**
+ * @brief Input structure for editing a service
+ */
+typedef struct
+{
+  int id;                   /**< Service ID to edit */
+  const char *new_type;     /**< New service type */
+  const char *new_provider; /**< New service provider */
+  double new_cost;          /**< New service cost */
+} ServiceEditInput;
+
+/**
+ * @brief Input structure for deleting a service
+ */
+typedef struct
+{
+  int id; /**< Service ID to delete */
+} ServiceDeleteInput;
+
 /**
  * @brief User data structure to store username, password, and occupancy status.
  */
@@ -157,6 +198,22 @@ int edit_service_with_data(int id, const char *newType, const char *newProvider,
 /// @brief Deletes a service by ID (testable version)
 /// @return SERVICE_SUCCESS on success, SERVICE_NOT_FOUND if ID not found
 int delete_service_by_id(int id);
+
+// ==================== Input/Output Struct Pattern Functions ====================
+/// @brief Logs a service using input struct (fully testable)
+/// @param input Pointer to ServiceInput structure
+/// @return ServiceResult with status, service_id, and error_msg
+ServiceResult log_service_from_input(const ServiceInput *input);
+
+/// @brief Edits a service using input struct (fully testable)
+/// @param input Pointer to ServiceEditInput structure
+/// @return ServiceResult with status and error_msg
+ServiceResult edit_service_from_input(const ServiceEditInput *input);
+
+/// @brief Deletes a service using input struct (fully testable)
+/// @param input Pointer to ServiceDeleteInput structure
+/// @return ServiceResult with status and error_msg
+ServiceResult delete_service_from_input(const ServiceDeleteInput *input);
 
 // ==================== Testable Login/Register Functions ====================
 /// @brief Login with credentials (testable version)

@@ -40,6 +40,8 @@ int currentID = 1;                         /**< Starting unique ID for service e
 /**
  * @brief Internal testable log service function with provided data.
  *
+ * Wrapper function that delegates to log_service_from_input().
+ *
  * @param date Service date string
  * @param type Service type string
  * @param provider Service provider string
@@ -49,84 +51,22 @@ int currentID = 1;                         /**< Starting unique ID for service e
  */
 int log_service_with_data(const char *date, const char *type, const char *provider, double cost)
 {
-  OBFUSCATED_FUNCTION_ENTRY();
+  ServiceInput input;
+  input.date = date;
+  input.type = type;
+  input.provider = provider;
+  input.cost = cost;
 
-  // RASP: Security check before logging service
-  OBFUSCATED_IF(rasp_is_active())
-  {
-    RaspStatus security_status = rasp_perform_security_check();
-    OBFUSCATED_IF(security_status != RASP_STATUS_OK)
-    {
-      SECURE_LOG_ERROR("Security check failed during service log\n");
-      rasp_respond_to_tamper(RASP_THREAT_LOW);
-    }
-  }
-
-  // Check if service history is full
-  OBFUSCATED_IF(serviceCount >= MAX_SERVICES)
-  {
-    SECURE_LOG("Service history full (count: %d)\n", serviceCount);
-    OBFUSCATED_FUNCTION_EXIT();
-    return SERVICE_FULL;
-  }
-
-  // Validate input parameters
-  OBFUSCATED_IF(date == NULL || date[0] == '\0')
-  {
-    OBFUSCATED_FUNCTION_EXIT();
-    return SERVICE_INVALID_INPUT;
-  }
-
-  OBFUSCATED_IF(type == NULL || type[0] == '\0')
-  {
-    OBFUSCATED_FUNCTION_EXIT();
-    return SERVICE_INVALID_INPUT;
-  }
-
-  OBFUSCATED_IF(provider == NULL || provider[0] == '\0')
-  {
-    OBFUSCATED_FUNCTION_EXIT();
-    return SERVICE_INVALID_INPUT;
-  }
-
-  ServiceEntry newEntry;
-  secure_memzero(&newEntry, sizeof(newEntry));
-
-  // Copy data safely with truncation
-  strncpy(newEntry.date, date, sizeof(newEntry.date) - 1);
-  newEntry.date[sizeof(newEntry.date) - 1] = '\0';
-
-  strncpy(newEntry.type, type, sizeof(newEntry.type) - 1);
-  newEntry.type[sizeof(newEntry.type) - 1] = '\0';
-
-  strncpy(newEntry.provider, provider, sizeof(newEntry.provider) - 1);
-  newEntry.provider[sizeof(newEntry.provider) - 1] = '\0';
-
-  newEntry.cost = cost;
-
-  FAKE_COMPUTATION(serviceCount);
-
-  // Add to database
-  int id = db_add_service(newEntry.date, newEntry.type, newEntry.provider, newEntry.cost);
-  OBFUSCATED_IF(id < 0)
-  {
-    SECURE_LOG_ERROR("Failed to add service to database.\n");
-    OBFUSCATED_FUNCTION_EXIT();
-    return SERVICE_DB_ERROR;
-  }
-
-  newEntry.id = id;
-  serviceHistory[serviceCount++] = newEntry;
-  SECURE_LOG("Service logged: '%s', cost %.2f (ID: %d)\n", newEntry.type, newEntry.cost, id);
-
-  OBFUSCATED_FUNCTION_EXIT();
-  return SERVICE_SUCCESS;
+  ServiceResult result = log_service_from_input(&input);
+  return result.status;
 }
 
+// LCOV_EXCL_START
 /**
  * @brief Logs a new service entry.
  *
  * Security: RASP check, obfuscated control flow, secure memory
+ * Note: Interactive stdin function, tested via log_service_with_data()
  */
 void log_service()
 {
@@ -254,9 +194,12 @@ void log_service()
 
   OBFUSCATED_FUNCTION_EXIT();
 }
+// LCOV_EXCL_STOP
 
 /**
  * @brief Internal testable edit service function with provided data.
+ *
+ * Wrapper function that delegates to edit_service_from_input().
  *
  * @param id Service ID to edit
  * @param newType New service type
@@ -267,65 +210,22 @@ void log_service()
  */
 int edit_service_with_data(int id, const char *newType, const char *newProvider, double newCost)
 {
-  OBFUSCATED_FUNCTION_ENTRY();
+  ServiceEditInput input;
+  input.id = id;
+  input.new_type = newType;
+  input.new_provider = newProvider;
+  input.new_cost = newCost;
 
-  // RASP: Verify code integrity before editing
-  OBFUSCATED_IF(rasp_is_active())
-  {
-    RaspStatus integrity = rasp_verify_code_integrity();
-    OBFUSCATED_IF(integrity != RASP_STATUS_OK)
-    {
-      SECURE_LOG_ERROR("Code integrity check failed during service edit\n");
-      rasp_respond_to_tamper(RASP_THREAT_MEDIUM);
-    }
-  }
-
-  // Validate input
-  OBFUSCATED_IF(newType == NULL || newProvider == NULL)
-  {
-    OBFUSCATED_FUNCTION_EXIT();
-    return SERVICE_INVALID_INPUT;
-  }
-
-  DUMMY_OPERATION(id);
-
-  // Find service in memory
-  OBFUSCATED_LOOP(i, serviceCount)
-  {
-    OBFUSCATED_IF(serviceHistory[i].id == id)
-    {
-      // Update in database first
-      OBFUSCATED_IF(!db_update_service(id, newType, newProvider, newCost))
-      {
-        SECURE_LOG_ERROR("Failed to update service in database.\n");
-        OBFUSCATED_FUNCTION_EXIT();
-        return SERVICE_DB_ERROR;
-      }
-
-      // Update in memory
-      strncpy(serviceHistory[i].type, newType, sizeof(serviceHistory[i].type) - 1);
-      serviceHistory[i].type[sizeof(serviceHistory[i].type) - 1] = '\0';
-
-      strncpy(serviceHistory[i].provider, newProvider, sizeof(serviceHistory[i].provider) - 1);
-      serviceHistory[i].provider[sizeof(serviceHistory[i].provider) - 1] = '\0';
-
-      serviceHistory[i].cost = newCost;
-
-      SECURE_LOG("Service %d updated: type='%s', cost=%.2f\n", id, newType, newCost);
-      OBFUSCATED_FUNCTION_EXIT();
-      return SERVICE_SUCCESS;
-    }
-    FAKE_BRANCH(break);
-  }
-
-  OBFUSCATED_FUNCTION_EXIT();
-  return SERVICE_NOT_FOUND;
+  ServiceResult result = edit_service_from_input(&input);
+  return result.status;
 }
 
+// LCOV_EXCL_START
 /**
  * @brief Edits a service entry by ID.
  *
  * Security: RASP check, obfuscated search and update
+ * Note: Interactive stdin function, tested via edit_service_with_data()
  */
 void edit_service_entry()
 {
@@ -385,9 +285,12 @@ void edit_service_entry()
   printf("Service entry not found.\n");
   OBFUSCATED_FUNCTION_EXIT();
 }
+// LCOV_EXCL_STOP
 
 /**
  * @brief Internal testable delete service function.
+ *
+ * Wrapper function that delegates to delete_service_from_input().
  *
  * @param id Service ID to delete
  * @return SERVICE_SUCCESS on success, SERVICE_NOT_FOUND if ID not found,
@@ -395,70 +298,19 @@ void edit_service_entry()
  */
 int delete_service_by_id(int id)
 {
-  OBFUSCATED_FUNCTION_ENTRY();
+  ServiceDeleteInput input;
+  input.id = id;
 
-  // RASP: Check for debugger before deletion
-  OBFUSCATED_IF(rasp_is_active())
-  {
-    OBFUSCATED_IF(rasp_detect_debugger())
-    {
-      SECURE_LOG_ERROR("Debugger detected during service delete\n");
-      rasp_respond_to_tamper(RASP_THREAT_MEDIUM);
-    }
-  }
-
-  FAKE_COMPUTATION(id);
-
-  // First check if ID exists in memory
-  int found = 0;
-  int foundIndex = -1;
-  OBFUSCATED_LOOP(i, serviceCount)
-  {
-    OBFUSCATED_IF(serviceHistory[i].id == id)
-    {
-      found = 1;
-      foundIndex = i;
-      break;
-    }
-    FAKE_BRANCH(continue);
-  }
-
-  OBFUSCATED_IF(!found)
-  {
-    // Not found in memory
-    SECURE_LOG("Service %d not found.\n", id);
-    OBFUSCATED_FUNCTION_EXIT();
-    return SERVICE_NOT_FOUND;
-  }
-
-  // Delete from database
-  OBFUSCATED_IF(!db_delete_service(id))
-  {
-    SECURE_LOG("Database error deleting service %d.\n", id);
-    OBFUSCATED_FUNCTION_EXIT();
-    return SERVICE_DB_ERROR;
-  }
-
-  // Delete from memory - shift all elements after found index
-  for (int j = foundIndex; j < serviceCount - 1; j++)
-  {
-    serviceHistory[j] = serviceHistory[j + 1];
-  }
-
-  serviceCount--;
-
-  // Securely clear the last element
-  secure_memzero(&serviceHistory[serviceCount], sizeof(ServiceEntry));
-
-  SECURE_LOG("Service %d deleted successfully.\n", id);
-  OBFUSCATED_FUNCTION_EXIT();
-  return SERVICE_SUCCESS;
+  ServiceResult result = delete_service_from_input(&input);
+  return result.status;
 }
 
+// LCOV_EXCL_START
 /**
  * @brief Deletes a service entry by ID.
  *
  * Security: RASP check, secure memory clearing
+ * Note: Interactive stdin function, tested via delete_service_by_id()
  */
 void delete_service_entry()
 {
@@ -515,6 +367,7 @@ void delete_service_entry()
 
   OBFUSCATED_FUNCTION_EXIT();
 }
+// LCOV_EXCL_STOP
 
 /**
  * @brief Displays the entire service history.
@@ -609,4 +462,312 @@ void secure_clear_services()
   secure_memzero(serviceHistory, sizeof(serviceHistory));
   serviceCount = 0;
   currentID = 1;
+}
+
+// ============================================================================
+// INPUT/OUTPUT STRUCT PATTERN FUNCTIONS (Fully Testable)
+// ============================================================================
+
+/**
+ * @brief Logs a new service entry using input struct
+ *
+ * This function provides a fully testable interface for logging services.
+ * Returns detailed result with status code, service ID, and error message.
+ *
+ * @param input Pointer to ServiceInput structure containing service data
+ * @return ServiceResult with status code, service_id, and error message
+ */
+ServiceResult log_service_from_input(const ServiceInput *input)
+{
+  ServiceResult result;
+  result.service_id = -1;
+  result.status = SERVICE_SUCCESS;
+  secure_memzero(result.error_msg, sizeof(result.error_msg));
+
+  OBFUSCATED_FUNCTION_ENTRY();
+
+  // Validate input pointer
+  if (input == NULL)
+  {
+    result.status = SERVICE_INVALID_INPUT;
+    strncpy(result.error_msg, "Input structure is NULL", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // RASP: Security check before logging service
+  OBFUSCATED_IF(rasp_is_active())
+  {
+    RaspStatus security_status = rasp_perform_security_check();
+    OBFUSCATED_IF(security_status != RASP_STATUS_OK)
+    {
+      SECURE_LOG_ERROR("Security check failed during service log\n");
+      rasp_respond_to_tamper(RASP_THREAT_LOW);
+    }
+  }
+
+  // Check if service history is full
+  OBFUSCATED_IF(serviceCount >= MAX_SERVICES)
+  {
+    result.status = SERVICE_FULL;
+    strncpy(result.error_msg, "Service history is full", sizeof(result.error_msg) - 1);
+    SECURE_LOG("Service history full (count: %d)\n", serviceCount);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // Validate date
+  OBFUSCATED_IF(input->date == NULL || input->date[0] == '\0')
+  {
+    result.status = SERVICE_INVALID_INPUT;
+    strncpy(result.error_msg, "Date is NULL or empty", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // Validate type
+  OBFUSCATED_IF(input->type == NULL || input->type[0] == '\0')
+  {
+    result.status = SERVICE_INVALID_INPUT;
+    strncpy(result.error_msg, "Type is NULL or empty", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // Validate provider
+  OBFUSCATED_IF(input->provider == NULL || input->provider[0] == '\0')
+  {
+    result.status = SERVICE_INVALID_INPUT;
+    strncpy(result.error_msg, "Provider is NULL or empty", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // Create service entry
+  ServiceEntry newEntry;
+  secure_memzero(&newEntry, sizeof(newEntry));
+
+  // Copy data safely with truncation
+  strncpy(newEntry.date, input->date, sizeof(newEntry.date) - 1);
+  newEntry.date[sizeof(newEntry.date) - 1] = '\0';
+
+  strncpy(newEntry.type, input->type, sizeof(newEntry.type) - 1);
+  newEntry.type[sizeof(newEntry.type) - 1] = '\0';
+
+  strncpy(newEntry.provider, input->provider, sizeof(newEntry.provider) - 1);
+  newEntry.provider[sizeof(newEntry.provider) - 1] = '\0';
+
+  newEntry.cost = input->cost;
+
+  FAKE_COMPUTATION(serviceCount);
+
+  // Add to database
+  int id = db_add_service(newEntry.date, newEntry.type, newEntry.provider, newEntry.cost);
+  OBFUSCATED_IF(id < 0)
+  {
+    result.status = SERVICE_DB_ERROR;
+    strncpy(result.error_msg, "Failed to add service to database", sizeof(result.error_msg) - 1);
+    SECURE_LOG_ERROR("Failed to add service to database.\n");
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // Add to memory
+  newEntry.id = id;
+  serviceHistory[serviceCount++] = newEntry;
+
+  result.status = SERVICE_SUCCESS;
+  result.service_id = id;
+  SECURE_LOG("Service logged: '%s', cost %.2f (ID: %d)\n", newEntry.type, newEntry.cost, id);
+
+  OBFUSCATED_FUNCTION_EXIT();
+  return result;
+}
+
+/**
+ * @brief Edits an existing service entry using input struct
+ *
+ * @param input Pointer to ServiceEditInput structure
+ * @return ServiceResult with status code and error message
+ */
+ServiceResult edit_service_from_input(const ServiceEditInput *input)
+{
+  ServiceResult result;
+  result.service_id = -1;
+  result.status = SERVICE_SUCCESS;
+  secure_memzero(result.error_msg, sizeof(result.error_msg));
+
+  OBFUSCATED_FUNCTION_ENTRY();
+
+  // Validate input pointer
+  if (input == NULL)
+  {
+    result.status = SERVICE_INVALID_INPUT;
+    strncpy(result.error_msg, "Input structure is NULL", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // RASP: Verify code integrity before editing
+  OBFUSCATED_IF(rasp_is_active())
+  {
+    RaspStatus integrity = rasp_verify_code_integrity();
+    OBFUSCATED_IF(integrity != RASP_STATUS_OK)
+    {
+      SECURE_LOG_ERROR("Code integrity check failed during service edit\n");
+      rasp_respond_to_tamper(RASP_THREAT_MEDIUM);
+    }
+  }
+
+  // Validate input fields
+  OBFUSCATED_IF(input->new_type == NULL)
+  {
+    result.status = SERVICE_INVALID_INPUT;
+    strncpy(result.error_msg, "New type is NULL", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  OBFUSCATED_IF(input->new_provider == NULL)
+  {
+    result.status = SERVICE_INVALID_INPUT;
+    strncpy(result.error_msg, "New provider is NULL", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  DUMMY_OPERATION(input->id);
+
+  // Find service in memory
+  int found = 0;
+  OBFUSCATED_LOOP(i, serviceCount)
+  {
+    OBFUSCATED_IF(serviceHistory[i].id == input->id)
+    {
+      found = 1;
+
+      // Update in database first
+      OBFUSCATED_IF(!db_update_service(input->id, input->new_type, input->new_provider, input->new_cost))
+      {
+        result.status = SERVICE_DB_ERROR;
+        strncpy(result.error_msg, "Failed to update service in database", sizeof(result.error_msg) - 1);
+        SECURE_LOG_ERROR("Failed to update service in database.\n");
+        OBFUSCATED_FUNCTION_EXIT();
+        return result;
+      }
+
+      // Update in memory
+      strncpy(serviceHistory[i].type, input->new_type, sizeof(serviceHistory[i].type) - 1);
+      serviceHistory[i].type[sizeof(serviceHistory[i].type) - 1] = '\0';
+
+      strncpy(serviceHistory[i].provider, input->new_provider, sizeof(serviceHistory[i].provider) - 1);
+      serviceHistory[i].provider[sizeof(serviceHistory[i].provider) - 1] = '\0';
+
+      serviceHistory[i].cost = input->new_cost;
+
+      result.status = SERVICE_SUCCESS;
+      result.service_id = input->id;
+      SECURE_LOG("Service %d updated: type='%s', cost=%.2f\n", input->id, input->new_type, input->new_cost);
+      OBFUSCATED_FUNCTION_EXIT();
+      return result;
+    }
+    FAKE_BRANCH(break);
+  }
+
+  OBFUSCATED_IF(!found)
+  {
+    result.status = SERVICE_NOT_FOUND;
+    snprintf(result.error_msg, sizeof(result.error_msg) - 1, "Service with ID %d not found", input->id);
+  }
+
+  OBFUSCATED_FUNCTION_EXIT();
+  return result;
+}
+
+/**
+ * @brief Deletes a service entry using input struct
+ *
+ * @param input Pointer to ServiceDeleteInput structure
+ * @return ServiceResult with status code and error message
+ */
+ServiceResult delete_service_from_input(const ServiceDeleteInput *input)
+{
+  ServiceResult result;
+  result.service_id = -1;
+  result.status = SERVICE_SUCCESS;
+  secure_memzero(result.error_msg, sizeof(result.error_msg));
+
+  OBFUSCATED_FUNCTION_ENTRY();
+
+  // Validate input pointer
+  if (input == NULL)
+  {
+    result.status = SERVICE_INVALID_INPUT;
+    strncpy(result.error_msg, "Input structure is NULL", sizeof(result.error_msg) - 1);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // RASP: Check for debugger before deletion
+  OBFUSCATED_IF(rasp_is_active())
+  {
+    OBFUSCATED_IF(rasp_detect_debugger())
+    {
+      SECURE_LOG_ERROR("Debugger detected during service delete\n");
+      rasp_respond_to_tamper(RASP_THREAT_MEDIUM);
+    }
+  }
+
+  FAKE_COMPUTATION(input->id);
+
+  // First check if ID exists in memory
+  int found = 0;
+  int foundIndex = -1;
+  OBFUSCATED_LOOP(i, serviceCount)
+  {
+    OBFUSCATED_IF(serviceHistory[i].id == input->id)
+    {
+      found = 1;
+      foundIndex = i;
+      break;
+    }
+    FAKE_BRANCH(continue);
+  }
+
+  OBFUSCATED_IF(!found)
+  {
+    result.status = SERVICE_NOT_FOUND;
+    snprintf(result.error_msg, sizeof(result.error_msg) - 1, "Service with ID %d not found", input->id);
+    SECURE_LOG("Service %d not found.\n", input->id);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // Delete from database
+  OBFUSCATED_IF(!db_delete_service(input->id))
+  {
+    result.status = SERVICE_DB_ERROR;
+    strncpy(result.error_msg, "Failed to delete service from database", sizeof(result.error_msg) - 1);
+    SECURE_LOG("Database error deleting service %d.\n", input->id);
+    OBFUSCATED_FUNCTION_EXIT();
+    return result;
+  }
+
+  // Delete from memory - shift all elements after found index
+  for (int j = foundIndex; j < serviceCount - 1; j++)
+  {
+    serviceHistory[j] = serviceHistory[j + 1];
+  }
+
+  serviceCount--;
+
+  // Securely clear the last element
+  secure_memzero(&serviceHistory[serviceCount], sizeof(ServiceEntry));
+
+  result.status = SERVICE_SUCCESS;
+  result.service_id = input->id;
+  SECURE_LOG("Service %d deleted successfully.\n", input->id);
+
+  OBFUSCATED_FUNCTION_EXIT();
+  return result;
 }
