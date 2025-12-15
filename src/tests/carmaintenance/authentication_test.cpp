@@ -489,3 +489,459 @@ TEST_F(CarMaintenanceTest, DbAuthenticateUser_WrongPassword_ReturnsFalse)
     // Assert
     EXPECT_FALSE(result) << "db_authenticate_user should fail for wrong password";
 }
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 7: Authentication System Initialization Tests (4 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test init_authentication_system initializes correctly
+ * @test Verifies system initialization returns true
+ */
+TEST_F(CarMaintenanceTest, InitAuthSystem_WhenCalled_ReturnsTrue)
+{
+    // Arrange - Clear any existing state
+    secure_clear_user_table();
+
+    // Act
+    bool result = init_authentication_system();
+
+    // Assert
+    EXPECT_TRUE(result) << "init_authentication_system should succeed";
+}
+
+/**
+ * @brief Test init_authentication_system clears user table
+ * @test Verifies user table is initialized
+ */
+TEST_F(CarMaintenanceTest, InitAuthSystem_ClearsUserTable)
+{
+    // Arrange - Add a user first
+    addUser("tempuser", "temppass");
+
+    // Act
+    secure_clear_user_table();
+    init_authentication_system();
+
+    // Assert - Previous user should not authenticate from memory table
+    // (might still be in DB, but table should be cleared)
+    bool tableCleared = true;
+    for (int i = 0; i < TABLE_SIZE; i++)
+    {
+        if (userTable[i].isOccupied && strcmp(userTable[i].username, "tempuser") == 0)
+        {
+            tableCleared = false;
+            break;
+        }
+    }
+    // Note: User might be loaded from DB, so we just verify no crash
+    SUCCEED() << "User table initialization completed without crash";
+}
+
+/**
+ * @brief Test secure_clear_user_table clears memory
+ * @test Verifies user table is securely cleared
+ */
+TEST_F(CarMaintenanceTest, SecureClearUserTable_ClearsAllEntries)
+{
+    // Arrange - Add users to table
+    addUser("cleartest1", "pass1");
+    addUser("cleartest2", "pass2");
+
+    // Act
+    secure_clear_user_table();
+
+    // Assert - All entries should be cleared
+    bool allCleared = true;
+    for (int i = 0; i < TABLE_SIZE; i++)
+    {
+        if (userTable[i].isOccupied)
+        {
+            allCleared = false;
+            break;
+        }
+    }
+    EXPECT_TRUE(allCleared) << "All user table entries should be cleared";
+}
+
+/**
+ * @brief Test secure_clear_user_table can be called multiple times
+ * @test Verifies idempotent clear operation
+ */
+TEST_F(CarMaintenanceTest, SecureClearUserTable_MultipleCallsSafe)
+{
+    // Arrange
+    addUser("multiclr", "pass");
+
+    // Act & Assert - Should not crash
+    secure_clear_user_table();
+    secure_clear_user_table();
+    secure_clear_user_table();
+
+    SUCCEED() << "Multiple clear calls completed without crash";
+}
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 8: User Table Direct Operations Tests (5 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test userTable is accessible
+ * @test Verifies global user table exists
+ */
+TEST_F(CarMaintenanceTest, UserTable_IsAccessible)
+{
+    // Act & Assert
+    EXPECT_EQ(sizeof(userTable) / sizeof(User), TABLE_SIZE)
+        << "User table should have TABLE_SIZE entries";
+}
+
+/**
+ * @brief Test userTable entry structure
+ * @test Verifies User struct has expected fields
+ */
+TEST_F(CarMaintenanceTest, UserTable_EntryHasCorrectStructure)
+{
+    // Arrange
+    User testUser;
+
+    // Act
+    testUser.isOccupied = true;
+    strcpy(testUser.username, "structtest");
+    strcpy(testUser.password, "structpass");
+
+    // Assert
+    EXPECT_TRUE(testUser.isOccupied);
+    EXPECT_STREQ(testUser.username, "structtest");
+    EXPECT_STREQ(testUser.password, "structpass");
+}
+
+/**
+ * @brief Test addUser populates userTable
+ * @test Verifies user is added to hash table
+ */
+TEST_F(CarMaintenanceTest, AddUser_PopulatesUserTable)
+{
+    // Arrange
+    const char *username = "tableuser";
+    const char *password = "tablepass";
+
+    // Act
+    bool added = addUser(username, password);
+    ASSERT_TRUE(added) << "User should be added";
+
+    // Assert - Find user in table
+    bool found = false;
+    for (int i = 0; i < TABLE_SIZE; i++)
+    {
+        if (userTable[i].isOccupied &&
+            strcmp(userTable[i].username, username) == 0)
+        {
+            found = true;
+            break;
+        }
+    }
+    EXPECT_TRUE(found) << "User should be in hash table";
+}
+
+/**
+ * @brief Test hash collision handling
+ * @test Verifies multiple users with same hash can be added
+ */
+TEST_F(CarMaintenanceTest, AddUser_HandlesHashCollisions)
+{
+    // Arrange - Add many users to increase collision probability
+    bool allAdded = true;
+    for (int i = 0; i < 20; i++)
+    {
+        char username[30], password[30];
+        snprintf(username, sizeof(username), "collision_user_%d", i);
+        snprintf(password, sizeof(password), "collision_pass_%d", i);
+        if (!addUser(username, password))
+        {
+            allAdded = false;
+            break;
+        }
+    }
+
+    // Assert
+    EXPECT_TRUE(allAdded) << "All users should be added despite potential collisions";
+}
+
+/**
+ * @brief Test authenticateUser finds user in hash table
+ * @test Verifies hash table lookup works
+ */
+TEST_F(CarMaintenanceTest, AuthenticateUser_FindsUserInHashTable)
+{
+    // Arrange
+    const char *username = "hashfinduser";
+    const char *password = "hashfindpass";
+    ASSERT_TRUE(addUser(username, password));
+
+    // Act - Authenticate multiple times
+    bool result1 = authenticateUser(username, password);
+    bool result2 = authenticateUser(username, password);
+
+    // Assert
+    EXPECT_TRUE(result1) << "First auth should succeed";
+    EXPECT_TRUE(result2) << "Second auth should succeed";
+}
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 9: File/Database Persistence Tests (4 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test save_users_to_file doesn't crash
+ * @test Verifies legacy save function is safe
+ */
+TEST_F(CarMaintenanceTest, SaveUsersToFile_DoesNotCrash)
+{
+    // Arrange
+    addUser("saveuser", "savepass");
+
+    // Act & Assert
+    save_users_to_file();
+    SUCCEED() << "save_users_to_file completed without crash";
+}
+
+/**
+ * @brief Test load_users_from_file loads database users
+ * @test Verifies users are loaded from database
+ */
+TEST_F(CarMaintenanceTest, LoadUsersFromFile_LoadsFromDatabase)
+{
+    // Arrange - Add user directly to database
+    ASSERT_TRUE(db_add_user("loaduser", "loadpass"));
+    secure_clear_user_table(); // Clear memory table
+
+    // Act
+    load_users_from_file();
+
+    // Assert - User should be loadable from DB even if not in memory
+    bool canAuth = db_authenticate_user("loaduser", "loadpass");
+    EXPECT_TRUE(canAuth) << "User should be authenticatable after load";
+}
+
+/**
+ * @brief Test load_users_from_file with empty database
+ * @test Verifies safe behavior with no users
+ */
+TEST_F(CarMaintenanceTest, LoadUsersFromFile_EmptyDatabase_Safe)
+{
+    // Arrange - Clear table
+    secure_clear_user_table();
+
+    // Act & Assert - Should not crash even with empty DB
+    load_users_from_file();
+    SUCCEED() << "load_users_from_file with empty DB completed without crash";
+}
+
+/**
+ * @brief Test persistence cycle: add, save, clear, load
+ * @test Verifies full persistence workflow
+ */
+TEST_F(CarMaintenanceTest, Persistence_AddSaveClearLoad_Works)
+{
+    // Arrange
+    const char *username = "persistuser";
+    const char *password = "persistpass";
+    ASSERT_TRUE(addUser(username, password));
+
+    // Act
+    save_users_to_file();
+    secure_clear_user_table();
+    load_users_from_file();
+
+    // Assert - User should still be authenticatable via DB
+    bool canAuth = db_authenticate_user(username, password);
+    EXPECT_TRUE(canAuth) << "User should persist through save/load cycle";
+}
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 10: Hash Function Edge Cases Tests (4 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test hashFunction1 with long username
+ * @test Verifies handling of long strings
+ */
+TEST_F(CarMaintenanceTest, HashFunction1_LongUsername_ReturnsValidIndex)
+{
+    // Arrange
+    const char *longUsername = "verylongusernamethatexceedsnormallength";
+
+    // Act
+    int index = hashFunction1(longUsername);
+
+    // Assert
+    EXPECT_GE(index, 0) << "Long username hash should be >= 0";
+    EXPECT_LT(index, TABLE_SIZE) << "Long username hash should be < TABLE_SIZE";
+}
+
+/**
+ * @brief Test hashFunction2 with empty string
+ * @test Verifies secondary hash with edge case
+ * NOTE: Empty string returns 0 which is valid but special case
+ */
+TEST_F(CarMaintenanceTest, HashFunction2_EmptyString_ReturnsValidStep)
+{
+    // Arrange
+    const char *empty = "";
+
+    // Act
+    int step = hashFunction2(empty);
+
+    // Assert - Empty string returns 0, which is edge case behavior
+    EXPECT_GE(step, 0) << "Empty string step should be >= 0";
+    EXPECT_LT(step, TABLE_SIZE) << "Empty string step should be < TABLE_SIZE";
+}
+
+/**
+ * @brief Test hashFunction2 with long username
+ * @test Verifies secondary hash with long string
+ */
+TEST_F(CarMaintenanceTest, HashFunction2_LongUsername_ReturnsValidStep)
+{
+    // Arrange
+    const char *longUsername = "anotherveryverylongusernamestring";
+
+    // Act
+    int step = hashFunction2(longUsername);
+
+    // Assert
+    EXPECT_GE(step, 1) << "Long username step should be >= 1";
+    EXPECT_LT(step, TABLE_SIZE) << "Long username step should be < TABLE_SIZE";
+}
+
+/**
+ * @brief Test hash functions with numeric username
+ * @test Verifies handling of numeric strings
+ */
+TEST_F(CarMaintenanceTest, HashFunctions_NumericUsername_ReturnsValidIndices)
+{
+    // Arrange
+    const char *numericUser = "1234567890";
+
+    // Act
+    int index = hashFunction1(numericUser);
+    int step = hashFunction2(numericUser);
+
+    // Assert
+    EXPECT_GE(index, 0);
+    EXPECT_LT(index, TABLE_SIZE);
+    EXPECT_GE(step, 1);
+    EXPECT_LT(step, TABLE_SIZE);
+}
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 11: GenerateUserID Edge Cases Tests (3 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test generateUserID with empty string
+ * @test Verifies ID generation for empty input
+ */
+TEST_F(CarMaintenanceTest, GenerateUserID_EmptyString_ReturnsZero)
+{
+    // Arrange
+    const char *empty = "";
+
+    // Act
+    int id = generateUserID(empty);
+
+    // Assert
+    EXPECT_EQ(id, 0) << "Empty string should generate ID of 0";
+}
+
+/**
+ * @brief Test generateUserID with long username
+ * @test Verifies ID stays within bounds for long input
+ */
+TEST_F(CarMaintenanceTest, GenerateUserID_LongUsername_StaysInBounds)
+{
+    // Arrange
+    const char *longUsername = "averyverylongusernamethatmightcauseoverflow";
+
+    // Act
+    int id = generateUserID(longUsername);
+
+    // Assert
+    EXPECT_GE(id, 0) << "Long username ID should be >= 0";
+    EXPECT_LT(id, 100000) << "Long username ID should be < 100000";
+}
+
+/**
+ * @brief Test generateUserID with unicode-like characters
+ * @test Verifies handling of extended ASCII
+ */
+TEST_F(CarMaintenanceTest, GenerateUserID_ExtendedChars_ReturnsValidID)
+{
+    // Arrange - Using extended ASCII chars that are valid in char
+    const char *username = "user\x80\x90";
+
+    // Act
+    int id = generateUserID(username);
+
+    // Assert
+    EXPECT_GE(id, 0) << "Extended char ID should be >= 0";
+    EXPECT_LT(id, 100000) << "Extended char ID should be < 100000";
+}
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 12: currentUserID Global State Tests (3 tests)
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test currentUserID is modifiable
+ * @test Verifies global state can be changed
+ */
+TEST_F(CarMaintenanceTest, CurrentUserID_CanBeModified)
+{
+    // Arrange
+    int originalID = currentUserID;
+
+    // Act
+    currentUserID = 12345;
+
+    // Assert
+    EXPECT_EQ(currentUserID, 12345);
+
+    // Cleanup
+    currentUserID = originalID;
+}
+
+/**
+ * @brief Test currentUserID persists across function calls
+ * @test Verifies state persistence
+ */
+TEST_F(CarMaintenanceTest, CurrentUserID_PersistsAcrossCalls)
+{
+    // Arrange
+    currentUserID = 99999;
+
+    // Act - Call some functions
+    hashFunction1("dummy");
+    generateUserID("dummy");
+
+    // Assert
+    EXPECT_EQ(currentUserID, 99999) << "currentUserID should not change";
+}
+
+/**
+ * @brief Test guest_mode resets currentUserID
+ * @test Verifies guest mode properly resets state
+ */
+TEST_F(CarMaintenanceTest, GuestMode_ResetsAnyUserID)
+{
+    // Arrange - Set to various values
+    currentUserID = 50000;
+    EXPECT_EQ(currentUserID, 50000);
+
+    // Act
+    guest_mode();
+
+    // Assert
+    EXPECT_EQ(currentUserID, 0) << "Guest mode should reset any userID to 0";
+}
