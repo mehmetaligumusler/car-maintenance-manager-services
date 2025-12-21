@@ -29,7 +29,7 @@ void close_database();
  * @brief Returns active database connection
  * @return sqlite3 database pointer
  */
-sqlite3* get_database();
+sqlite3 *get_database();
 
 // User Authentication Database Functions
 /**
@@ -286,4 +286,3 @@ int db_load_diagnostics(void* diagnostics, int maxDiagnostics);
 void db_clear_all_diagnostic_logs();
 
 #endif // DATABASE_H
-

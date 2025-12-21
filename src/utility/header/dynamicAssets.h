@@ -38,54 +38,80 @@ extern "C" {
  * @brief Dynamic asset types
  */
 typedef enum {
-    ASSET_DEVICE_FINGERPRINT,    ///< Device hardware fingerprint
-    ASSET_SESSION_TOKEN,         ///< Session authentication token
-    ASSET_SESSION_KEY,           ///< Session encryption key
-    ASSET_RUNTIME_KEY,           ///< Runtime temporary encryption key
-    ASSET_SESSION_DATA,          ///< Session state and user data
-    ASSET_APP_STATE,             ///< Application state information
-    ASSET_HMAC_KEY,              ///< HMAC verification key
-    ASSET_CUSTOM                 ///< Custom application-specific asset
+  ASSET_DEVICE_FINGERPRINT,    ///< Device hardware fingerprint
+  ASSET_SESSION_TOKEN,         ///< Session authentication token
+  ASSET_SESSION_KEY,           ///< Session encryption key
+  ASSET_RUNTIME_KEY,           ///< Runtime temporary encryption key
+  ASSET_SESSION_DATA,          ///< Session state and user data
+  ASSET_APP_STATE,             ///< Application state information
+  ASSET_HMAC_KEY,              ///< HMAC verification key
+  ASSET_CUSTOM                 ///< Custom application-specific asset
 } DynamicAssetType;
 
 /**
  * @brief Asset protection level
  */
 typedef enum {
-    PROTECTION_BASIC,            ///< Basic AES-256 encryption
-    PROTECTION_ENHANCED,         ///< AES-256 + HMAC integrity
-    PROTECTION_MAXIMUM           ///< AES-256 + HMAC + additional obfuscation
+  PROTECTION_BASIC,            ///< Basic AES-256 encryption
+  PROTECTION_ENHANCED,         ///< AES-256 + HMAC integrity
+  PROTECTION_MAXIMUM           ///< AES-256 + HMAC + additional obfuscation
 } AssetProtectionLevel;
 
 /**
- * @brief Dynamic asset structure
+ * @brief CIA protection scheme for dynamic assets
  */
 typedef struct {
-    char asset_id[MAX_ASSET_ID_SIZE];        ///< Unique asset identifier
-    DynamicAssetType type;                    ///< Asset type
-    AssetProtectionLevel protection_level;    ///< Protection level applied
-    uint8_t* encrypted_data;                  ///< Encrypted asset data
-    size_t encrypted_len;                     ///< Length of encrypted data
-    uint8_t hmac[32];                         ///< HMAC for integrity verification
-    time_t creation_time;                     ///< Asset creation timestamp
-    time_t expiration_time;                   ///< Asset expiration timestamp
-    time_t last_access_time;                  ///< Last access timestamp
-    uint32_t access_count;                    ///< Number of times accessed
-    bool is_active;                           ///< Asset active status
-    bool requires_cleanup;                    ///< Mark for cleanup
+  bool confidentiality;        ///< Confidentiality required (encryption)
+  bool integrity;              ///< Integrity required (hash/HMAC)
+  bool availability;           ///< Availability requirements
+  bool authentication;         ///< Authentication required
+  char details[128];           ///< Protection implementation details
+} DynamicCIAProtectionScheme;
+
+/// Maximum size for asset description
+#define MAX_ASSET_DESCRIPTION_SIZE 256
+
+/// Maximum size for asset source
+#define MAX_ASSET_SOURCE_SIZE 128
+
+/// Maximum size for default value
+#define MAX_ASSET_DEFAULT_VALUE_SIZE 256
+
+/**
+ * @brief Dynamic asset structure (CEN429 compliant)
+ */
+typedef struct {
+  char asset_id[MAX_ASSET_ID_SIZE];                    ///< Unique asset identifier
+  char description[MAX_ASSET_DESCRIPTION_SIZE];         ///< Detailed description of the asset
+  DynamicAssetType type;                                ///< Asset type
+  AssetProtectionLevel protection_level;                ///< Protection level applied
+  uint8_t *encrypted_data;                              ///< Encrypted asset data
+  size_t encrypted_len;                                 ///< Length of encrypted data
+  uint8_t hmac[32];                                     ///< HMAC for integrity verification
+  time_t creation_time;                                 ///< Asset creation timestamp
+  time_t expiration_time;                               ///< Asset expiration timestamp
+  time_t deletion_time;                                 ///< Scheduled deletion time
+  time_t last_access_time;                              ///< Last access timestamp
+  uint32_t access_count;                                ///< Number of times accessed
+  bool is_active;                                       ///< Asset active status
+  bool requires_cleanup;                                ///< Mark for cleanup
+  char source[MAX_ASSET_SOURCE_SIZE];                   ///< Data source (DB, Table, Column)
+  char default_value[MAX_ASSET_DEFAULT_VALUE_SIZE];     ///< Default value (if applicable)
+  DynamicCIAProtectionScheme cia;                       ///< CIA protection scheme
+  uint32_t checksum;                                    ///< Integrity checksum
 } DynamicAsset;
 
 /**
  * @brief Asset registry statistics
  */
 typedef struct {
-    uint32_t total_assets;                   ///< Total registered assets
-    uint32_t active_assets;                  ///< Currently active assets
-    uint32_t expired_assets;                 ///< Expired assets pending cleanup
-    uint32_t encryption_operations;          ///< Total encryption operations
-    uint32_t decryption_operations;          ///< Total decryption operations
-    uint64_t total_bytes_encrypted;          ///< Total bytes encrypted
-    uint64_t total_bytes_decrypted;          ///< Total bytes decrypted
+  uint32_t total_assets;                   ///< Total registered assets
+  uint32_t active_assets;                  ///< Currently active assets
+  uint32_t expired_assets;                 ///< Expired assets pending cleanup
+  uint32_t encryption_operations;          ///< Total encryption operations
+  uint32_t decryption_operations;          ///< Total decryption operations
+  uint64_t total_bytes_encrypted;          ///< Total bytes encrypted
+  uint64_t total_bytes_decrypted;          ///< Total bytes decrypted
 } AssetRegistryStats;
 
 // Initialization and Cleanup
@@ -114,11 +140,11 @@ void dynamic_assets_cleanup(void);
  * @return True if successful, false on error
  */
 bool register_dynamic_asset(const char* asset_id,
-                           DynamicAssetType type,
-                           const void* data,
-                           size_t data_len,
-                           AssetProtectionLevel protection_level,
-                           uint32_t expiration_hours);
+                            DynamicAssetType type,
+                            const void *data,
+                            size_t data_len,
+                            AssetProtectionLevel protection_level,
+                            uint32_t expiration_hours);
 
 /**
  * @brief Retrieve and decrypt a dynamic asset
@@ -128,8 +154,8 @@ bool register_dynamic_asset(const char* asset_id,
  * @return True if successful, false if not found or error
  */
 bool retrieve_dynamic_asset(const char* asset_id,
-                           void* data,
-                           size_t* data_len);
+                            void *data,
+                            size_t *data_len);
 
 /**
  * @brief Update an existing dynamic asset
@@ -139,8 +165,8 @@ bool retrieve_dynamic_asset(const char* asset_id,
  * @return True if successful, false if not found or error
  */
 bool update_dynamic_asset(const char* asset_id,
-                         const void* data,
-                         size_t data_len);
+                          const void *data,
+                          size_t data_len);
 
 /**
  * @brief Check if an asset exists and is active
@@ -215,14 +241,14 @@ bool get_asset_statistics(AssetRegistryStats* stats);
  * @param type Asset type
  * @return String representation of asset type
  */
-const char* get_asset_type_name(DynamicAssetType type);
+const char *get_asset_type_name(DynamicAssetType type);
 
 /**
  * @brief Get protection level name string
  * @param level Protection level
  * @return String representation of protection level
  */
-const char* get_protection_level_name(AssetProtectionLevel level);
+const char *get_protection_level_name(AssetProtectionLevel level);
 
 // Asset Verification and Integrity
 
@@ -265,6 +291,7 @@ void clear_all_assets(void);
 
 #ifdef __cplusplus
 }
+
 #endif
 
 #endif // DYNAMIC_ASSETS_H

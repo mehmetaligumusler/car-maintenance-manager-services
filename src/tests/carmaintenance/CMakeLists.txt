@@ -7,14 +7,14 @@ set(EXENAME ${TESTNAME}_tests)
 
 message(STATUS "[${ROOT}/${TESTNAME}] Module Tests...")
 
-# Başlık ve kaynak dosyaları otomatik olarak topla
+# Header dosyaları
 file(GLOB LIB_HEADERS
   "${CMAKE_CURRENT_SOURCE_DIR}/*.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/*.hpp")
 
-file(GLOB LIB_SOURCES
-  "${CMAKE_CURRENT_SOURCE_DIR}/*.cpp"
-  "${CMAKE_CURRENT_SOURCE_DIR}/*.cc")
+# Sadece ana test dosyasını derle (diğerleri include edilir)
+set(LIB_SOURCES
+  "${CMAKE_CURRENT_SOURCE_DIR}/carmaintenance_test.cpp")
 
 # Dosyaları proje içinde gruplandır
 source_group("header" FILES ${LIB_HEADERS})

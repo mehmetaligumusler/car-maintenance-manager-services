@@ -15,14 +15,18 @@ edit_uri: ''
 # Copyright
 copyright: Copyright &copy; 2025 Mehmet Ali Gümüşler
 
+# Use flat URLs for local file:// browsing
+use_directory_urls: false
+
 theme:
   name: material
+  logo: assets/logo.png
+  favicon: assets/favicon.png
   
 nav:
     - Introduction: 'index.md'
     - Architecture: 'architecture.md'
     - Security: 'security.md'
-    - Code Hardening: 'code_hardening.md'
     - Developers: 'developers.md'
     - 'Windows Library Documentation': 'doxygenlibwin/html/index.html'
     - 'Windows Unit Test Documentation': 'doxygentestwin/html/index.html'

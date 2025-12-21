@@ -96,6 +96,15 @@ if("${CMAKE_CXX_COMPILER_ID}" STREQUAL "GNU" OR "${CMAKE_CXX_COMPILER_ID}" MATCH
 
 elseif("${CMAKE_CXX_COMPILER_ID}" STREQUAL "MSVC")
   message(STATUS "[${ROOT}] Setting Windows C/C++ Flags")
+  # Suppress warnings:
+  # C4996: 'scanf', 'strcpy', etc. unsafe function warnings
+  # C4267: 'size_t' to 'int' conversion warnings
+  # C4244: type conversion warnings (e.g., uint16_t to uint8_t)
+  # C4018: signed/unsigned mismatch
+  # C4101: unreferenced local variable
+  add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /wd4267 /wd4244 /wd4018 /wd4101")
+  set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} /wd4267 /wd4244 /wd4018 /wd4101")
   set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} /MTd")
   set(CMAKE_CXX_FLAGS_RELEASE "${CMAKE_CXX_FLAGS_RELEASE} /MT")
 else()

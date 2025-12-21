@@ -10,8 +10,93 @@
 #include <stdbool.h>
 #include "database.h"
 #include "deviceSecurity.h"
+#include "secureCommunication.h"
+#include "softHsm.h"
+#include "crypto.h"
 
 #define TABLE_SIZE 100
+
+// ==================== Return Codes for Testable Functions ====================
+// Login/Register return codes
+#define LOGIN_SUCCESS 1
+#define LOGIN_FAILED 0
+#define LOGIN_MEMORY_ERROR -1
+#define LOGIN_INVALID_INPUT -2
+#define REGISTER_SUCCESS 1
+#define REGISTER_FAILED 0
+#define REGISTER_DUPLICATE -1
+#define REGISTER_INVALID_INPUT -2
+
+// Service operation return codes
+#define SERVICE_SUCCESS 1
+#define SERVICE_FAILED 0
+#define SERVICE_NOT_FOUND -1
+#define SERVICE_FULL -2
+#define SERVICE_INVALID_INPUT -3
+#define SERVICE_DB_ERROR -4
+
+// ==================== Service Input/Output Structures ====================
+/**
+ * @brief Input structure for service log operations
+ */
+typedef struct {
+  const char *date;     /**< Service date (YYYY-MM-DD format) */
+  const char *type;     /**< Service type (e.g., "Oil Change") */
+  const char *provider; /**< Service provider name */
+  double cost;          /**< Service cost */
+} ServiceInput;
+
+/**
+ * @brief Output/Result structure for service operations
+ */
+typedef struct {
+  int status;          /**< Result status code (SERVICE_SUCCESS, etc.) */
+  int service_id;      /**< Created/affected service ID (-1 if not applicable) */
+  char error_msg[128]; /**< Error message if operation failed */
+} ServiceResult;
+
+/**
+ * @brief Input structure for editing a service
+ */
+typedef struct {
+  int id;                   /**< Service ID to edit */
+  const char *new_type;     /**< New service type */
+  const char *new_provider; /**< New service provider */
+  double new_cost;          /**< New service cost */
+} ServiceEditInput;
+
+/**
+ * @brief Input structure for deleting a service
+ */
+typedef struct {
+  int id; /**< Service ID to delete */
+} ServiceDeleteInput;
+
+// ==================== Authentication Input/Output Structures ====================
+/**
+ * @brief Input structure for login operations
+ */
+typedef struct {
+  const char *username; /**< Username for login */
+  const char *password; /**< Password for login */
+} LoginInput;
+
+/**
+ * @brief Input structure for registration operations
+ */
+typedef struct {
+  const char *username; /**< Username for new account */
+  const char *password; /**< Password for new account */
+} RegisterInput;
+
+/**
+ * @brief Output/Result structure for authentication operations
+ */
+typedef struct {
+  int status;          /**< Result status code (LOGIN_SUCCESS, etc.) */
+  int user_id;         /**< User ID if login successful (-1 otherwise) */
+  char error_msg[128]; /**< Error message if operation failed */
+} AuthResult;
 
 /**
  * @brief User data structure to store username, password, and occupancy status.
@@ -51,6 +136,17 @@ int hashFunction2(const char *key);
 bool addUser(const char *username, const char *password);
 
 /**
+ * @brief Authenticates a user based on username and password (internal testable version).
+ * @param userTable Pointer to user table array.
+ * @param tableSize Size of the user table.
+ * @param username Username of the user.
+ * @param password Password of the user.
+ * @return True if authentication is successful, false otherwise.
+ */
+bool authenticateUser_internal(User *userTable, size_t tableSize,
+                               const char *username, const char *password);
+
+/**
  * @brief Authenticates a user based on username and password.
  * @param username Username of the user.
  * @param password Password of the user.
@@ -84,8 +180,8 @@ void guest_mode();
  * @brief Structure to hold component status information.
  */
 typedef struct {
-  int id; /**< ID of the component */
-  char name[50]; /**< Name of the component */
+  int id;          /**< ID of the component */
+  char name[50];   /**< Name of the component */
   char status[20]; /**< Status of the component */
 } ComponentStatus;
 
@@ -113,6 +209,97 @@ void save_service_history();
 /// @brief Loads service history from database
 void load_service_history();
 
+// ==================== Testable Service Functions ====================
+/// @brief Logs a service with provided data (testable version)
+/// @return SERVICE_SUCCESS on success, error code on failure
+int log_service_with_data(const char *date, const char *type, const char *provider, double cost);
+
+/// @brief Edits a service with provided data (testable version)
+/// @return SERVICE_SUCCESS on success, SERVICE_NOT_FOUND if ID not found
+int edit_service_with_data(int id, const char *newType, const char *newProvider, double newCost);
+
+/// @brief Deletes a service by ID (testable version)
+/// @return SERVICE_SUCCESS on success, SERVICE_NOT_FOUND if ID not found
+int delete_service_by_id(int id);
+
+// ==================== Input/Output Struct Pattern Functions ====================
+/// @brief Logs a service using input struct (fully testable)
+/// @param input Pointer to ServiceInput structure
+/// @return ServiceResult with status, service_id, and error_msg
+ServiceResult log_service_from_input(const ServiceInput *input);
+
+/// @brief Edits a service using input struct (fully testable)
+/// @param input Pointer to ServiceEditInput structure
+/// @return ServiceResult with status and error_msg
+ServiceResult edit_service_from_input(const ServiceEditInput *input);
+
+/// @brief Deletes a service using input struct (fully testable)
+/// @param input Pointer to ServiceDeleteInput structure
+/// @return ServiceResult with status and error_msg
+ServiceResult delete_service_from_input(const ServiceDeleteInput *input);
+
+// ==================== Testable Login/Register Functions ====================
+/// @brief Login with credentials (testable version)
+/// @return LOGIN_SUCCESS on success, LOGIN_FAILED on failure
+int login_with_credentials(const char *username, const char *password);
+
+/// @brief Register user with credentials (testable version)
+/// @return LOGIN_SUCCESS on success, LOGIN_FAILED on failure
+int register_user_with_credentials(const char *username, const char *password);
+
+// ==================== Auth Input/Output Struct Pattern Functions ====================
+/// @brief Login using input struct (fully testable)
+/// @param input Pointer to LoginInput structure
+/// @return AuthResult with status, user_id, and error_msg
+AuthResult login_from_input(const LoginInput *input);
+
+/// @brief Register using input struct (fully testable)
+/// @param input Pointer to RegisterInput structure
+/// @return AuthResult with status and error_msg
+AuthResult register_from_input(const RegisterInput *input);
+
+// ==================== Reminder Input/Output Structures ====================
+// Return codes for reminder operations
+#define REMINDER_SUCCESS 1
+#define REMINDER_FAILED 0
+#define REMINDER_NOT_FOUND -1
+#define REMINDER_FULL -2
+#define REMINDER_INVALID_INPUT -3
+#define REMINDER_DB_ERROR -4
+
+/**
+ * @brief Input structure for adding a reminder
+ */
+typedef struct {
+  const char *description; /**< Reminder description */
+  int priority;            /**< Priority level */
+} ReminderInput;
+
+/**
+ * @brief Input structure for editing a reminder
+ */
+typedef struct {
+  int id;                      /**< Reminder ID to edit */
+  const char *new_description; /**< New description */
+  int new_priority;            /**< New priority */
+} ReminderEditInput;
+
+/**
+ * @brief Input structure for deleting a reminder
+ */
+typedef struct {
+  int id; /**< Reminder ID to delete */
+} ReminderDeleteInput;
+
+/**
+ * @brief Output/Result structure for reminder operations
+ */
+typedef struct {
+  int status;          /**< Result status code */
+  int reminder_id;     /**< Created/affected reminder ID (-1 if N/A) */
+  char error_msg[128]; /**< Error message if failed */
+} ReminderResult;
+
 // ==================== Maintenance Reminders Functions ====================
 /// @brief Adds a new maintenance reminder
 void add_reminder();
@@ -126,6 +313,35 @@ void delete_reminder();
 void save_reminders_to_file();
 /// @brief Loads reminders from database
 void load_reminders_from_file();
+
+// ==================== Reminder Input/Output Pattern Functions ====================
+/// @brief Adds a reminder using input struct (fully testable)
+/// @param input Pointer to ReminderInput structure
+/// @return ReminderResult with status, reminder_id, and error_msg
+ReminderResult add_reminder_from_input(const ReminderInput *input);
+
+/// @brief Edits a reminder using input struct (fully testable)
+/// @param input Pointer to ReminderEditInput structure
+/// @return ReminderResult with status and error_msg
+ReminderResult edit_reminder_from_input(const ReminderEditInput *input);
+
+/// @brief Deletes a reminder using input struct (fully testable)
+/// @param input Pointer to ReminderDeleteInput structure
+/// @return ReminderResult with status and error_msg
+ReminderResult delete_reminder_from_input(const ReminderDeleteInput *input);
+
+/// @brief Gets the count of reminders (testable)
+/// @return Number of reminders in memory
+int get_reminder_count();
+
+/// @brief Gets a reminder by index (testable)
+/// @param index The index in the reminders array
+/// @param out_id Output for reminder ID
+/// @param out_description Output buffer for description
+/// @param desc_size Size of description buffer
+/// @param out_priority Output for priority
+/// @return REMINDER_SUCCESS if found, REMINDER_NOT_FOUND otherwise
+int get_reminder_by_index(int index, int *out_id, char *out_description, size_t desc_size, int *out_priority);
 
 // ==================== Expense Logging Functions ====================
 /// @brief Logs a new expense
@@ -202,19 +418,59 @@ void transmission_security_menu();
 /// @brief Initialize and validate device security before application start
 bool init_device_security();
 
-/// @brief Create secure transmission session  
+/// @brief Create secure transmission session
 bool create_transmission_session();
 
 /// @brief Validate current transmission session
 bool validate_current_session();
 
 /// @brief Encrypt data for secure transmission
-bool secure_transmit_data(const char* data);
+bool secure_transmit_data(const char *data);
 
 /// @brief Decrypt received transmission data
-bool secure_receive_data(const char* encrypted_data, char* output_data, size_t output_size);
+bool secure_receive_data(const char *encrypted_data, char *output_data, size_t output_size);
+
+/// @brief Sign data using RSA digital signature (Requirement 3.2.1)
+bool sign_transmission_data(const uint8_t *data, size_t data_len, DigitalSignature *signature);
+
+/// @brief Verify RSA digital signature
+bool verify_transmission_signature(const uint8_t *data, size_t data_len, const DigitalSignature *signature);
+
+/// @brief Establish a secure TLS connection (Requirement 12.1.1)
+bool establish_tls_connection(const char *hostname, uint16_t port);
+
+/// @brief Add a certificate pin for a hostname (Requirement 12.2.1)
+bool add_certificate_pin(const char *hostname, const uint8_t *fingerprint);
 
 /// @brief Cleanup device security resources
 void cleanup_device_security();
+
+// ==================== Test Isolation Functions ====================
+// These functions are used to reset global state for test isolation
+
+/// @brief Securely clears user authentication global state
+void secure_clear_user_table();
+
+/// @brief Securely clears reminders global state
+void secure_clear_reminders();
+
+/// @brief Securely clears service history global state
+void secure_clear_services();
+
+/// @brief Securely clears fuel records global state
+void secure_clear_fuel_records();
+
+/// @brief Securely clears expenses global state
+void secure_clear_expenses();
+
+/// @brief Securely clears diagnostics global state
+void secure_clear_diagnostics();
+
+/// @brief Securely clears component status global state
+void secure_clear_components();
+
+/// @brief Master function to reset ALL carmaintenance global state
+/// This function calls all module-specific clear functions
+void reset_all_carmaintenance_state();
 
 #endif // CARMAINTENANCE_H
