@@ -1,5 +1,0 @@
-if(EXISTS "C:/Users/ebcak/Desktop/g-p/cen429-2025-2026-12-mehmetali-gumusler-cpp/build_quick_test/src/tests/utility/utility_tests[1]_tests.cmake")
-  include("C:/Users/ebcak/Desktop/g-p/cen429-2025-2026-12-mehmetali-gumusler-cpp/build_quick_test/src/tests/utility/utility_tests[1]_tests.cmake")
-else()
-  add_test(utility_tests_NOT_BUILT utility_tests_NOT_BUILT)
-endif()
