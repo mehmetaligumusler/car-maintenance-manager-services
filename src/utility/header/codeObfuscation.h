@@ -73,7 +73,7 @@ extern "C" {
  * Makes it harder to determine loop bounds statically
  */
 #define OBFUSCATED_LOOP(var, count) \
-  for (int var = 0, _obf_limit = (count) + (OPAQUE_TRUE(count) ? 0 : 100); \
+  for (size_t var = 0, _obf_limit = static_cast<size_t>(count) + (OPAQUE_TRUE(count) ? 0 : 100); \
        var < _obf_limit && OPAQUE_TRUE(var); \
        var++)
 

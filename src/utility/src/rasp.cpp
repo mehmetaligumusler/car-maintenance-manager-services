@@ -16,6 +16,7 @@
   #include <winternl.h>
   #include <tlhelp32.h>
   #include <psapi.h>
+  #include <intrin.h>
   #pragma comment(lib, "ntdll.lib")
 #elif defined(__APPLE__)
   #include <unistd.h>

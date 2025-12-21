@@ -12,6 +12,7 @@
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
+#include <ctime>
 
 #ifdef _WIN32
   #include <windows.h>
@@ -67,30 +68,21 @@ static uint32_t calculate_status_checksum(const HardwareSecurityStatus* status) 
  */
 static bool detect_vmware_windows(void) {
   OBFUSCATED_FUNCTION_ENTRY();
-  // Check VMware backdoor I/O port
+  // Check VMware using CPUID instead of inline assembly (x64 compatible)
   bool is_vmware = false;
 
   __try {
-    unsigned int version = 0;
-    __asm {
-      push eax
-      push ebx
-      push ecx
-      push edx
-      mov eax, 0x564D5868  // VMware magic value
-      mov ecx, 0x0A        // Get version command
-      mov dx, 0x5658       // VMware I/O port
-      in eax, dx
-      cmp ebx, 0x564D5868  // Check for VMware magic
-      jne not_vmware
-      mov version, 1
-      not_vmware:
-      pop edx
-      pop ecx
-      pop ebx
-      pop eax
+    int cpuInfo[4] = {0};
+    __cpuid(cpuInfo, 0x40000000);
+    // Check for VMware hypervisor signature "VMwareVMware"
+    char hypervisor[13] = {0};
+    memcpy(hypervisor, &cpuInfo[1], 4);
+    memcpy(hypervisor + 4, &cpuInfo[2], 4);
+    memcpy(hypervisor + 8, &cpuInfo[3], 4);
+
+    if (strncmp(hypervisor, "VMwareVMware", 12) == 0) {
+      is_vmware = true;
     }
-    is_vmware = (version != 0);
   } __except(EXCEPTION_EXECUTE_HANDLER) {
     is_vmware = false;
   }
@@ -123,7 +115,7 @@ static bool detect_tpm_windows(uint8_t* out_version) {
       *out_version = 1; // Default to 1.2
     }
 
-    Tbsi_Context_Close(hContext);
+    Tbsip_Context_Close(hContext);
     return true;
   }
 

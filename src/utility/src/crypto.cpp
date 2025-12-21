@@ -953,14 +953,14 @@ static void bignum_add(BigNum* result, const BigNum* a, const BigNum* b) {
 
     if (i < b->len) sum += b->data[i];
 
-    result->data[i] = sum & 0xFF;
-    carry = sum >> 8;
+    result->data[i] = static_cast<uint8_t>(sum & 0xFF);
+    carry = static_cast<uint16_t>(sum >> 8);
 
     if (i >= result->len - 1) result->len = i + 1;
   }
 
   if (carry && result->len < RSA_MAX_MODULUS_SIZE) {
-    result->data[result->len++] = carry;
+    result->data[result->len++] = static_cast<uint8_t>(carry);
   }
 }
 
@@ -1103,7 +1103,7 @@ static bool is_probably_prime(const BigNum* num) {
 
   // Trial division
   for (size_t i = 0; i < sizeof(small_primes) / sizeof(small_primes[0]); i++) {
-    BigNum prime, remainder;
+    BigNum prime;
     bignum_from_uint32(&prime, small_primes[i]);
 
     if (bignum_compare(num, &prime) == 0) return true;
@@ -1522,14 +1522,22 @@ bool rsa_export_public_key_pem(const RSAPublicKey* public_key,
     return false;
   }
 
+#ifdef _WIN32
+  strcpy_s(pem_output, pem_size, header);
+#else
   strcpy(pem_output, header);
+#endif
 
   if (!base64_encode(key_data, data_len, pem_output + header_len, pem_size - header_len - footer_len)) {
     secure_free(key_data, data_len);
     return false;
   }
 
+#ifdef _WIN32
+  strcat_s(pem_output, pem_size, footer);
+#else
   strcat(pem_output, footer);
+#endif
   secure_free(key_data, data_len);
   return true;
 }

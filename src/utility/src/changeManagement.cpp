@@ -503,11 +503,20 @@ bool change_mgmt_export_log(const char* output_path) {
     return OBFUSCATE_BOOL_RETURN(false);
   }
 
-  FILE* file = fopen(output_path, "w");
+  FILE* file = nullptr;
+#ifdef _WIN32
+  errno_t err = fopen_s(&file, output_path, "w");
+  OBFUSCATED_IF(err != 0 || file == NULL) {
+    return OBFUSCATE_BOOL_RETURN(false);
+  }
+
+#else
+  file = fopen(output_path, "w");
   OBFUSCATED_IF(file == NULL) {
     return OBFUSCATE_BOOL_RETURN(false);
   }
 
+#endif
   // Write JSON header
   fprintf(file, "{\n");
   fprintf(file, "  \"version\": \"1.0\",\n");
@@ -528,7 +537,7 @@ bool change_mgmt_export_log(const char* output_path) {
     fprintf(file, "      \"updated_at\": %ld,\n", (long)req->updated_at);
     fprintf(file, "      \"testing_passed\": %s,\n", req->testing_passed ? "true" : "false");
     fprintf(file, "      \"requires_security_review\": %s\n", req->requires_security_review ? "true" : "false");
-    fprintf(file, "    }%s\n", (i < g_change_count - 1) ? "," : "");
+    fprintf(file, "    }%s\n", (i < static_cast<size_t>(g_change_count) - 1) ? "," : "");
   }
 
   fprintf(file, "  ]\n");
@@ -545,11 +554,20 @@ bool change_mgmt_import_log(const char* input_path) {
     return OBFUSCATE_BOOL_RETURN(false);
   }
 
-  FILE* file = fopen(input_path, "r");
+  FILE* file = nullptr;
+#ifdef _WIN32
+  errno_t err = fopen_s(&file, input_path, "r");
+  OBFUSCATED_IF(err != 0 || file == NULL) {
+    return OBFUSCATE_BOOL_RETURN(false);
+  }
+
+#else
+  file = fopen(input_path, "r");
   OBFUSCATED_IF(file == NULL) {
     return OBFUSCATE_BOOL_RETURN(false);
   }
 
+#endif
   // For now, just verify file exists and is readable
   fclose(file);
   OBFUSCATED_FUNCTION_EXIT();

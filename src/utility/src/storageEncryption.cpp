@@ -1253,12 +1253,9 @@ size_t whitebox_des_encrypt_cbc(const WhiteboxDESContext* ctx,
     return 0;
   }
 
-  // Calculate padded length
-  size_t padded_len = plaintext_len;
-
-  if (plaintext_len % WHITEBOX_DES_BLOCK_SIZE != 0) {
-    padded_len = ((plaintext_len / WHITEBOX_DES_BLOCK_SIZE) + 1) * WHITEBOX_DES_BLOCK_SIZE;
-  }
+  // Calculate PKCS#7 padding length (always add padding, even if already block-aligned)
+  size_t padding_len = WHITEBOX_DES_BLOCK_SIZE - (plaintext_len % WHITEBOX_DES_BLOCK_SIZE);
+  size_t padded_len = plaintext_len + padding_len;
 
   if (ciphertext_size < padded_len) {
     return 0;
@@ -1272,14 +1269,12 @@ size_t whitebox_des_encrypt_cbc(const WhiteboxDESContext* ctx,
   }
 
   memcpy(padded, plaintext, plaintext_len);
-  // PKCS#7 padding for DES block size
-  size_t padding_len = WHITEBOX_DES_BLOCK_SIZE - (plaintext_len % WHITEBOX_DES_BLOCK_SIZE);
 
+  // PKCS#7 padding for DES block size
   for (size_t i = 0; i < padding_len; i++) {
-    padded[plaintext_len + i] = (uint8_t)padding_len;
+    padded[plaintext_len + i] = static_cast<uint8_t>(padding_len);
   }
 
-  padded_len = plaintext_len + padding_len;
   uint8_t prev_block[WHITEBOX_DES_BLOCK_SIZE];
   memcpy(prev_block, iv, WHITEBOX_DES_BLOCK_SIZE);
 

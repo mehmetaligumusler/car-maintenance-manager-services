@@ -12,8 +12,8 @@
  *       For production use, integrate with OpenSSL, mbedTLS, or similar.
  */
 
-#include "../header/secureCommunication.h"
 #include "../header/crypto.h"
+#include "../header/secureCommunication.h"
 #include "../header/secureMemory.h"
 #include <cstring>
 #include <cstdlib>

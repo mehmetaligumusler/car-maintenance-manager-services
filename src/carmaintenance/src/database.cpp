@@ -60,13 +60,51 @@ static const char *DB_FILE = DB_FILE_PATH;
  * Using obfuscated strings to prevent key extraction from binary
  * Note: Reserved for future DynamicAssets integration
  */
-UNUSED_ATTR static const StaticAssetInfo DB_ASSETS[] = {
-  {"DB_MASTER_KEY", ASSET_TYPE_KEY, PROTECTION_WHITEBOX, 32, "database.cpp"},
-  {"DB_WHITEBOX_KEY", ASSET_TYPE_KEY, PROTECTION_WHITEBOX, 16, "database.cpp"},
-  {"DB_IV_SEED", ASSET_TYPE_SECRET, PROTECTION_OBFUSCATION, 16, "database.cpp"},
-  {"DB_MULTILAYER_KEY", ASSET_TYPE_KEY, PROTECTION_ENCRYPTION, 32, "database.cpp"}
-};
-UNUSED_ATTR static const size_t DB_ASSET_COUNT = sizeof(DB_ASSETS) / sizeof(DB_ASSETS[0]);
+// DB_ASSETS initialized in init_db_assets() for C++17 compatibility
+static StaticAssetInfo DB_ASSETS[4];
+UNUSED_ATTR static const size_t DB_ASSET_COUNT = 4;
+static bool db_assets_initialized = false;
+
+/**
+ * @brief Initialize DB_ASSETS array with proper struct values
+ */
+static void init_db_assets() {
+  if (db_assets_initialized) return;
+
+  // Asset 0: DB_MASTER_KEY
+  memset(&DB_ASSETS[0], 0, sizeof(StaticAssetInfo));
+  DB_ASSETS[0].name = "DB_MASTER_KEY";
+  DB_ASSETS[0].description = "Database master encryption key";
+  DB_ASSETS[0].type = ASSET_TYPE_KEY;
+  DB_ASSETS[0].protection = PROTECTION_WHITEBOX;
+  DB_ASSETS[0].size = 32;
+  DB_ASSETS[0].location = "database.cpp";
+  // Asset 1: DB_WHITEBOX_KEY
+  memset(&DB_ASSETS[1], 0, sizeof(StaticAssetInfo));
+  DB_ASSETS[1].name = "DB_WHITEBOX_KEY";
+  DB_ASSETS[1].description = "Database whitebox encryption key";
+  DB_ASSETS[1].type = ASSET_TYPE_KEY;
+  DB_ASSETS[1].protection = PROTECTION_WHITEBOX;
+  DB_ASSETS[1].size = 16;
+  DB_ASSETS[1].location = "database.cpp";
+  // Asset 2: DB_IV_SEED
+  memset(&DB_ASSETS[2], 0, sizeof(StaticAssetInfo));
+  DB_ASSETS[2].name = "DB_IV_SEED";
+  DB_ASSETS[2].description = "Database initialization vector seed";
+  DB_ASSETS[2].type = ASSET_TYPE_SECRET;
+  DB_ASSETS[2].protection = PROTECTION_OBFUSCATION;
+  DB_ASSETS[2].size = 16;
+  DB_ASSETS[2].location = "database.cpp";
+  // Asset 3: DB_MULTILAYER_KEY
+  memset(&DB_ASSETS[3], 0, sizeof(StaticAssetInfo));
+  DB_ASSETS[3].name = "DB_MULTILAYER_KEY";
+  DB_ASSETS[3].description = "Database multilayer encryption key";
+  DB_ASSETS[3].type = ASSET_TYPE_KEY;
+  DB_ASSETS[3].protection = PROTECTION_ENCRYPTION;
+  DB_ASSETS[3].size = 32;
+  DB_ASSETS[3].location = "database.cpp";
+  db_assets_initialized = true;
+}
 
 /**
  * @brief Get protected key derivation string
@@ -442,6 +480,8 @@ sqlite3 *get_database() {
  */
 bool init_database(const char *dbFilePath /* = NULL */) {
   OBFUSCATED_FUNCTION_ENTRY();
+  // Initialize DB_ASSETS array (C++17 compatible)
+  init_db_assets();
 
   // RASP: Check for tampering before database initialization
   if (rasp_verify_code_integrity() != RASP_STATUS_OK) {
@@ -752,10 +792,10 @@ bool create_components_table() {
 }
 
 /**
- * @brief Adds a component
- * @param name Component name
- * @param status Component status
- * @return int ID of added component, -1 on error
+ * @brief Adds a component to the database
+ *
+ * Implementation details: Inserts component record with name and status.
+ * For parameter and return value documentation, see database.h
  */
 int db_add_component(const char *name, const char *status) {
   const char *sql = "INSERT INTO components (name, status) VALUES (?, ?);";
@@ -1289,11 +1329,10 @@ bool create_expenses_table() {
 }
 
 /**
- * @brief Adds an expense record
- * @param category Category
- * @param date Date
- * @param amount Amount
- * @return int ID of added expense, -1 on error
+ * @brief Adds an expense record to the database
+ *
+ * Implementation details: Inserts expense with category, date, and amount.
+ * For parameter and return value documentation, see database.h
  */
 int db_add_expense(const char *category, const char *date, double amount) {
   const char *sql = "INSERT INTO expenses (category, date, amount) VALUES (?, ?, ?);";
@@ -1405,11 +1444,10 @@ bool create_diagnostic_errors_table() {
 }
 
 /**
- * @brief Adds a diagnostic record
- * @param id Diagnostic ID
- * @param name Diagnostic name
- * @param enginePerformance Engine performance rating
- * @return bool True if successful
+ * @brief Adds a diagnostic record to the database
+ *
+ * Implementation details: Uses INSERT OR REPLACE to handle duplicate IDs.
+ * For parameter and return value documentation, see database.h
  */
 bool db_add_diagnostic(int id, const char *name, int enginePerformance) {
   const char *sql = "INSERT OR REPLACE INTO diagnostics (id, name, enginePerformance) VALUES (?, ?, ?);";
@@ -1436,10 +1474,10 @@ bool db_add_diagnostic(int id, const char *name, int enginePerformance) {
 }
 
 /**
- * @brief Adds a diagnostic error log
- * @param diagnosticId Diagnostic ID
- * @param errorLog Error log
- * @return bool True if successful
+ * @brief Adds a diagnostic error log to the database
+ *
+ * Implementation details: Links error log to diagnostic record.
+ * For parameter and return value documentation, see database.h
  */
 bool db_add_diagnostic_error(int diagnosticId, const char *errorLog) {
   const char *sql = "INSERT INTO diagnostic_errors (diagnostic_id, error_log) VALUES (?, ?);";

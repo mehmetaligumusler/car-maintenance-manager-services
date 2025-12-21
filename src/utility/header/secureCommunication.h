@@ -695,7 +695,7 @@ SCError sc_config_set_mtls(TLSConfig* config, bool enable);
  * ============================================================================ */
 
 /**
- * @brief Signature algorithm types
+ * @brief Signature algorithm types for secure communication
  */
 typedef enum {
   SIG_ALG_RSA_SHA256 = 0,      ///< RSA with SHA-256
@@ -704,7 +704,7 @@ typedef enum {
   SIG_ALG_ECDSA_SHA256 = 3,    ///< ECDSA with SHA-256
   SIG_ALG_ECDSA_SHA384 = 4,    ///< ECDSA with SHA-384
   SIG_ALG_ED25519 = 5          ///< Ed25519 signature
-} SignatureAlgorithm;
+} SecCommSignatureAlgorithm;
 
 /**
  * @brief Signature verification result
@@ -723,7 +723,7 @@ typedef enum {
 typedef struct {
   uint8_t server_public_key[512];       ///< Server's public key (DER format)
   size_t public_key_len;                 ///< Public key length
-  SignatureAlgorithm algorithm;          ///< Signature algorithm
+  SecCommSignatureAlgorithm algorithm;   ///< Signature algorithm
   uint8_t nonce[32];                     ///< Anti-replay nonce
   uint64_t timestamp;                    ///< Request timestamp
   bool require_timestamp;                ///< Require timestamp validation
@@ -741,7 +741,7 @@ typedef struct {
   size_t signature_len;                  ///< Signature length
   uint8_t nonce[32];                     ///< Request nonce
   uint64_t timestamp;                    ///< Signing timestamp
-  SignatureAlgorithm algorithm;          ///< Algorithm used
+  SecCommSignatureAlgorithm algorithm;   ///< Algorithm used
 } SignedMessage;
 
 /**
@@ -750,7 +750,7 @@ typedef struct {
  * @param algorithm Signature algorithm to use
  * @return SC_SUCCESS on success, error code otherwise
  */
-SCError sc_sig_context_init(ServerSignatureContext* ctx, SignatureAlgorithm algorithm);
+SCError sc_sig_context_init(ServerSignatureContext* ctx, SecCommSignatureAlgorithm algorithm);
 
 /**
  * @brief Load server's public key for verification
@@ -843,7 +843,7 @@ void sc_sig_context_cleanup(ServerSignatureContext* ctx);
  * @param algorithm Signature algorithm
  * @return Algorithm name string
  */
-const char *sc_sig_algorithm_name(SignatureAlgorithm algorithm);
+const char *sc_sig_algorithm_name(SecCommSignatureAlgorithm algorithm);
 
 /**
  * @brief Get signature result description

@@ -106,9 +106,6 @@ cp README.md "docs/index.md"
 
 echo "Files and folders copied successfully."
 
-# echo "Generate Webpage"
-# mkdocs build
-
 echo "Package Publish Linux Binaries"
 tar -czvf release_linux/linux-publish-binaries.tar.gz -C publish_linux .
 
@@ -141,6 +138,9 @@ tar -czvf release_linux/linux-doxygen-test-documentation.tar.gz -C docs/doxygent
 
 echo Package Publish Test Results Report
 tar -czvf release_linux/linux-test-results-report.tar.gz -C docs/testresultslinux .
+
+echo "Generate Webpage"
+mkdocs build
 
 echo "...................."
 echo "Operation Completed!"
