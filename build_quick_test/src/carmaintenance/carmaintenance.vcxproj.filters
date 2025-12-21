@@ -1,0 +1,63 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="17.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <ClCompile Include="C:\Users\ebcak\Desktop\g-p\cen429-2025-2026-12-mehmetali-gumusler-cpp\src\carmaintenance\src\carmaintenancemenu.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\ebcak\Desktop\g-p\cen429-2025-2026-12-mehmetali-gumusler-cpp\src\carmaintenance\src\component_status.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\ebcak\Desktop\g-p\cen429-2025-2026-12-mehmetali-gumusler-cpp\src\carmaintenance\src\database.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\ebcak\Desktop\g-p\cen429-2025-2026-12-mehmetali-gumusler-cpp\src\carmaintenance\src\diagnostic_tool.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\ebcak\Desktop\g-p\cen429-2025-2026-12-mehmetali-gumusler-cpp\src\carmaintenance\src\expense_logging.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\ebcak\Desktop\g-p\cen429-2025-2026-12-mehmetali-gumusler-cpp\src\carmaintenance\src\fuel_efficiency.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\ebcak\Desktop\g-p\cen429-2025-2026-12-mehmetali-gumusler-cpp\src\carmaintenance\src\maintenance_reminders.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\ebcak\Desktop\g-p\cen429-2025-2026-12-mehmetali-gumusler-cpp\src\carmaintenance\src\service_history.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\ebcak\Desktop\g-p\cen429-2025-2026-12-mehmetali-gumusler-cpp\src\carmaintenance\src\test_isolation.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\ebcak\Desktop\g-p\cen429-2025-2026-12-mehmetali-gumusler-cpp\src\carmaintenance\src\transmission_security.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\ebcak\Desktop\g-p\cen429-2025-2026-12-mehmetali-gumusler-cpp\src\carmaintenance\src\user_authentication.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="C:\Users\ebcak\Desktop\g-p\cen429-2025-2026-12-mehmetali-gumusler-cpp\src\carmaintenance\src\sqlite3.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="C:\Users\ebcak\Desktop\g-p\cen429-2025-2026-12-mehmetali-gumusler-cpp\src\carmaintenance\header\carmaintenance.h">
+      <Filter>header</Filter>
+    </ClInclude>
+    <ClInclude Include="C:\Users\ebcak\Desktop\g-p\cen429-2025-2026-12-mehmetali-gumusler-cpp\src\carmaintenance\header\database.h">
+      <Filter>header</Filter>
+    </ClInclude>
+  </ItemGroup>
+  <ItemGroup>
+    <CustomBuild Include="C:\Users\ebcak\Desktop\g-p\cen429-2025-2026-12-mehmetali-gumusler-cpp\src\carmaintenance\CMakeLists.txt" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="Source Files">
+      <UniqueIdentifier>{0B3DC59D-2028-3C2F-ACA1-8FF9176A74FA}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="header">
+      <UniqueIdentifier>{3B919C4C-7DC8-37AF-A4F2-60A92D9CE2D1}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="src">
+      <UniqueIdentifier>{787C3599-33D9-3CBA-961A-AD1FFA782AD1}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>

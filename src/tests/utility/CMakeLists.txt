@@ -32,7 +32,9 @@ target_include_directories(${EXENAME} PUBLIC
 target_link_libraries(${EXENAME} PRIVATE utility gtest gtest_main)
 
 # Register the test with CTest
-add_test(NAME ${EXENAME} COMMAND ${EXENAME})
+# DISABLED: Individual tests via gtest_discover_tests() are sufficient
+# Running entire suite at once causes conflicts and timeouts
+# add_test(NAME ${EXENAME} COMMAND ${EXENAME})
 
 install(TARGETS ${EXENAME}
         LIBRARY DESTINATION lib
