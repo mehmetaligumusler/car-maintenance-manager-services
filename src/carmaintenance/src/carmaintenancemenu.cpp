@@ -1,7 +1,7 @@
 /**
  * @file carmaintenancemenu.cpp
  * @brief Contains the implementation of the menu functions for the car maintenance system.
- * 
+ *
  * Security Features:
  * - RASP (Runtime Application Self-Protection) checks
  * - Code obfuscation with opaque predicates
@@ -21,7 +21,7 @@ int currentUserID = -1;
 
 /**
  * @brief Clears the screen based on the operating system.
- * 
+ *
  * Security: Obfuscated function entry/exit
  */
 void clear_screen() {
@@ -83,12 +83,11 @@ void print_centered_option(const char *option) {
 
 /**
  * @brief Displays the main menu and handles user input.
- * 
+ *
  * Security: RASP check at startup, obfuscated control flow
  */
 void main_menu() {
   OBFUSCATED_FUNCTION_ENTRY();
-  
   // RASP: Security check at menu startup
   OBFUSCATED_IF(rasp_is_active()) {
     RaspStatus security_status = rasp_perform_security_check();
@@ -97,18 +96,16 @@ void main_menu() {
       rasp_respond_to_tamper(RASP_THREAT_LOW);
     }
   }
-  
+
   char choice[10];
 
   while (1) {
     print_centered_frame("Main Menu");
-
     OBFUSCATED_IF(currentUserID == -1) {
       print_centered_option("1. User Authentication");
       print_centered_option("0. Exit");
       printf("\nPlease select an option: ");
       scanf("%s", choice);
-
       OBFUSCATED_IF(obfuscated_strcmp(choice, "1") == 0) {
         user_authentication_menu();
       } else if (obfuscated_strcmp(choice, "0") == 0) {
@@ -132,9 +129,7 @@ void main_menu() {
       print_centered_option("0. Exit");
       printf("\nPlease select an option: ");
       scanf("%s", choice);
-      
       FAKE_COMPUTATION(choice[0]);
-
       OBFUSCATED_IF(obfuscated_strcmp(choice, "2") == 0) {
         service_history_menu();
       } else if (obfuscated_strcmp(choice, "3") == 0) {
@@ -165,12 +160,11 @@ void main_menu() {
 
 /**
  * @brief Displays the user authentication menu and handles authentication options.
- * 
+ *
  * Security: RASP check, obfuscated comparisons, secure password handling
  */
 void user_authentication_menu() {
   OBFUSCATED_FUNCTION_ENTRY();
-  
   // RASP: Verify code integrity before authentication
   OBFUSCATED_IF(rasp_is_active()) {
     RaspStatus integrity = rasp_verify_code_integrity();
@@ -179,7 +173,7 @@ void user_authentication_menu() {
       rasp_respond_to_tamper(RASP_THREAT_HIGH);
     }
   }
-  
+
   clear_screen();
   char choice[10];
   print_centered_frame("User Authentication");
@@ -189,16 +183,13 @@ void user_authentication_menu() {
   print_centered_option("0. Back to Main Menu");
   printf("\nPlease select an option: ");
   scanf("%s", choice);
-  
   FAKE_COMPUTATION(choice[0]);
-
   OBFUSCATED_IF(obfuscated_strcmp(choice, "1") == 0) {
     char username[30], password[30];
     printf("Username: ");
     scanf("%s", username);
     printf("Password: ");
     scanf("%s", password);
-
     OBFUSCATED_IF(authenticateUser(username, password)) {
       currentUserID = generateUserID(username);
       SECURE_LOG("User '%s' logged in successfully (ID: %d)\n", username, currentUserID);
@@ -227,20 +218,19 @@ void user_authentication_menu() {
     printf("Invalid option.\n");
     pause_screen();
   }
-  
+
   OBFUSCATED_FUNCTION_EXIT();
 }
 
 /**
  * @brief Displays the service history menu and handles options for managing service history.
- * 
+ *
  * Security: Session validation, obfuscated control flow
  */
 void service_history_menu() {
   OBFUSCATED_FUNCTION_ENTRY();
   clear_screen();
   char choice[10];
-
   OBFUSCATED_IF(currentUserID == -1) {
     printf("Please log in first.\n");
     SECURE_LOG("Unauthorized access attempt to service history\n");
@@ -257,9 +247,7 @@ void service_history_menu() {
   print_centered_option("0. Back to Main Menu");
   printf("\nPlease select an option: ");
   scanf("%s", choice);
-  
   FAKE_COMPUTATION(choice[0]);
-
   OBFUSCATED_IF(obfuscated_strcmp(choice, "1") == 0) {
     log_service();
   } else if (obfuscated_strcmp(choice, "2") == 0) {
@@ -281,14 +269,13 @@ void service_history_menu() {
 
 /**
  * @brief Displays the maintenance reminders menu and handles options for managing reminders.
- * 
+ *
  * Security: Session validation, obfuscated control flow
  */
 void maintenance_reminders_menu() {
   OBFUSCATED_FUNCTION_ENTRY();
   clear_screen();
   char choice[10];
-
   OBFUSCATED_IF(currentUserID == -1) {
     printf("Please log in first.\n");
     SECURE_LOG("Unauthorized access attempt to maintenance reminders\n");
@@ -305,9 +292,7 @@ void maintenance_reminders_menu() {
   print_centered_option("0. Back to Main Menu");
   printf("\nPlease select an option: ");
   scanf("%s", choice);
-  
   FAKE_COMPUTATION(choice[0]);
-
   OBFUSCATED_IF(obfuscated_strcmp(choice, "1") == 0) {
     add_reminder();
   } else if (obfuscated_strcmp(choice, "2") == 0) {
@@ -329,14 +314,13 @@ void maintenance_reminders_menu() {
 
 /**
  * @brief Displays the expense logging menu and handles options for logging and viewing expenses.
- * 
+ *
  * Security: Session validation, obfuscated control flow
  */
 void expense_logging_menu() {
   OBFUSCATED_FUNCTION_ENTRY();
   clear_screen();
   char choice[10];
-
   OBFUSCATED_IF(currentUserID == -1) {
     printf("Please log in first.\n");
     SECURE_LOG("Unauthorized access attempt to expense logging\n");
@@ -352,9 +336,7 @@ void expense_logging_menu() {
   print_centered_option("0. Back to Main Menu");
   printf("\nPlease select an option: ");
   scanf("%s", choice);
-  
   FAKE_COMPUTATION(choice[0]);
-
   OBFUSCATED_IF(obfuscated_strcmp(choice, "1") == 0) {
     log_expense();
   } else if (obfuscated_strcmp(choice, "2") == 0) {
@@ -374,14 +356,13 @@ void expense_logging_menu() {
 
 /**
  * @brief Displays the fuel efficiency menu and handles options for fuel records and reports.
- * 
+ *
  * Security: Session validation, obfuscated control flow
  */
 void fuel_efficiency_menu() {
   OBFUSCATED_FUNCTION_ENTRY();
   clear_screen();
   char choice[10];
-
   OBFUSCATED_IF(currentUserID == -1) {
     printf("Please log in first.\n");
     SECURE_LOG("Unauthorized access attempt to fuel efficiency\n");
@@ -396,9 +377,7 @@ void fuel_efficiency_menu() {
   print_centered_option("0. Back to Main Menu");
   printf("\nPlease select an option: ");
   scanf("%s", choice);
-  
   FAKE_COMPUTATION(choice[0]);
-
   OBFUSCATED_IF(obfuscated_strcmp(choice, "1") == 0) {
     add_fuel_record();
   } else if (obfuscated_strcmp(choice, "2") == 0) {
@@ -416,14 +395,13 @@ void fuel_efficiency_menu() {
 
 /**
  * @brief Displays the diagnostic tools menu and handles options for car diagnostics.
- * 
+ *
  * Security: Session validation, obfuscated control flow
  */
 void diagnostic_tools_menu() {
   OBFUSCATED_FUNCTION_ENTRY();
   clear_screen();
   char choice[10];
-
   OBFUSCATED_IF(currentUserID == -1) {
     printf("Please log in first.\n");
     SECURE_LOG("Unauthorized access attempt to diagnostic tools\n");
@@ -440,9 +418,7 @@ void diagnostic_tools_menu() {
   print_centered_option("0. Back to Main Menu");
   printf("\nPlease select an option: ");
   scanf("%s", choice);
-  
   FAKE_COMPUTATION(choice[0]);
-
   OBFUSCATED_IF(obfuscated_strcmp(choice, "1") == 0) {
     add_diagnostic_for_the_car();
   } else if (obfuscated_strcmp(choice, "2") == 0) {
@@ -464,14 +440,13 @@ void diagnostic_tools_menu() {
 
 /**
  * @brief Displays the component status menu and handles options for managing component statuses.
- * 
+ *
  * Security: Session validation, obfuscated control flow
  */
 void component_status_menu() {
   OBFUSCATED_FUNCTION_ENTRY();
   clear_screen();
   char choice[10];
-
   OBFUSCATED_IF(currentUserID == -1) {
     printf("Please log in first.\n");
     SECURE_LOG("Unauthorized access attempt to component status\n");
@@ -488,9 +463,7 @@ void component_status_menu() {
   print_centered_option("0. Back to Main Menu");
   printf("\nPlease select an option: ");
   scanf("%s", choice);
-  
   FAKE_COMPUTATION(choice[0]);
-
   OBFUSCATED_IF(obfuscated_strcmp(choice, "1") == 0) {
     add_component_status();
   } else if (obfuscated_strcmp(choice, "2") == 0) {
@@ -513,12 +486,11 @@ void component_status_menu() {
 
 /**
  * @brief Displays and handles the transmission security menu.
- * 
+ *
  * Security: RASP check, obfuscated control flow, session validation
  */
 void transmission_security_menu() {
   OBFUSCATED_FUNCTION_ENTRY();
-  
   // RASP: Security check before accessing security menu
   OBFUSCATED_IF(rasp_is_active()) {
     OBFUSCATED_IF(rasp_detect_debugger()) {
@@ -526,7 +498,7 @@ void transmission_security_menu() {
       rasp_respond_to_tamper(RASP_THREAT_HIGH);
     }
   }
-  
+
   char choice[10];
   char data_input[256];
   char decrypted_output[256];
@@ -543,9 +515,8 @@ void transmission_security_menu() {
     print_centered_option("0. Back to Main Menu");
     printf("\nPlease select an option: ");
     scanf("%s", choice);
-    
     FAKE_COMPUTATION(choice[0]);
-    
+
     // RASP: Verify integrity before sensitive transmission operations
     if (rasp_verify_code_integrity() != RASP_STATUS_OK) {
       SECURE_LOG_ERROR("Transmission security integrity check failed");
@@ -570,16 +541,17 @@ void transmission_security_menu() {
     } else OBFUSCATED_IF(obfuscated_strcmp(choice, "3") == 0) {
       printf("\nEnter data to transmit securely: ");
       getchar(); // Clear input buffer
+
       if (fgets(data_input, sizeof(data_input), stdin) != nullptr) {
         // Remove newline if present
         data_input[strcspn(data_input, "\n")] = '\0';
-        
+
         if (secure_transmit_data(data_input)) {
           printf("\nData transmitted securely.\n");
-          
           // Demo: simulate receiving the same data
           printf("\n--- Simulating Data Reception ---\n");
-          const char* demo_encrypted = "48656c6c6f20576f726c6421";
+          const char *demo_encrypted = "48656c6c6f20576f726c6421";
+
           if (secure_receive_data(demo_encrypted, decrypted_output, sizeof(decrypted_output))) {
             printf("Data reception completed successfully.\n");
           }
@@ -592,21 +564,21 @@ void transmission_security_menu() {
       printf("\n=== Digital Signature Demo (RSA-SHA256) ===\n");
       printf("Enter message to sign: ");
       getchar(); // Clear input buffer
+
       if (fgets(data_input, sizeof(data_input), stdin) != nullptr) {
         data_input[strcspn(data_input, "\n")] = '\0';
-        
         DigitalSignature signature;
         memset(&signature, 0, sizeof(signature));
-        
-        if (sign_transmission_data(reinterpret_cast<const uint8_t*>(data_input), 
+
+        if (sign_transmission_data(reinterpret_cast<const uint8_t*>(data_input),
                                    strlen(data_input), &signature)) {
           SECURE_LOG("Message signed successfully with RSA-SHA256");
           printf("\nMessage signed successfully!\n");
           printf("Signature length: %u bytes\n", signature.signature_len);
           printf("Algorithm: RSA-SHA256\n");
-          
           // Verify the signature
           printf("\n--- Verifying Signature ---\n");
+
           if (verify_transmission_signature(reinterpret_cast<const uint8_t*>(data_input),
                                             strlen(data_input), &signature)) {
             SECURE_LOG("Signature verification PASSED");
@@ -625,7 +597,7 @@ void transmission_security_menu() {
       printf("\n=== TLS Connection Demo ===\n");
       printf("This demonstrates SSL/TLS secure connection establishment.\n");
       printf("Target: example.com:443\n\n");
-      
+
       if (establish_tls_connection("example.com", 443)) {
         SECURE_LOG("TLS connection established successfully");
         printf("\nTLS connection established successfully.\n");
@@ -638,6 +610,7 @@ void transmission_security_menu() {
       }
     } else OBFUSCATED_IF(obfuscated_strcmp(choice, "6") == 0) {
       printf("Refreshing session keys for enhanced security...\n");
+
       if (validate_current_session()) {
         SECURE_LOG("Session keys refreshed successfully");
         printf("Session keys refreshed successfully.\n");
@@ -682,6 +655,6 @@ void transmission_security_menu() {
 
     pause_screen();
   }
-  
+
   OBFUSCATED_FUNCTION_EXIT();
 }

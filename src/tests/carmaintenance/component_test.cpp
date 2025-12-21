@@ -1,14 +1,14 @@
 ﻿/**
  * @file component_test.cpp
  * @brief Unit tests for component status tracking
- * 
+ *
  * Test Coverage:
  * - Add component
  * - Update component status
  * - Delete component
  * - View component list
  * - Component persistence
- * 
+ *
  * Target: 20 comprehensive tests
  * All tests follow rules in docs/test_isolation_rules.md
  */

@@ -46,25 +46,25 @@ extern "C" {
  * Uses mathematical properties that are always true but hard to detect
  */
 #define OPAQUE_TRUE(x) \
-    ((((x) * (x)) - ((x) * (x)) + 1) == 1)
+  ((((x) * (x)) - ((x) * (x)) + 1) == 1)
 
 /**
  * @brief Opaque predicate that always evaluates to false
  */
 #define OPAQUE_FALSE(x) \
-    ((((x) * (x)) - ((x) * (x))) == 1)
+  ((((x) * (x)) - ((x) * (x))) == 1)
 
 /**
  * @brief Complex opaque predicate using pointer arithmetic
  */
 #define OPAQUE_TRUE_PTR(p) \
-    (((uintptr_t)(p) | 0x1) != 0)
+  (((uintptr_t)(p) | 0x1) != 0)
 
 /**
  * @brief Opaque predicate based on system properties
  */
 #define OPAQUE_TRUE_SYSTEM() \
-    ((sizeof(void*) == 4) || (sizeof(void*) == 8))
+  ((sizeof(void*) == 4) || (sizeof(void*) == 8))
 
 // ==================== Opaque Loops ====================
 
@@ -73,17 +73,17 @@ extern "C" {
  * Makes it harder to determine loop bounds statically
  */
 #define OBFUSCATED_LOOP(var, count) \
-    for (int var = 0, _obf_limit = (count) + (OPAQUE_TRUE(count) ? 0 : 100); \
-         var < _obf_limit && OPAQUE_TRUE(var); \
-         var++)
+  for (int var = 0, _obf_limit = (count) + (OPAQUE_TRUE(count) ? 0 : 100); \
+       var < _obf_limit && OPAQUE_TRUE(var); \
+       var++)
 
 /**
  * @brief Loop with fake exit condition
  */
 #define OPAQUE_LOOP_WITH_FAKE_EXIT(var, count) \
-    for (int var = 0; var < (count); var++) \
-        if (OPAQUE_FALSE(var)) break; \
-        else
+  for (int var = 0; var < (count); var++) \
+    if (OPAQUE_FALSE(var)) break; \
+    else
 
 // ==================== Control Flow Obfuscation ====================
 
@@ -91,51 +91,51 @@ extern "C" {
  * @brief Obfuscated if-statement with opaque predicate
  */
 #define OBFUSCATED_IF(condition) \
-    if ((condition) && OPAQUE_TRUE_SYSTEM())
+  if ((condition) && OPAQUE_TRUE_SYSTEM())
 
 /**
  * @brief Fake branch that never executes
  */
 #define FAKE_BRANCH(code) \
-    if (OPAQUE_FALSE(0)) { \
-        code; \
-    }
+  if (OPAQUE_FALSE(0)) { \
+    code; \
+  }
 
 /**
  * @brief Obfuscated else branch
  */
 #define OBFUSCATED_ELSE() \
-    else if (OPAQUE_TRUE(1))
+  else if (OPAQUE_TRUE(1))
 
 /**
  * @brief Control flow state machine for flattening
  */
 #define CONTROL_FLOW_STATE(initial_state) \
-    volatile int _cf_state = (initial_state); \
-    while (OPAQUE_TRUE(_cf_state)) \
-        switch (_cf_state)
+  volatile int _cf_state = (initial_state); \
+  while (OPAQUE_TRUE(_cf_state)) \
+    switch (_cf_state)
 
 /**
  * @brief Switch case for flattened control flow
  * Usage: FLOW_CASE(0) { code; FLOW_GOTO(1); }
  */
 #define FLOW_CASE(state) \
-    case state
+  case state
 
 /**
  * @brief Transition to next state
  */
 #define FLOW_GOTO(next_state) \
-    do { \
-        _cf_state = (next_state); \
-        continue; \
-    } while(0)
+  do { \
+    _cf_state = (next_state); \
+    continue; \
+  } while(0)
 
 /**
  * @brief Exit control flow
  */
 #define FLOW_EXIT() \
-    do { _cf_state = -1; break; } while(0)
+  do { _cf_state = -1; break; } while(0)
 
 // ==================== String Obfuscation ====================
 
@@ -159,13 +159,13 @@ extern "C" {
  * Usage: OBFUSCATED_STRING_4("Test", 0x42)
  */
 #define OBFUSCATED_STRING_4(s, key) \
-    ((char[]){ \
-        OBFUSCATE_CHAR(s[0], key), \
-        OBFUSCATE_CHAR(s[1], key), \
-        OBFUSCATE_CHAR(s[2], key), \
-        OBFUSCATE_CHAR(s[3], key), \
-        '\0' \
-    })
+  ((char[]){ \
+    OBFUSCATE_CHAR(s[0], key), \
+    OBFUSCATE_CHAR(s[1], key), \
+    OBFUSCATE_CHAR(s[2], key), \
+    OBFUSCATE_CHAR(s[3], key), \
+    '\0' \
+  })
 
 // ==================== Arithmetic Obfuscation (MBA) ====================
 
@@ -175,7 +175,7 @@ extern "C" {
  * Use: (x ^ y) + 2 * (x & y)
  */
 #define MBA_ADD(x, y) \
-    (((x) ^ (y)) + 2 * ((x) & (y)))
+  (((x) ^ (y)) + 2 * ((x) & (y)))
 
 /**
  * @brief MBA obfuscation for subtraction
@@ -183,7 +183,7 @@ extern "C" {
  * Use: (x ^ y) - 2 * (~x & y)
  */
 #define MBA_SUB(x, y) \
-    (((x) ^ (y)) - 2 * (~(x) & (y)))
+  (((x) ^ (y)) - 2 * (~(x) & (y)))
 
 /**
  * @brief MBA obfuscation for equality check
@@ -191,19 +191,19 @@ extern "C" {
  * Use: ((x ^ y) == 0)
  */
 #define MBA_EQUAL(x, y) \
-    (((x) ^ (y)) == 0)
+  (((x) ^ (y)) == 0)
 
 /**
  * @brief Obfuscated constant using MBA
  */
 #define OBFUSCATE_CONST(n) \
-    (((n) + 0x42) - 0x42)
+  (((n) + 0x42) - 0x42)
 
 /**
  * @brief Complex constant obfuscation
  */
 #define OBFUSCATE_CONST_COMPLEX(n) \
-    ((((n) * 2) + 100) - 100) / 2)
+  ((((n) * 2) + 100) - 100) / 2)
 
 // ==================== Dead Code Insertion ====================
 
@@ -211,29 +211,29 @@ extern "C" {
  * @brief Insert unreachable code that appears reachable
  */
 #define INSERT_DEAD_CODE(code) \
-    FAKE_BRANCH(code)
+  FAKE_BRANCH(code)
 
 /**
  * @brief Fake computation that never affects result
  */
 #define FAKE_COMPUTATION(var) \
-    do { \
-        if (OPAQUE_FALSE(0)) { \
-            volatile int _fake = (int)(uintptr_t)(var) * 42; \
-            _fake++; \
-        } \
-    } while(0)
+  do { \
+    if (OPAQUE_FALSE(0)) { \
+      volatile int _fake = (int)(uintptr_t)(var) * 42; \
+      _fake++; \
+    } \
+  } while(0)
 
 /**
  * @brief Dummy operation to confuse static analysis
  */
 #define DUMMY_OPERATION(x) \
-    do { \
-        volatile int _dummy = (x); \
-        if (OPAQUE_FALSE(_dummy)) { \
-            _dummy = _dummy * _dummy + _dummy; \
-        } \
-    } while(0)
+  do { \
+    volatile int _dummy = (x); \
+    if (OPAQUE_FALSE(_dummy)) { \
+      _dummy = _dummy * _dummy + _dummy; \
+    } \
+  } while(0)
 
 // ==================== Function Call Obfuscation ====================
 
@@ -241,23 +241,23 @@ extern "C" {
  * @brief Obfuscated function call with fake parameter
  */
 #define OBFUSCATED_CALL_1(func, arg1) \
-    do { \
-        FAKE_COMPUTATION(arg1); \
-        func(arg1); \
-        if (OPAQUE_FALSE(arg1)) func(arg1); \
-    } while(0)
+  do { \
+    FAKE_COMPUTATION(arg1); \
+    func(arg1); \
+    if (OPAQUE_FALSE(arg1)) func(arg1); \
+  } while(0)
 
 /**
  * @brief Function pointer obfuscation
  */
 #define HIDE_FUNCTION_CALL(ret, func, ...) \
-    do { \
-        typedef ret (*func_ptr_t)(__VA_ARGS__); \
-        volatile func_ptr_t _fp = func; \
-        if (OPAQUE_TRUE_SYSTEM()) { \
-            ret = _fp(__VA_ARGS__); \
-        } \
-    } while(0)
+  do { \
+    typedef ret (*func_ptr_t)(__VA_ARGS__); \
+    volatile func_ptr_t _fp = func; \
+    if (OPAQUE_TRUE_SYSTEM()) { \
+      ret = _fp(__VA_ARGS__); \
+    } \
+  } while(0)
 
 // ==================== Return Value Obfuscation ====================
 
@@ -265,19 +265,19 @@ extern "C" {
  * @brief Obfuscate boolean return value
  */
 #define OBFUSCATE_BOOL_RETURN(value) \
-    ((value) ? (OPAQUE_TRUE(1) ? true : false) : (OPAQUE_FALSE(0) ? true : false))
+  ((value) ? (OPAQUE_TRUE(1) ? true : false) : (OPAQUE_FALSE(0) ? true : false))
 
 /**
  * @brief Obfuscate integer return value
  */
 #define OBFUSCATE_INT_RETURN(value) \
-    (MBA_ADD((value), 0))
+  (MBA_ADD((value), 0))
 
 /**
  * @brief Add fake return path
  */
 #define FAKE_RETURN(value) \
-    if (OPAQUE_FALSE(0)) return (value)
+  if (OPAQUE_FALSE(0)) return (value)
 
 // ==================== Logging Control ====================
 
@@ -372,6 +372,35 @@ void obfuscated_memset(void* s, int c, size_t n);
  */
 int obfuscated_strcmp(const char* s1, const char* s2);
 
+/**
+ * @brief Obfuscated malloc that hides memory allocation patterns
+ * @param size Size of memory to allocate
+ * @return Pointer to allocated memory, or NULL on failure
+ */
+void *obfuscated_malloc(size_t size);
+
+/**
+ * @brief Obfuscated free that securely clears memory before freeing
+ * @param ptr Pointer to memory to free
+ * @param size Size of memory block (for secure clearing)
+ */
+void obfuscated_free(void* ptr, size_t size);
+
+/**
+ * @brief Obfuscated strlen that's harder to detect
+ * @param s String to measure
+ * @return Length of string
+ */
+size_t obfuscated_strlen(const char* s);
+
+/**
+ * @brief Obfuscated strcpy that's harder to detect
+ * @param dest Destination buffer
+ * @param src Source string
+ * @return Pointer to destination
+ */
+char *obfuscated_strcpy(char* dest, const char* src);
+
 // ==================== Control Flow Integrity ====================
 
 /**
@@ -408,17 +437,18 @@ bool detect_timing_anomaly(void);
  * @brief Obfuscate function entry/exit
  */
 #define OBFUSCATED_FUNCTION_ENTRY() \
-    do { \
-        FAKE_COMPUTATION(__LINE__); \
-    } while(0)
+  do { \
+    FAKE_COMPUTATION(__LINE__); \
+  } while(0)
 
 #define OBFUSCATED_FUNCTION_EXIT() \
-    do { \
-        DUMMY_OPERATION(__LINE__); \
-    } while(0)
+  do { \
+    DUMMY_OPERATION(__LINE__); \
+  } while(0)
 
 #ifdef __cplusplus
 }
+
 #endif
 
 #endif // CODE_OBFUSCATION_H

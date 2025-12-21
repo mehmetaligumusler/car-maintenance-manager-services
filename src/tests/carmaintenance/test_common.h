@@ -41,17 +41,17 @@ class SecurityTest;
  * Uses test suite and test name to ensure uniqueness
  */
 #define UNIQUE_TEST_DB_NAME()                                                                            \
-    (std::string("test_") + ::testing::UnitTest::GetInstance()->current_test_info()->test_suite_name() + \
-     "_" + ::testing::UnitTest::GetInstance()->current_test_info()->name() + ".db")
+  (std::string("test_") + ::testing::UnitTest::GetInstance()->current_test_info()->test_suite_name() + \
+   "_" + ::testing::UnitTest::GetInstance()->current_test_info()->name() + ".db")
 
 /**
  * @brief Helper macro to verify test preconditions
  * Ensures clean state before test execution
  */
 #define ASSERT_CLEAN_STATE()                                                        \
-    do                                                                              \
-    {                                                                               \
-        ASSERT_EQ(currentUserID, -1) << "currentUserID should be -1 at test start"; \
-    } while (0)
+  do                                                                              \
+  {                                                                               \
+    ASSERT_EQ(currentUserID, -1) << "currentUserID should be -1 at test start"; \
+  } while (0)
 
 #endif // TEST_COMMON_H

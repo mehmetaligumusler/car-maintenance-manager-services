@@ -24,20 +24,20 @@
 
 // Platform-specific headers for secure password input
 #ifdef _WIN32
-#include <conio.h>
-#include <io.h>
+  #include <conio.h>
+  #include <io.h>
 #else
-#include <termios.h>
-#include <unistd.h>
+  #include <termios.h>
+  #include <unistd.h>
 #endif
 
 // Cross-platform attribute macro for unused parameters
 #ifdef _WIN32
-#define UNUSED_PARAM(x) (void)(x)
+  #define UNUSED_PARAM(x) (void)(x)
 #elif defined(__GNUC__) || defined(__clang__)
-#define UNUSED_PARAM(x) __attribute__((unused)) x
+  #define UNUSED_PARAM(x) __attribute__((unused)) x
 #else
-#define UNUSED_PARAM(x) x
+  #define UNUSED_PARAM(x) x
 #endif
 
 // Global user table
@@ -62,75 +62,65 @@ static bool auth_hsm_initialized = false;
  * @param max_length Maximum password length
  * @return Number of characters read
  */
-static size_t secure_password_input(char *password, size_t max_length)
-{
+static size_t secure_password_input(char *password, size_t max_length) {
   // In test mode (when stdin is redirected), use simple fgets
 #ifdef _WIN32
-  if (!_isatty(_fileno(stdin)))
-  {
+  if (!_isatty(_fileno(stdin))) {
 #else
-  if (!isatty(STDIN_FILENO))
-  {
+
+  if (!isatty(STDIN_FILENO)) {
 #endif
-    if (fgets(password, max_length, stdin) != NULL)
-    {
+
+    if (fgets(password, max_length, stdin) != NULL) {
       size_t len = strlen(password);
-      if (len > 0 && password[len - 1] == '\n')
-      {
+
+      if (len > 0 && password[len - 1] == '\n') {
         password[len - 1] = '\0';
         len--;
       }
+
       return len;
     }
+
     return 0;
   }
 
   size_t pos = 0;
-
 #ifdef _WIN32
   // Windows implementation using _getch()
   int ch;
-  while ((ch = _getch()) != '\r' && ch != '\n')
-  {
-    if (ch == '\b' && pos > 0)
-    {
+
+  while ((ch = _getch()) != '\r' && ch != '\n') {
+    if (ch == '\b' && pos > 0) {
       // Backspace
       pos--;
       printf("\b \b");
-    }
-    else if (ch != '\b' && pos < max_length - 1)
-    {
+    } else if (ch != '\b' && pos < max_length - 1) {
       password[pos++] = (char)ch;
       printf("*");
     }
   }
+
 #else
   // Unix/Linux/macOS implementation using termios
   struct termios old_term, new_term;
-
   // Get current terminal settings
   tcgetattr(STDIN_FILENO, &old_term);
   new_term = old_term;
-
   // Disable echo
   new_term.c_lflag &= ~(ECHO | ICANON);
   tcsetattr(STDIN_FILENO, TCSANOW, &new_term);
-
   int ch;
-  while ((ch = getchar()) != '\n' && ch != '\r' && ch != EOF)
-  {
-    if (ch == 127 || ch == '\b')
-    {
+
+  while ((ch = getchar()) != '\n' && ch != '\r' && ch != EOF) {
+    if (ch == 127 || ch == '\b') {
       // Backspace or DEL
-      if (pos > 0)
-      {
+      if (pos > 0) {
         pos--;
         printf("\b \b");
         fflush(stdout);
       }
-    }
-    else if (pos < max_length - 1)
-    {
+    } else if (pos < max_length - 1) {
       password[pos++] = (char)ch;
       printf("*");
       fflush(stdout);
@@ -140,7 +130,6 @@ static size_t secure_password_input(char *password, size_t max_length)
   // Restore terminal settings
   tcsetattr(STDIN_FILENO, TCSANOW, &old_term);
 #endif
-
   password[pos] = '\0';
   printf("\n");
   return pos;
@@ -150,24 +139,22 @@ static size_t secure_password_input(char *password, size_t max_length)
  * @brief Initializes HSM for authentication key management
  * @return True if successful, false on error (non-critical)
  */
-static bool init_auth_hsm()
-{
-  if (auth_hsm_initialized)
-  {
+static bool init_auth_hsm() {
+  if (auth_hsm_initialized) {
     return true;
   }
 
   // Allocate HSM context
   auth_hsm_context = static_cast<HSMContext *>(secure_malloc(sizeof(HSMContext)));
-  if (auth_hsm_context == nullptr)
-  {
+
+  if (auth_hsm_context == nullptr) {
     return false;
   }
 
   // Initialize HSM
   HSM_RV rv = hsm_init(auth_hsm_context, nullptr);
-  if (rv != HSM_OK)
-  {
+
+  if (rv != HSM_OK) {
     secure_free(auth_hsm_context, sizeof(HSMContext));
     auth_hsm_context = nullptr;
     return false;
@@ -175,8 +162,8 @@ static bool init_auth_hsm()
 
   // Open session
   rv = hsm_open_session(auth_hsm_context, 0, HSM_SESSION_RW_SESSION, &auth_hsm_session);
-  if (rv != HSM_OK)
-  {
+
+  if (rv != HSM_OK) {
     hsm_finalize(auth_hsm_context);
     secure_free(auth_hsm_context, sizeof(HSMContext));
     auth_hsm_context = nullptr;
@@ -196,11 +183,10 @@ static bool init_auth_hsm()
   key_attrs.encrypt = true;
   key_attrs.decrypt = true;
   strncpy(key_attrs.label, "AUTH_MASTER_KEY", HSM_MAX_LABEL_LEN);
-
   rv = hsm_generate_aes_key(auth_hsm_context, auth_hsm_session,
                             &key_attrs, &auth_master_key_handle);
-  if (rv != HSM_OK)
-  {
+
+  if (rv != HSM_OK) {
     // Key generation failed, but we can continue without HSM
     hsm_close_session(auth_hsm_context, auth_hsm_session);
     hsm_finalize(auth_hsm_context);
@@ -217,27 +203,22 @@ static bool init_auth_hsm()
 /**
  * @brief Cleans up HSM resources for authentication
  */
-static void cleanup_auth_hsm()
-{
-  if (!auth_hsm_initialized)
-  {
+static void cleanup_auth_hsm() {
+  if (!auth_hsm_initialized) {
     return;
   }
 
-  if (auth_master_key_handle != HSM_INVALID_HANDLE)
-  {
+  if (auth_master_key_handle != HSM_INVALID_HANDLE) {
     hsm_destroy_object(auth_hsm_context, auth_hsm_session, auth_master_key_handle);
     auth_master_key_handle = HSM_INVALID_HANDLE;
   }
 
-  if (auth_hsm_session != HSM_INVALID_HANDLE)
-  {
+  if (auth_hsm_session != HSM_INVALID_HANDLE) {
     hsm_close_session(auth_hsm_context, auth_hsm_session);
     auth_hsm_session = HSM_INVALID_HANDLE;
   }
 
-  if (auth_hsm_context != nullptr)
-  {
+  if (auth_hsm_context != nullptr) {
     hsm_finalize(auth_hsm_context);
     secure_free(auth_hsm_context, sizeof(HSMContext));
     auth_hsm_context = nullptr;
@@ -250,53 +231,46 @@ static void cleanup_auth_hsm()
  * @brief Initializes secure password system
  * @return True if successful, false on error
  */
-static bool init_password_security()
-{
-  if (!crypto_init())
-  {
+static bool init_password_security() {
+  if (!crypto_init()) {
     return false;
   }
 
-  if (!salt_initialized)
-  {
+  if (!salt_initialized) {
     // Use a fixed salt for testing - in production, this should be per-user or random but stored
     const uint8_t fixed_salt[] = {0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0,
-                                  0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0};
+                                  0x12, 0x34, 0x56, 0x78, 0x9A, 0xBC, 0xDE, 0xF0
+                                 };
     memcpy(password_salt, fixed_salt, sizeof(password_salt));
     salt_initialized = true;
   }
 
-  if (password_encryption_ctx == nullptr)
-  {
+  if (password_encryption_ctx == nullptr) {
     password_encryption_ctx = aes_context_create(AES_256_KEY_SIZE);
-    if (password_encryption_ctx == nullptr)
-    {
+
+    if (password_encryption_ctx == nullptr) {
       return false;
     }
   }
 
   // Initialize HSM for secure key storage (optional - non-critical)
   init_auth_hsm();
-
   return true;
 }
 
 /**
  * @brief Cleans up secure password system
  */
-static void cleanup_password_security()
-{
+static void cleanup_password_security() {
   // Cleanup HSM first
   cleanup_auth_hsm();
 
-  if (password_encryption_ctx != nullptr)
-  {
+  if (password_encryption_ctx != nullptr) {
     aes_context_destroy(password_encryption_ctx);
     password_encryption_ctx = nullptr;
   }
 
-  if (salt_initialized)
-  {
+  if (salt_initialized) {
     secure_memzero(password_salt, sizeof(password_salt));
     salt_initialized = false;
   }
@@ -315,73 +289,64 @@ static void cleanup_password_security()
  * 2. HSM AES-GCM encryption (if available)
  * 3. Secure memory handling
  */
-static bool hash_password_secure(const char *password, char *hashed_password)
-{
-  if (password == nullptr || hashed_password == nullptr)
-  {
+static bool hash_password_secure(const char *password, char *hashed_password) {
+  if (password == nullptr || hashed_password == nullptr) {
     return false;
   }
 
-  if (!init_password_security())
-  {
+  if (!init_password_security()) {
     return false;
   }
 
   // Derive key from password using PBKDF2
   uint8_t derived_key[SHA256_HASH_SIZE];
+
   if (!pbkdf2_derive_key(password, strlen(password),
                          password_salt, sizeof(password_salt),
                          DEFAULT_PBKDF2_ITERATIONS,
-                         sizeof(derived_key), derived_key))
-  {
+                         sizeof(derived_key), derived_key)) {
     return false;
   }
 
   // If HSM is available, additionally encrypt the derived key
   if (auth_hsm_initialized && auth_hsm_context != nullptr &&
-      auth_master_key_handle != HSM_INVALID_HANDLE)
-  {
-
+      auth_master_key_handle != HSM_INVALID_HANDLE) {
     // Prepare AES-GCM parameters
     HSMAesGcmParams gcm_params;
     memset(&gcm_params, 0, sizeof(gcm_params));
 
     // Generate random IV
-    for (int i = 0; i < 12; i++)
-    {
+    for (int i = 0; i < 12; i++) {
       gcm_params.iv[i] = (uint8_t)(rand() % 256);
     }
+
     gcm_params.iv_len = 12;
     // Note: tag length is passed as function parameter, not in struct
-
     // Encrypt derived key with HSM
     uint8_t encrypted_key[64];
     size_t encrypted_len = sizeof(encrypted_key);
     uint8_t tag[16];
     const size_t tag_len = 16; // GCM tag length
-
     HSM_RV rv = hsm_encrypt_aes_gcm(auth_hsm_context, auth_hsm_session,
                                     auth_master_key_handle, &gcm_params,
                                     derived_key, sizeof(derived_key),
                                     encrypted_key, &encrypted_len,
                                     tag, tag_len);
 
-    if (rv == HSM_OK)
-    {
+    if (rv == HSM_OK) {
       // Use HSM-encrypted key instead
       secure_memzero(derived_key, sizeof(derived_key));
       memcpy(derived_key, encrypted_key, SHA256_HASH_SIZE);
       secure_memzero(encrypted_key, sizeof(encrypted_key));
     }
+
     // If HSM encryption fails, continue with PBKDF2 result
   }
 
   // Convert to hex string
   bool result = binary_to_hex(derived_key, sizeof(derived_key), hashed_password, 65);
-
   // Securely clear derived key
   secure_memzero(derived_key, sizeof(derived_key));
-
   return result;
 }
 
@@ -392,33 +357,27 @@ static bool hash_password_secure(const char *password, char *hashed_password)
  * @return True if password matches, false otherwise
  */
 #if defined(__GNUC__) || defined(__clang__)
-static bool __attribute__((unused)) verify_password_secure(const char *password, const char *stored_hash)
-{
+static bool __attribute__((unused)) verify_password_secure(const char *password, const char *stored_hash) {
 #else
-static bool verify_password_secure(const char *password, const char *stored_hash)
-{
+static bool verify_password_secure(const char *password, const char *stored_hash) {
 #endif
   OBFUSCATED_FUNCTION_ENTRY();
-
   // Null check with opaque predicate
-  OBFUSCATED_IF(password == nullptr || stored_hash == nullptr)
-  {
+  OBFUSCATED_IF(password == nullptr || stored_hash == nullptr) {
     FAKE_RETURN(false);
     return OBFUSCATE_BOOL_RETURN(false);
   }
 
   // Hash the input password
   char computed_hash[65];
-  OBFUSCATED_IF(!hash_password_secure(password, computed_hash))
-  {
+  OBFUSCATED_IF(!hash_password_secure(password, computed_hash)) {
     FAKE_COMPUTATION(computed_hash[0]);
     return OBFUSCATE_BOOL_RETURN(false);
   }
 
   // Compare hashes in constant time
   size_t hash_len = strlen(stored_hash);
-  OBFUSCATED_IF(hash_len != strlen(computed_hash))
-  {
+  OBFUSCATED_IF(hash_len != strlen(computed_hash)) {
     secure_memzero(computed_hash, sizeof(computed_hash));
     INSERT_DEAD_CODE(printf("Never executes\n"));
     return OBFUSCATE_BOOL_RETURN(false);
@@ -426,10 +385,8 @@ static bool verify_password_secure(const char *password, const char *stored_hash
 
   int result = secure_memcmp(computed_hash, stored_hash, hash_len);
   DUMMY_OPERATION(result);
-
   // Securely clear computed hash
   secure_memzero(computed_hash, sizeof(computed_hash));
-
   OBFUSCATED_FUNCTION_EXIT();
   return OBFUSCATE_BOOL_RETURN(result == 0);
 }
@@ -439,15 +396,11 @@ static bool verify_password_secure(const char *password, const char *stored_hash
  * @param key The key (username) to hash.
  * @return Hash index.
  */
-int hashFunction1(const char *key)
-{
+int hashFunction1(const char *key) {
   OBFUSCATED_FUNCTION_ENTRY();
-
   int hash = OBFUSCATE_CONST(0);
-
   // Use obfuscated loop
-  OBFUSCATED_LOOP(i, strlen(key))
-  {
+  OBFUSCATED_LOOP(i, strlen(key)) {
     // MBA obfuscation for arithmetic
     hash = MBA_ADD(hash * 31, key[i]) % TABLE_SIZE;
     FAKE_COMPUTATION(hash);
@@ -462,15 +415,11 @@ int hashFunction1(const char *key)
  * @param key The key (username) to hash.
  * @return Secondary hash index.
  */
-int hashFunction2(const char *key)
-{
+int hashFunction2(const char *key) {
   OBFUSCATED_FUNCTION_ENTRY();
-
   int hash = OBFUSCATE_CONST(0);
-
   // Use obfuscated loop
-  OBFUSCATED_LOOP(i, strlen(key))
-  {
+  OBFUSCATED_LOOP(i, strlen(key)) {
     // MBA obfuscation for arithmetic
     hash = MBA_ADD(hash * 17, key[i]) % (TABLE_SIZE - 1) + 1;
     INSERT_DEAD_CODE(hash = hash * 2);
@@ -485,12 +434,10 @@ int hashFunction2(const char *key)
  * @param username The username to generate ID for.
  * @return Generated user ID.
  */
-int generateUserID(const char *username)
-{
+int generateUserID(const char *username) {
   int id = 0;
 
-  for (int i = 0; username[i] != '\0'; i++)
-  {
+  for (int i = 0; username[i] != '\0'; i++) {
     id = (id * 31 + username[i]) % 100000; // Keep ID within 0-99999
   }
 
@@ -503,16 +450,13 @@ int generateUserID(const char *username)
  * @param password The password of the new user.
  * @return True if the user was added successfully, false if the username already exists.
  */
-bool addUser(const char *username, const char *password)
-{
-  if (username == nullptr || password == nullptr)
-  {
+bool addUser(const char *username, const char *password) {
+  if (username == nullptr || password == nullptr) {
     return false;
   }
 
   // Add to database with plain password (will be encrypted there)
-  if (!db_add_user(username, password))
-  {
+  if (!db_add_user(username, password)) {
     return false; // User already exists or error occurred
   }
 
@@ -520,16 +464,13 @@ bool addUser(const char *username, const char *password)
   int index = hashFunction1(username);
   int step = hashFunction2(username);
 
-  for (int i = 0; i < TABLE_SIZE; i++)
-  {
+  for (int i = 0; i < TABLE_SIZE; i++) {
     int newIndex = (index + i * step) % TABLE_SIZE;
 
-    if (!userTable[newIndex].isOccupied)
-    {
+    if (!userTable[newIndex].isOccupied) {
       strcpy(userTable[newIndex].username, username);
       strcpy(userTable[newIndex].password, password);
       userTable[newIndex].isOccupied = true;
-
       return true;
     }
   }
@@ -552,25 +493,20 @@ bool addUser(const char *username, const char *password)
  * - Obfuscated control flow
  */
 bool authenticateUser_internal(User *userTable, size_t tableSize,
-                               const char *username, const char *password)
-{
+                               const char *username, const char *password) {
   OBFUSCATED_FUNCTION_ENTRY();
-
   // RASP: Comprehensive security check before authentication
-  OBFUSCATED_IF(rasp_is_active())
-  {
+  OBFUSCATED_IF(rasp_is_active()) {
     // Check 1: Debugger detection
     RaspStatus security_status = rasp_monitor_debugger();
-    OBFUSCATED_IF(security_status != RASP_STATUS_OK)
-    {
+    OBFUSCATED_IF(security_status != RASP_STATUS_OK) {
       SECURE_LOG_ERROR("SECURITY THREAT: Debugger detected during authentication!\n");
       rasp_respond_to_tamper(RASP_THREAT_HIGH);
       return OBFUSCATE_BOOL_RETURN(false);
     }
 
     // Check 2: Emulator detection (prevent automated attacks)
-    OBFUSCATED_IF(rasp_detect_emulator())
-    {
+    OBFUSCATED_IF(rasp_detect_emulator()) {
       SECURE_LOG_ERROR("SECURITY THREAT: Emulator detected during authentication!\n");
       rasp_respond_to_tamper(RASP_THREAT_MEDIUM);
       return OBFUSCATE_BOOL_RETURN(false);
@@ -578,8 +514,7 @@ bool authenticateUser_internal(User *userTable, size_t tableSize,
 
     // Check 3: Code integrity verification
     security_status = rasp_verify_code_integrity();
-    OBFUSCATED_IF(security_status != RASP_STATUS_OK)
-    {
+    OBFUSCATED_IF(security_status != RASP_STATUS_OK) {
       SECURE_LOG_ERROR("SECURITY THREAT: Code integrity violation detected!\n");
       rasp_respond_to_tamper(RASP_THREAT_CRITICAL);
       return OBFUSCATE_BOOL_RETURN(false);
@@ -587,8 +522,7 @@ bool authenticateUser_internal(User *userTable, size_t tableSize,
 
     // Check 4: Insecure device detection
     security_status = rasp_detect_insecure_device();
-    OBFUSCATED_IF(security_status != RASP_STATUS_OK)
-    {
+    OBFUSCATED_IF(security_status != RASP_STATUS_OK) {
       SECURE_LOG_ERROR("SECURITY WARNING: Running on potentially insecure device!\n");
       // Log but don't block - just increase threat level
       rasp_respond_to_tamper(RASP_THREAT_LOW);
@@ -596,8 +530,7 @@ bool authenticateUser_internal(User *userTable, size_t tableSize,
   }
 
   // Null check with opaque predicate
-  OBFUSCATED_IF(username == nullptr || password == nullptr)
-  {
+  OBFUSCATED_IF(username == nullptr || password == nullptr) {
     SECURE_LOG("authenticateUser_internal: NULL parameter detected\n");
     FAKE_RETURN(false);
     return OBFUSCATE_BOOL_RETURN(false);
@@ -607,20 +540,14 @@ bool authenticateUser_internal(User *userTable, size_t tableSize,
   int index = hashFunction1(username);
   int step = hashFunction2(username);
   DUMMY_OPERATION(index);
-
   // Use obfuscated loop
-  OBFUSCATED_LOOP(i, tableSize)
-  {
+  OBFUSCATED_LOOP(i, tableSize) {
     int newIndex = MBA_ADD(index, i * step) % tableSize;
-
-    OBFUSCATED_IF(userTable[newIndex].isOccupied)
-    {
+    OBFUSCATED_IF(userTable[newIndex].isOccupied) {
       // Use obfuscated strcmp
-      OBFUSCATED_IF(obfuscated_strcmp(userTable[newIndex].username, username) == 0)
-      {
+      OBFUSCATED_IF(obfuscated_strcmp(userTable[newIndex].username, username) == 0) {
         // Found user in hash table; try plain match first
-        OBFUSCATED_IF(obfuscated_strcmp(userTable[newIndex].password, password) == 0)
-        {
+        OBFUSCATED_IF(obfuscated_strcmp(userTable[newIndex].password, password) == 0) {
           INSERT_DEAD_CODE(return false);
           OBFUSCATED_FUNCTION_EXIT();
           return OBFUSCATE_BOOL_RETURN(true);
@@ -633,6 +560,7 @@ bool authenticateUser_internal(User *userTable, size_t tableSize,
         return OBFUSCATE_BOOL_RETURN(db_result);
       }
     }
+
     FAKE_BRANCH(break);
   }
 
@@ -650,8 +578,7 @@ bool authenticateUser_internal(User *userTable, size_t tableSize,
  *
  * This is a convenience wrapper around authenticateUser_internal using global userTable.
  */
-bool authenticateUser(const char *username, const char *password)
-{
+bool authenticateUser(const char *username, const char *password) {
   return authenticateUser_internal(userTable, TABLE_SIZE, username, password);
 }
 
@@ -665,25 +592,18 @@ bool authenticateUser(const char *username, const char *password)
  * @return LOGIN_SUCCESS (1) on success, LOGIN_FAILED (0) on invalid credentials,
  *         LOGIN_MEMORY_ERROR (-1) on memory allocation failure.
  */
-int login_with_credentials(const char *username, const char *password)
-{
+int login_with_credentials(const char *username, const char *password) {
   LoginInput input;
   input.username = username;
   input.password = password;
-
   AuthResult result = login_from_input(&input);
 
   // Print message for backward compatibility
-  if (result.status == LOGIN_SUCCESS)
-  {
+  if (result.status == LOGIN_SUCCESS) {
     printf("Login successful.\n");
-  }
-  else if (result.status == LOGIN_MEMORY_ERROR)
-  {
+  } else if (result.status == LOGIN_MEMORY_ERROR) {
     printf("Memory allocation failed.\n");
-  }
-  else
-  {
+  } else {
     printf("Invalid credentials.\n");
   }
 
@@ -699,12 +619,10 @@ int login_with_credentials(const char *username, const char *password)
  * @param password Password for the new user
  * @return REGISTER_SUCCESS on success, REGISTER_FAILED on failure
  */
-int register_user_with_credentials(const char *username, const char *password)
-{
+int register_user_with_credentials(const char *username, const char *password) {
   RegisterInput input;
   input.username = username;
   input.password = password;
-
   AuthResult result = register_from_input(&input);
   return result.status;
 }
@@ -712,22 +630,20 @@ int register_user_with_credentials(const char *username, const char *password)
 /**
  * @brief Prompts for login credentials and attempts to authenticate the user.
  */
-void login()
-{
+void login() {
   char temp_username[30], temp_password[30];
-
   printf("Username: ");
   scanf("%29s", temp_username);
   // Clear stdin buffer to remove any remaining newline
   int c;
+
   while ((c = getchar()) != '\n' && c != EOF)
     ;
+
   printf("Password: ");
   secure_password_input(temp_password, sizeof(temp_password));
-
   // Use testable login function
   login_with_credentials(temp_username, temp_password);
-
   // Clear temporary buffers
   secure_memzero(temp_username, sizeof(temp_username));
   secure_memzero(temp_password, sizeof(temp_password));
@@ -736,50 +652,46 @@ void login()
 /**
  * @brief Prompts for new user credentials and registers the user.
  */
-void register_user()
-{
+void register_user() {
   // Use secure strings for sensitive data
   SecureString *username_str = secure_string_create(30);
   SecureString *password_str = secure_string_create(30);
 
-  if (username_str == nullptr || password_str == nullptr)
-  {
+  if (username_str == nullptr || password_str == nullptr) {
     printf("Memory allocation failed.\n");
+
     if (username_str)
       secure_string_destroy(username_str);
+
     if (password_str)
       secure_string_destroy(password_str);
+
     return;
   }
 
   char temp_username[30], temp_password[30];
-
   printf("Username: ");
   scanf("%29s", temp_username);
   // Clear stdin buffer to remove any remaining newline
   int c;
+
   while ((c = getchar()) != '\n' && c != EOF)
     ;
+
   printf("Password: ");
   secure_password_input(temp_password, sizeof(temp_password));
-
   // Set secure strings
   secure_string_set(username_str, temp_username);
   secure_string_set(password_str, temp_password);
-
   // Clear temporary buffers
   secure_memzero(temp_username, sizeof(temp_username));
   secure_memzero(temp_password, sizeof(temp_password));
-
   // Register user
   bool register_result = addUser(secure_string_get(username_str), secure_string_get(password_str));
 
-  if (register_result)
-  {
+  if (register_result) {
     printf("User registered successfully.\n");
-  }
-  else
-  {
+  } else {
     printf("User registration failed.\n");
   }
 
@@ -791,8 +703,7 @@ void register_user()
 /**
  * @brief Activates guest mode.
  */
-void guest_mode()
-{
+void guest_mode() {
   currentUserID = 0;
   printf("Guest mode Activated.\n");
   fflush(stdout); // Ensure message is flushed to stdout for tests
@@ -801,8 +712,7 @@ void guest_mode()
 /**
  * @brief Saves users to database (deprecated - database saves automatically).
  */
-void save_users_to_file()
-{
+void save_users_to_file() {
   // No longer using binary files, SQLite saves automatically
   // This function kept for backward compatibility
 }
@@ -810,8 +720,7 @@ void save_users_to_file()
 /**
  * @brief Loads users from database.
  */
-void load_users_from_file()
-{
+void load_users_from_file() {
   // Load users from database
   db_load_all_users(userTable, TABLE_SIZE);
 }
@@ -819,11 +728,9 @@ void load_users_from_file()
 /**
  * @brief Securely clears the user table from memory
  */
-void secure_clear_user_table()
-{
+void secure_clear_user_table() {
   // Securely zero the entire user table
   secure_memzero(userTable, sizeof(userTable));
-
   // Clean up password security system
   cleanup_password_security();
 }
@@ -832,20 +739,16 @@ void secure_clear_user_table()
  * @brief Initializes the authentication system
  * @return True if successful, false on error
  */
-bool init_authentication_system()
-{
+bool init_authentication_system() {
   // Initialize the secure password system
-  if (!init_password_security())
-  {
+  if (!init_password_security()) {
     return false;
   }
 
   // Initialize user table
   memset(userTable, 0, sizeof(userTable));
-
   // Load existing users from database
   load_users_from_file();
-
   return true;
 }
 
@@ -862,18 +765,15 @@ bool init_authentication_system()
  * @param input Pointer to LoginInput structure containing credentials
  * @return AuthResult with status code, user_id, and error message
  */
-AuthResult login_from_input(const LoginInput *input)
-{
+AuthResult login_from_input(const LoginInput *input) {
   AuthResult result;
   result.user_id = -1;
   result.status = LOGIN_SUCCESS;
   secure_memzero(result.error_msg, sizeof(result.error_msg));
-
   OBFUSCATED_FUNCTION_ENTRY();
 
   // Validate input pointer
-  if (input == NULL)
-  {
+  if (input == NULL) {
     result.status = LOGIN_INVALID_INPUT;
     strncpy(result.error_msg, "Input structure is NULL", sizeof(result.error_msg) - 1);
     OBFUSCATED_FUNCTION_EXIT();
@@ -881,8 +781,7 @@ AuthResult login_from_input(const LoginInput *input)
   }
 
   // Validate username
-  OBFUSCATED_IF(input->username == NULL || input->username[0] == '\0')
-  {
+  OBFUSCATED_IF(input->username == NULL || input->username[0] == '\0') {
     result.status = LOGIN_INVALID_INPUT;
     strncpy(result.error_msg, "Username is NULL or empty", sizeof(result.error_msg) - 1);
     OBFUSCATED_FUNCTION_EXIT();
@@ -890,8 +789,7 @@ AuthResult login_from_input(const LoginInput *input)
   }
 
   // Validate password
-  OBFUSCATED_IF(input->password == NULL || input->password[0] == '\0')
-  {
+  OBFUSCATED_IF(input->password == NULL || input->password[0] == '\0') {
     result.status = LOGIN_INVALID_INPUT;
     strncpy(result.error_msg, "Password is NULL or empty", sizeof(result.error_msg) - 1);
     OBFUSCATED_FUNCTION_EXIT();
@@ -901,13 +799,13 @@ AuthResult login_from_input(const LoginInput *input)
   // Use secure strings for sensitive data
   SecureString *username_str = secure_string_create(30);
   SecureString *password_str = secure_string_create(30);
-
-  OBFUSCATED_IF(username_str == NULL || password_str == NULL)
-  {
+  OBFUSCATED_IF(username_str == NULL || password_str == NULL) {
     if (username_str)
       secure_string_destroy(username_str);
+
     if (password_str)
       secure_string_destroy(password_str);
+
     result.status = LOGIN_MEMORY_ERROR;
     strncpy(result.error_msg, "Memory allocation failed", sizeof(result.error_msg) - 1);
     OBFUSCATED_FUNCTION_EXIT();
@@ -917,22 +815,16 @@ AuthResult login_from_input(const LoginInput *input)
   // Set secure strings
   secure_string_set(username_str, input->username);
   secure_string_set(password_str, input->password);
-
   // Authenticate
   bool auth_result = authenticateUser(secure_string_get(username_str), secure_string_get(password_str));
-
   // Clean up secure strings
   secure_string_destroy(username_str);
   secure_string_destroy(password_str);
-
-  OBFUSCATED_IF(auth_result)
-  {
+  OBFUSCATED_IF(auth_result) {
     result.status = LOGIN_SUCCESS;
     result.user_id = generateUserID(input->username);
     // error_msg stays empty on success
-  }
-  else
-  {
+  } else {
     result.status = LOGIN_FAILED;
     strncpy(result.error_msg, "Invalid username or password", sizeof(result.error_msg) - 1);
   }
@@ -950,18 +842,15 @@ AuthResult login_from_input(const LoginInput *input)
  * @param input Pointer to RegisterInput structure containing credentials
  * @return AuthResult with status code and error message
  */
-AuthResult register_from_input(const RegisterInput *input)
-{
+AuthResult register_from_input(const RegisterInput *input) {
   AuthResult result;
   result.user_id = -1;
   result.status = REGISTER_SUCCESS;
   secure_memzero(result.error_msg, sizeof(result.error_msg));
-
   OBFUSCATED_FUNCTION_ENTRY();
 
   // Validate input pointer
-  if (input == NULL)
-  {
+  if (input == NULL) {
     result.status = REGISTER_INVALID_INPUT;
     strncpy(result.error_msg, "Input structure is NULL", sizeof(result.error_msg) - 1);
     OBFUSCATED_FUNCTION_EXIT();
@@ -969,8 +858,7 @@ AuthResult register_from_input(const RegisterInput *input)
   }
 
   // Validate username
-  OBFUSCATED_IF(input->username == NULL || input->username[0] == '\0')
-  {
+  OBFUSCATED_IF(input->username == NULL || input->username[0] == '\0') {
     result.status = REGISTER_INVALID_INPUT;
     strncpy(result.error_msg, "Username is NULL or empty", sizeof(result.error_msg) - 1);
     OBFUSCATED_FUNCTION_EXIT();
@@ -978,8 +866,7 @@ AuthResult register_from_input(const RegisterInput *input)
   }
 
   // Validate password
-  OBFUSCATED_IF(input->password == NULL || input->password[0] == '\0')
-  {
+  OBFUSCATED_IF(input->password == NULL || input->password[0] == '\0') {
     result.status = REGISTER_INVALID_INPUT;
     strncpy(result.error_msg, "Password is NULL or empty", sizeof(result.error_msg) - 1);
     OBFUSCATED_FUNCTION_EXIT();
@@ -989,13 +876,13 @@ AuthResult register_from_input(const RegisterInput *input)
   // Use secure strings for sensitive data
   SecureString *username_str = secure_string_create(30);
   SecureString *password_str = secure_string_create(30);
-
-  OBFUSCATED_IF(username_str == NULL || password_str == NULL)
-  {
+  OBFUSCATED_IF(username_str == NULL || password_str == NULL) {
     if (username_str)
       secure_string_destroy(username_str);
+
     if (password_str)
       secure_string_destroy(password_str);
+
     result.status = LOGIN_MEMORY_ERROR;
     strncpy(result.error_msg, "Memory allocation failed", sizeof(result.error_msg) - 1);
     OBFUSCATED_FUNCTION_EXIT();
@@ -1005,22 +892,16 @@ AuthResult register_from_input(const RegisterInput *input)
   // Set secure strings
   secure_string_set(username_str, input->username);
   secure_string_set(password_str, input->password);
-
   // Register user
   bool register_result = addUser(secure_string_get(username_str), secure_string_get(password_str));
-
   // Clean up secure strings
   secure_string_destroy(username_str);
   secure_string_destroy(password_str);
-
-  OBFUSCATED_IF(register_result)
-  {
+  OBFUSCATED_IF(register_result) {
     result.status = REGISTER_SUCCESS;
     result.user_id = generateUserID(input->username);
     // error_msg stays empty on success
-  }
-  else
-  {
+  } else {
     result.status = REGISTER_FAILED;
     strncpy(result.error_msg, "Registration failed - username may already exist", sizeof(result.error_msg) - 1);
   }

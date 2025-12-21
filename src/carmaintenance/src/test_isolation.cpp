@@ -27,14 +27,13 @@
  *
  * @note This function uses secure_memzero for sensitive data
  */
-void reset_all_carmaintenance_state()
-{
-    // Clear each module's global state
-    secure_clear_user_table();
-    secure_clear_reminders();
-    secure_clear_services();
-    secure_clear_fuel_records();
-    secure_clear_expenses();
-    secure_clear_diagnostics();
-    secure_clear_components();
+void reset_all_carmaintenance_state() {
+  // Clear each module's global state
+  secure_clear_user_table();
+  secure_clear_reminders();
+  secure_clear_services();
+  secure_clear_fuel_records();
+  secure_clear_expenses();
+  secure_clear_diagnostics();
+  secure_clear_components();
 }
