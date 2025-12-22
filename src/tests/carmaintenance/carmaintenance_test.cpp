@@ -148,6 +148,7 @@ class CarMaintenanceTest : public ::testing::Test {
 #include "component_test.cpp"
 #include "menu_test.cpp"
 #include "security_test.cpp"
+#include "wrapper_functions_test.cpp"
 
 /**
  * @brief Main function to run all tests.

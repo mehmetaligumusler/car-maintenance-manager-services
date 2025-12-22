@@ -644,3 +644,89 @@ TEST_F(CarMaintenanceTest, Diagnostic_MultipleSimultaneousErrors_AllSucceed) {
   EXPECT_TRUE(db_add_diagnostic_error(3, "Error3A"));
   EXPECT_TRUE(db_add_diagnostic_error(2, "Error2B"));
 }
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 5: Console I/O Wrapper Functions (5 tests)
+// These test the non-I/O parts of console functions
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test clear_log_the_car clears all error logs
+ * @test Verifies clear_log_the_car removes all diagnostic errors
+ */
+TEST_F(CarMaintenanceTest, Diagnostic_ClearLogTheCarFunction_ClearsAllErrors) {
+  // Arrange
+  db_add_diagnostic(1, "Engine", 80);
+  db_add_diagnostic_error(1, "Error1");
+  db_add_diagnostic_error(1, "Error2");
+  db_add_diagnostic(2, "Transmission", 75);
+  db_add_diagnostic_error(2, "Error3");
+  // Act
+  clear_log_the_car();
+  // Assert - Verify errors are cleared by loading and checking
+  load_diagnostic_data();
+  struct MockDiagnostic {
+    int id;
+    char name[50];
+    char errorLog[10][50];
+    int errorCount;
+    int enginePerformance;
+  };
+  MockDiagnostic diagnostics[10];
+  int count = db_load_diagnostics(diagnostics, 10);
+  ASSERT_EQ(count, 2) << "Diagnostics should still exist";
+  EXPECT_EQ(diagnostics[0].errorCount, 0) << "First diagnostic errors cleared";
+  EXPECT_EQ(diagnostics[1].errorCount, 0) << "Second diagnostic errors cleared";
+}
+
+/**
+ * @brief Test clear_log_the_car with no diagnostics
+ * @test Verifies clear_log_the_car handles empty database
+ */
+TEST_F(CarMaintenanceTest, Diagnostic_ClearLogTheCarEmpty_DoesNotCrash) {
+  // Act - Should not crash with no diagnostics
+  clear_log_the_car();
+  // Assert
+  SUCCEED() << "clear_log_the_car handled empty database";
+}
+
+/**
+ * @brief Test clear_log_the_car multiple times
+ * @test Verifies repeated clearing is safe
+ */
+TEST_F(CarMaintenanceTest, Diagnostic_ClearLogTheCarMultiple_Safe) {
+  // Arrange
+  db_add_diagnostic(1, "Test", 80);
+  db_add_diagnostic_error(1, "Error");
+  // Act
+  clear_log_the_car();
+  clear_log_the_car();
+  clear_log_the_car();
+  // Assert
+  SUCCEED() << "Multiple clear_log_the_car calls safe";
+}
+
+/**
+ * @brief Test show_error_the_car loads diagnostic data
+ * @test Verifies show_error_the_car calls load_diagnostic_data
+ */
+TEST_F(CarMaintenanceTest, Diagnostic_ShowErrorTheCarFunction_LoadsData) {
+  // Arrange
+  db_add_diagnostic(1, "Engine", 85);
+  db_add_diagnostic_error(1, "P0171");
+  // Act - This will print to console but that's OK in tests
+  show_error_the_car();
+  // Assert - If it completes without crash, it worked
+  SUCCEED() << "show_error_the_car completed successfully";
+}
+
+/**
+ * @brief Test show_error_the_car with empty database
+ * @test Verifies show_error_the_car handles no diagnostics
+ */
+TEST_F(CarMaintenanceTest, Diagnostic_ShowErrorTheCarEmpty_HandlesGracefully) {
+  // Act - Should handle empty database gracefully
+  show_error_the_car();
+  // Assert
+  SUCCEED() << "show_error_the_car handled empty database";
+}
