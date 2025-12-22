@@ -149,6 +149,11 @@ class CarMaintenanceTest : public ::testing::Test {
 #include "menu_test.cpp"
 #include "security_test.cpp"
 #include "wrapper_functions_test.cpp"
+#include "console_io_test.cpp"
+#include "service_history_console_io_test.cpp"
+#include "maintenance_reminders_console_io_test.cpp"
+#include "user_authentication_edge_test.cpp"
+#include "database_edge_test.cpp"
 
 /**
  * @brief Main function to run all tests.
