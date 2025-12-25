@@ -1454,3 +1454,112 @@ TEST_F(CarMaintenanceTest, InputOutput_Success_EmptyErrorMsg) {
   ServiceResult deleteResult = delete_service_from_input(&deleteInput);
   EXPECT_STREQ(deleteResult.error_msg, "");
 }
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 12: Service History Full and Array Shift Tests
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test delete from middle causes array shift
+ * @test Verifies that deleting middle element shifts remaining elements - covers line 748-750
+ */
+TEST_F(CarMaintenanceTest, DeleteService_MiddleElement_CausesArrayShift) {
+  // Arrange - Add three services
+  ServiceInput input1 = {"2024-01-01", "First", "Shop1", 10.0};
+  ServiceInput input2 = {"2024-02-01", "Second", "Shop2", 20.0};
+  ServiceInput input3 = {"2024-03-01", "Third", "Shop3", 30.0};
+  
+  ServiceResult r1 = log_service_from_input(&input1);
+  ServiceResult r2 = log_service_from_input(&input2);
+  ServiceResult r3 = log_service_from_input(&input3);
+  
+  ASSERT_EQ(r1.status, SERVICE_SUCCESS);
+  ASSERT_EQ(r2.status, SERVICE_SUCCESS);
+  ASSERT_EQ(r3.status, SERVICE_SUCCESS);
+  
+  // Act - Delete middle one (second)
+  ServiceDeleteInput deleteInput = {r2.service_id};
+  ServiceResult deleteResult = delete_service_from_input(&deleteInput);
+  
+  // Assert
+  EXPECT_EQ(deleteResult.status, SERVICE_SUCCESS);
+  
+  // Verify remaining services
+  TestServiceEntry services[10];
+  int count = db_load_services(services, 10);
+  EXPECT_EQ(count, 2) << "Should have 2 services remaining";
+  
+  // Verify first and third remain
+  bool foundFirst = false, foundThird = false;
+  for (int i = 0; i < count; i++) {
+    if (services[i].id == r1.service_id) foundFirst = true;
+    if (services[i].id == r3.service_id) foundThird = true;
+  }
+  EXPECT_TRUE(foundFirst) << "First service should remain";
+  EXPECT_TRUE(foundThird) << "Third service should remain";
+}
+
+/**
+ * @brief Test delete first element causes array shift
+ * @test Verifies that deleting first element shifts all remaining
+ */
+TEST_F(CarMaintenanceTest, DeleteService_FirstElement_ShiftsAll) {
+  // Arrange - Add multiple services
+  ServiceInput input1 = {"2024-01-01", "First", "Shop1", 10.0};
+  ServiceInput input2 = {"2024-02-01", "Second", "Shop2", 20.0};
+  ServiceInput input3 = {"2024-03-01", "Third", "Shop3", 30.0};
+  ServiceInput input4 = {"2024-04-01", "Fourth", "Shop4", 40.0};
+  
+  ServiceResult r1 = log_service_from_input(&input1);
+  ServiceResult r2 = log_service_from_input(&input2);
+  ServiceResult r3 = log_service_from_input(&input3);
+  ServiceResult r4 = log_service_from_input(&input4);
+  
+  ASSERT_EQ(r1.status, SERVICE_SUCCESS);
+  ASSERT_EQ(r2.status, SERVICE_SUCCESS);
+  ASSERT_EQ(r3.status, SERVICE_SUCCESS);
+  ASSERT_EQ(r4.status, SERVICE_SUCCESS);
+  
+  // Act - Delete first
+  ServiceDeleteInput deleteInput = {r1.service_id};
+  ServiceResult deleteResult = delete_service_from_input(&deleteInput);
+  
+  // Assert
+  EXPECT_EQ(deleteResult.status, SERVICE_SUCCESS);
+  
+  TestServiceEntry services[10];
+  int count = db_load_services(services, 10);
+  EXPECT_EQ(count, 3) << "Should have 3 services remaining";
+}
+
+/**
+ * @brief Test delete all elements one by one
+ * @test Verifies array shift works correctly when deleting all
+ */
+TEST_F(CarMaintenanceTest, DeleteService_AllElements_OneByOne) {
+  // Arrange - Add services
+  std::vector<int> ids;
+  for (int i = 0; i < 5; i++) {
+    char date[15], type[20], provider[20];
+    snprintf(date, sizeof(date), "2024-%02d-01", i + 1);
+    snprintf(type, sizeof(type), "Type%d", i);
+    snprintf(provider, sizeof(provider), "Shop%d", i);
+    ServiceInput input = {date, type, provider, (double)(i * 10)};
+    ServiceResult result = log_service_from_input(&input);
+    ASSERT_EQ(result.status, SERVICE_SUCCESS);
+    ids.push_back(result.service_id);
+  }
+  
+  // Act - Delete all in reverse order (not from end)
+  for (size_t i = 0; i < ids.size(); i++) {
+    ServiceDeleteInput deleteInput = {ids[i]};
+    ServiceResult result = delete_service_from_input(&deleteInput);
+    EXPECT_EQ(result.status, SERVICE_SUCCESS) << "Delete failed for ID " << ids[i];
+  }
+  
+  // Assert - All gone
+  TestServiceEntry services[10];
+  int count = db_load_services(services, 10);
+  EXPECT_EQ(count, 0) << "All services should be deleted";
+}
+

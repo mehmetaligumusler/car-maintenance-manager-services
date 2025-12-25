@@ -2722,7 +2722,165 @@ TEST_F(DynamicAssetTest, DataSizeLimitTest) {
   delete[] huge_data;
 }
 
+/**
+ * @brief Test verify_asset_integrity function
+ * Covers lines 636-654
+ */
+TEST_F(DynamicAssetTest, VerifyAssetIntegrityTest) {
+  // Test with null - lines 637-638
+  EXPECT_FALSE(verify_asset_integrity(nullptr))
+      << "verify_asset_integrity with null should fail";
+  
+  // Test with non-existent asset - lines 643-644
+  EXPECT_FALSE(verify_asset_integrity("nonexistent_asset"))
+      << "verify_asset_integrity with nonexistent asset should fail";
+  
+  // Register asset with BASIC protection (no HMAC)
+  const char* data = "test data";
+  EXPECT_TRUE(register_dynamic_asset("basic_asset", ASSET_SESSION_TOKEN,
+                                      data, strlen(data), PROTECTION_BASIC, 24));
+  // Basic protection - should return true (no HMAC to verify) - line 650
+  EXPECT_TRUE(verify_asset_integrity("basic_asset"));
+  
+  // Register asset with ENHANCED protection (has HMAC)
+  EXPECT_TRUE(register_dynamic_asset("enhanced_asset", ASSET_SESSION_TOKEN,
+                                      data, strlen(data), PROTECTION_ENHANCED, 24));
+  // Enhanced protection - should verify HMAC - lines 653-654
+  EXPECT_TRUE(verify_asset_integrity("enhanced_asset"));
+  
+  // Cleanup
+  remove_dynamic_asset("basic_asset");
+  remove_dynamic_asset("enhanced_asset");
+}
+
+/**
+ * @brief Test verify_all_assets function
+ * Covers lines 657-674
+ */
+TEST_F(DynamicAssetTest, VerifyAllAssetsTest) {
+  // Test with no assets - should return true (no corrupted)
+  uint32_t corrupted_count = 99;
+  EXPECT_TRUE(verify_all_assets(&corrupted_count));
+  EXPECT_EQ(corrupted_count, 0u);
+  
+  // Register some assets
+  const char* data = "test data";
+  EXPECT_TRUE(register_dynamic_asset("asset1", ASSET_SESSION_TOKEN,
+                                      data, strlen(data), PROTECTION_ENHANCED, 24));
+  EXPECT_TRUE(register_dynamic_asset("asset2", ASSET_RUNTIME_KEY,
+                                      data, strlen(data), PROTECTION_ENHANCED, 24));
+  
+  // Verify all - should pass
+  EXPECT_TRUE(verify_all_assets(&corrupted_count));
+  EXPECT_EQ(corrupted_count, 0u);
+  
+  // Test with null output pointer - should still work
+  EXPECT_TRUE(verify_all_assets(nullptr));
+  
+  // Cleanup
+  remove_dynamic_asset("asset1");
+  remove_dynamic_asset("asset2");
+}
+
+/**
+ * @brief Test expire_asset function
+ * Covers lines 466-482
+ */
+TEST_F(DynamicAssetTest, ExpireAssetTest) {
+  // Test with null - lines 467-468
+  EXPECT_FALSE(expire_asset(nullptr))
+      << "expire_asset with null should fail";
+  
+  // Test with non-existent asset - lines 473-474
+  EXPECT_FALSE(expire_asset("nonexistent_asset"))
+      << "expire_asset with nonexistent asset should fail";
+  
+  // Register an asset
+  const char* data = "test data";
+  EXPECT_TRUE(register_dynamic_asset("to_expire", ASSET_SESSION_TOKEN,
+                                      data, strlen(data), PROTECTION_BASIC, 24));
+  
+  // Expire it
+  EXPECT_TRUE(expire_asset("to_expire"));
+  
+  // Should be expired now
+  EXPECT_TRUE(is_asset_expired("to_expire"));
+  
+  // Cleanup
+  remove_dynamic_asset("to_expire");
+}
+
+/**
+ * @brief Test is_asset_expired function
+ * Covers lines 485-502
+ */
+TEST_F(DynamicAssetTest, IsAssetExpiredTest) {
+  // Test with null - lines 486-487
+  EXPECT_FALSE(is_asset_expired(nullptr))
+      << "is_asset_expired with null should fail";
+  
+  // Test with non-existent asset - lines 492-493
+  EXPECT_FALSE(is_asset_expired("nonexistent_asset"))
+      << "is_asset_expired with nonexistent asset should fail";
+  
+  // Register asset with no expiration
+  const char* data = "test data";
+  EXPECT_TRUE(register_dynamic_asset("no_expire", ASSET_SESSION_TOKEN,
+                                      data, strlen(data), PROTECTION_BASIC, 0));
+  // Never expires - line 498-499
+  EXPECT_FALSE(is_asset_expired("no_expire"));
+  
+  // Register asset with expiration
+  EXPECT_TRUE(register_dynamic_asset("will_expire", ASSET_SESSION_TOKEN,
+                                      data, strlen(data), PROTECTION_BASIC, 1));
+  // Not expired yet - line 502
+  EXPECT_FALSE(is_asset_expired("will_expire"));
+  
+  // Cleanup
+  remove_dynamic_asset("no_expire");
+  remove_dynamic_asset("will_expire");
+}
+
+/**
+ * @brief Test clear_all_assets function
+ * Covers lines 698-719
+ */
+TEST_F(DynamicAssetTest, ClearAllAssetsTest) {
+  // Register several assets
+  const char* data = "test data";
+  EXPECT_TRUE(register_dynamic_asset("clear1", ASSET_SESSION_TOKEN,
+                                      data, strlen(data), PROTECTION_BASIC, 24));
+  EXPECT_TRUE(register_dynamic_asset("clear2", ASSET_RUNTIME_KEY,
+                                      data, strlen(data), PROTECTION_ENHANCED, 24));
+  EXPECT_TRUE(register_dynamic_asset("clear3", ASSET_HMAC_KEY,
+                                      data, strlen(data), PROTECTION_MAXIMUM, 24));
+  
+  // Verify they exist
+  EXPECT_TRUE(asset_exists("clear1"));
+  EXPECT_TRUE(asset_exists("clear2"));
+  EXPECT_TRUE(asset_exists("clear3"));
+  
+  // Clear all
+  clear_all_assets();
+  
+  // Verify they no longer exist
+  EXPECT_FALSE(asset_exists("clear1"));
+  EXPECT_FALSE(asset_exists("clear2"));
+  EXPECT_FALSE(asset_exists("clear3"));
+}
+
+/**
+ * @brief Test get_asset_statistics function
+ * Covers lines 565-586
+ */
+TEST_F(DynamicAssetTest, GetAssetStatisticsNullTest) {
+  // Null stats - lines 566-567
+  EXPECT_FALSE(get_asset_statistics(nullptr))
+      << "get_asset_statistics with null should fail";
+}
+
 // ==================== Code Obfuscation Tests ====================
+
 
 /**
  * @brief Test fixture for code obfuscation tests
