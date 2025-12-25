@@ -1,6 +1,7 @@
 @echo off
 @setlocal enableextensions
 @cd /d "%~dp0"
+color 07
 
 rem Get the current directory path
 for %%A in ("%~dp0.") do (
@@ -83,9 +84,11 @@ cd ..
 rem pause
 echo Generate Test Coverage Data for Utility
 call OpenCppCoverage.exe --export_type=binary:utility_tests_unit_win.cov --sources src\utility\src --sources src\utility\header --sources src\tests\utility --excluded_sources *sqlite3.c --excluded_sources *sqlite3.h --excluded_sources *shell.c -- build_win\build\Debug\utility_tests.exe
+color 07
 rem pause
 echo Generate Test Coverage Data for Car Maintenance
 call OpenCppCoverage.exe --export_type=binary:carmaintenance_tests_unit_win.cov --sources src\carmaintenance\src --sources src\carmaintenance\header --sources src\tests\carmaintenance --excluded_sources *sqlite3.c --excluded_sources *sqlite3.h --excluded_sources *shell.c --excluded_sources *carmaintenancemenu.cpp -- build_win\build\Debug\carmaintenance_tests.exe
+color 07
 rem pause
 echo Generate Test Coverage Data for Car Maintenance App and Combine Results
 call OpenCppCoverage.exe --input_coverage=utility_tests_unit_win.cov --input_coverage=carmaintenance_tests_unit_win.cov --export_type=cobertura:carmaintenanceapp_unit_win_cobertura.xml --sources src\utility\src --sources src\utility\header --sources src\carmaintenance\src --sources src\carmaintenance\header --sources src\carmaintenanceapp\src --sources src\carmaintenanceapp\header --sources src\tests\utility --sources src\tests\carmaintenance --excluded_sources *sqlite3.c --excluded_sources *sqlite3.h --excluded_sources *shell.c --excluded_sources *carmaintenancemenu.cpp
@@ -153,6 +156,7 @@ tar -czvf release_win\windows-test-results-report.tar.gz -C docs\testresultswin 
 echo Generate Webpage
 call mkdocs build
 
+color 07
 echo ....................
 echo Operation Completed!
 echo ....................
