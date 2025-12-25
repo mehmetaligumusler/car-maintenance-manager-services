@@ -17,13 +17,16 @@
 /**
  * @brief Test fixture for secure memory tests
  */
-class SecureMemoryTest : public ::testing::Test {
- protected:
-  void SetUp() override {
+class SecureMemoryTest : public ::testing::Test
+{
+protected:
+  void SetUp() override
+  {
     // Any setup needed for tests
   }
 
-  void TearDown() override {
+  void TearDown() override
+  {
     // Any cleanup needed after tests
   }
 };
@@ -31,13 +34,16 @@ class SecureMemoryTest : public ::testing::Test {
 /**
  * @brief Test fixture for cryptography tests
  */
-class CryptoTest : public ::testing::Test {
- protected:
-  void SetUp() override {
+class CryptoTest : public ::testing::Test
+{
+protected:
+  void SetUp() override
+  {
     crypto_init();
   }
 
-  void TearDown() override {
+  void TearDown() override
+  {
     crypto_cleanup();
   }
 };
@@ -47,12 +53,14 @@ class CryptoTest : public ::testing::Test {
 /**
  * @brief Test secure_memzero function
  */
-TEST_F(SecureMemoryTest, SecureMemzeroTest) {
+TEST_F(SecureMemoryTest, SecureMemzeroTest)
+{
   char buffer[100];
   memset(buffer, 'A', sizeof(buffer));
 
   // Verify buffer is filled with 'A'
-  for (size_t i = 0; i < sizeof(buffer); ++i) {
+  for (size_t i = 0; i < sizeof(buffer); ++i)
+  {
     EXPECT_EQ(buffer[i], 'A');
   }
 
@@ -60,7 +68,8 @@ TEST_F(SecureMemoryTest, SecureMemzeroTest) {
   EXPECT_TRUE(secure_memzero(buffer, sizeof(buffer)));
 
   // Verify buffer is zeroed
-  for (size_t i = 0; i < sizeof(buffer); ++i) {
+  for (size_t i = 0; i < sizeof(buffer); ++i)
+  {
     EXPECT_EQ(buffer[i], 0);
   }
 }
@@ -68,22 +77,25 @@ TEST_F(SecureMemoryTest, SecureMemzeroTest) {
 /**
  * @brief Test secure_memzero with null pointer
  */
-TEST_F(SecureMemoryTest, SecureMemzeroNullPointerTest) {
+TEST_F(SecureMemoryTest, SecureMemzeroNullPointerTest)
+{
   EXPECT_FALSE(secure_memzero(nullptr, 100));
-  EXPECT_FALSE(secure_memzero((void*)0x123, 0));
+  EXPECT_FALSE(secure_memzero((void *)0x123, 0));
 }
 
 /**
  * @brief Test secure_malloc and secure_free
  */
-TEST_F(SecureMemoryTest, SecureMallocFreeTest) {
+TEST_F(SecureMemoryTest, SecureMallocFreeTest)
+{
   size_t size = 256;
   void *ptr = secure_malloc(size);
   ASSERT_NE(ptr, nullptr);
   // Verify memory is zeroed
   uint8_t *bytes = static_cast<uint8_t *>(ptr);
 
-  for (size_t i = 0; i < size; ++i) {
+  for (size_t i = 0; i < size; ++i)
+  {
     EXPECT_EQ(bytes[i], 0);
   }
 
@@ -96,13 +108,16 @@ TEST_F(SecureMemoryTest, SecureMallocFreeTest) {
 /**
  * @brief Test fixture for code obfuscation tests
  */
-class CodeObfuscationTest : public ::testing::Test {
- protected:
-  void SetUp() override {
+class CodeObfuscationTest : public ::testing::Test
+{
+protected:
+  void SetUp() override
+  {
     // Any setup needed for tests
   }
 
-  void TearDown() override {
+  void TearDown() override
+  {
     // Any cleanup needed after tests
   }
 };
@@ -110,7 +125,8 @@ class CodeObfuscationTest : public ::testing::Test {
 /**
  * @brief Test string obfuscation and deobfuscation
  */
-TEST_F(CodeObfuscationTest, StringObfuscationTest) {
+TEST_F(CodeObfuscationTest, StringObfuscationTest)
+{
   const char *original = "Test String";
   size_t len = strlen(original);
   char *test_str = static_cast<char *>(secure_malloc(len + 1));
@@ -128,7 +144,8 @@ TEST_F(CodeObfuscationTest, StringObfuscationTest) {
 /**
  * @brief Test integer obfuscation at different complexity levels
  */
-TEST_F(CodeObfuscationTest, IntegerObfuscationTest) {
+TEST_F(CodeObfuscationTest, IntegerObfuscationTest)
+{
   int original = 12345;
   // Test complexity level 0 (no obfuscation)
   int obfuscated0 = obfuscate_integer(original, 0);
@@ -137,7 +154,8 @@ TEST_F(CodeObfuscationTest, IntegerObfuscationTest) {
   EXPECT_EQ(obfuscated0, original);
 
   // Test higher complexity levels - just verify obfuscation happens
-  for (int complexity = 1; complexity <= 5; ++complexity) {
+  for (int complexity = 1; complexity <= 5; ++complexity)
+  {
     int obfuscated = obfuscate_integer(original, complexity);
     // Just verify that obfuscation changes the value
     EXPECT_NE(obfuscated, original);
@@ -147,14 +165,17 @@ TEST_F(CodeObfuscationTest, IntegerObfuscationTest) {
 /**
  * @brief Test opaque predicates
  */
-TEST_F(CodeObfuscationTest, OpaquePredicatesTest) {
+TEST_F(CodeObfuscationTest, OpaquePredicatesTest)
+{
   // Test runtime opaque true predicate
-  for (int i = -100; i <= 100; ++i) {
+  for (int i = -100; i <= 100; ++i)
+  {
     EXPECT_NE(runtime_opaque_true(i), 0);
   }
 
   // Test runtime opaque false predicate
-  for (int i = -100; i <= 100; ++i) {
+  for (int i = -100; i <= 100; ++i)
+  {
     EXPECT_EQ(runtime_opaque_false(i), 0);
   }
 }
@@ -162,17 +183,20 @@ TEST_F(CodeObfuscationTest, OpaquePredicatesTest) {
 /**
  * @brief Test control flow obfuscation
  */
-TEST_F(CodeObfuscationTest, ControlFlowTest) {
+TEST_F(CodeObfuscationTest, ControlFlowTest)
+{
   int result = 0;
   // Test obfuscated if
-  OBFUSCATED_IF(true) {
+  OBFUSCATED_IF(true)
+  {
     result = 1;
   }
 
   EXPECT_EQ(result, 1);
   // Test obfuscated loop
   int sum = 0;
-  OBFUSCATED_LOOP(i, 5) {
+  OBFUSCATED_LOOP(i, 5)
+  {
     sum += i;
   }
 
@@ -182,7 +206,8 @@ TEST_F(CodeObfuscationTest, ControlFlowTest) {
 /**
  * @brief Test edge cases for string obfuscation
  */
-TEST_F(CodeObfuscationTest, StringObfuscationEdgeCasesTest) {
+TEST_F(CodeObfuscationTest, StringObfuscationEdgeCasesTest)
+{
   // Test null pointer
   obfuscate_string_runtime(nullptr, 0xAA, 10);
   // Test zero length
@@ -198,7 +223,8 @@ TEST_F(CodeObfuscationTest, StringObfuscationEdgeCasesTest) {
 /**
  * @brief Test edge cases for integer obfuscation
  */
-TEST_F(CodeObfuscationTest, IntegerObfuscationEdgeCasesTest) {
+TEST_F(CodeObfuscationTest, IntegerObfuscationEdgeCasesTest)
+{
   // Test zero - just verify obfuscation works
   int obf_zero = obfuscate_integer(0, 1);
   EXPECT_TRUE(true); // Test passes if no crash
@@ -207,7 +233,8 @@ TEST_F(CodeObfuscationTest, IntegerObfuscationEdgeCasesTest) {
   EXPECT_TRUE(true); // Test passes if no crash
 
   // Test with different complexity levels
-  for (int complexity = 0; complexity <= 5; ++complexity) {
+  for (int complexity = 0; complexity <= 5; ++complexity)
+  {
     int obf = obfuscate_integer(100, complexity);
     EXPECT_TRUE(true); // Test passes if no crash
   }
@@ -216,7 +243,8 @@ TEST_F(CodeObfuscationTest, IntegerObfuscationEdgeCasesTest) {
 /**
  * @brief Test secure_malloc with zero size
  */
-TEST_F(SecureMemoryTest, SecureMallocZeroSizeTest) {
+TEST_F(SecureMemoryTest, SecureMallocZeroSizeTest)
+{
   void *ptr = secure_malloc(0);
   EXPECT_EQ(ptr, nullptr);
 }
@@ -224,7 +252,8 @@ TEST_F(SecureMemoryTest, SecureMallocZeroSizeTest) {
 /**
  * @brief Test secure_memcpy_and_zero
  */
-TEST_F(SecureMemoryTest, SecureMemcpyAndZeroTest) {
+TEST_F(SecureMemoryTest, SecureMemcpyAndZeroTest)
+{
   char source[50];
   char dest[50];
   strcpy(source, "Secret data to copy and zero");
@@ -234,7 +263,8 @@ TEST_F(SecureMemoryTest, SecureMemcpyAndZeroTest) {
   EXPECT_STREQ(dest, "Secret data to copy and zero");
 
   // Verify source was zeroed
-  for (size_t i = 0; i < strlen("Secret data to copy and zero"); ++i) {
+  for (size_t i = 0; i < strlen("Secret data to copy and zero"); ++i)
+  {
     EXPECT_EQ(source[i], 0);
   }
 }
@@ -242,7 +272,8 @@ TEST_F(SecureMemoryTest, SecureMemcpyAndZeroTest) {
 /**
  * @brief Test secure_memcmp with equal data
  */
-TEST_F(SecureMemoryTest, SecureMemcmpEqualTest) {
+TEST_F(SecureMemoryTest, SecureMemcmpEqualTest)
+{
   const char data1[] = "identical data";
   const char data2[] = "identical data";
   EXPECT_EQ(secure_memcmp(data1, data2, strlen(data1)), 0);
@@ -251,7 +282,8 @@ TEST_F(SecureMemoryTest, SecureMemcmpEqualTest) {
 /**
  * @brief Test secure_memcmp with different data
  */
-TEST_F(SecureMemoryTest, SecureMemcmpDifferentTest) {
+TEST_F(SecureMemoryTest, SecureMemcmpDifferentTest)
+{
   const char data1[] = "different data";
   const char data2[] = "other data here";
   EXPECT_NE(secure_memcmp(data1, data2, strlen(data1)), 0);
@@ -260,7 +292,8 @@ TEST_F(SecureMemoryTest, SecureMemcmpDifferentTest) {
 /**
  * @brief Test secure_random_bytes
  */
-TEST_F(SecureMemoryTest, SecureRandomBytesTest) {
+TEST_F(SecureMemoryTest, SecureRandomBytesTest)
+{
   uint8_t buffer1[32];
   uint8_t buffer2[32];
   memset(buffer1, 0, sizeof(buffer1));
@@ -270,8 +303,10 @@ TEST_F(SecureMemoryTest, SecureRandomBytesTest) {
   // Verify buffers are different (very high probability)
   bool different = false;
 
-  for (size_t i = 0; i < sizeof(buffer1); ++i) {
-    if (buffer1[i] != buffer2[i]) {
+  for (size_t i = 0; i < sizeof(buffer1); ++i)
+  {
+    if (buffer1[i] != buffer2[i])
+    {
       different = true;
       break;
     }
@@ -283,8 +318,9 @@ TEST_F(SecureMemoryTest, SecureRandomBytesTest) {
 /**
  * @brief Test SecureString creation and basic operations
  */
-TEST_F(SecureMemoryTest, SecureStringBasicTest) {
-  SecureString* str = secure_string_create(64);
+TEST_F(SecureMemoryTest, SecureStringBasicTest)
+{
+  SecureString *str = secure_string_create(64);
   ASSERT_NE(str, nullptr);
   const char *test_content = "This is secret content";
   EXPECT_TRUE(secure_string_set(str, test_content));
@@ -297,8 +333,9 @@ TEST_F(SecureMemoryTest, SecureStringBasicTest) {
 /**
  * @brief Test SecureString with larger content
  */
-TEST_F(SecureMemoryTest, SecureStringResizeTest) {
-  SecureString* str = secure_string_create(10); // Small initial capacity
+TEST_F(SecureMemoryTest, SecureStringResizeTest)
+{
+  SecureString *str = secure_string_create(10); // Small initial capacity
   ASSERT_NE(str, nullptr);
   const char *large_content = "This is a much larger content that exceeds initial capacity";
   EXPECT_TRUE(secure_string_set(str, large_content));
@@ -311,9 +348,10 @@ TEST_F(SecureMemoryTest, SecureStringResizeTest) {
 /**
  * @brief Test SecureBuffer creation and operations
  */
-TEST_F(SecureMemoryTest, SecureBufferBasicTest) {
+TEST_F(SecureMemoryTest, SecureBufferBasicTest)
+{
   size_t buffer_size = 256;
-  SecureBuffer* buffer = secure_buffer_create(buffer_size, false);
+  SecureBuffer *buffer = secure_buffer_create(buffer_size, false);
   ASSERT_NE(buffer, nullptr);
   const char test_data[] = "Test data for secure buffer";
   size_t data_size = strlen(test_data);
@@ -330,8 +368,9 @@ TEST_F(SecureMemoryTest, SecureBufferBasicTest) {
 /**
  * @brief Test SecureBuffer boundary checks
  */
-TEST_F(SecureMemoryTest, SecureBufferBoundaryTest) {
-  SecureBuffer* buffer = secure_buffer_create(10, false);
+TEST_F(SecureMemoryTest, SecureBufferBoundaryTest)
+{
+  SecureBuffer *buffer = secure_buffer_create(10, false);
   ASSERT_NE(buffer, nullptr);
   char data[20];
   memset(data, 'A', sizeof(data));
@@ -347,8 +386,9 @@ TEST_F(SecureMemoryTest, SecureBufferBoundaryTest) {
 /**
  * @brief Test AES context creation and destruction
  */
-TEST_F(CryptoTest, AESContextTest) {
-  AESContext* ctx = aes_context_create(AES_256_KEY_SIZE);
+TEST_F(CryptoTest, AESContextTest)
+{
+  AESContext *ctx = aes_context_create(AES_256_KEY_SIZE);
   ASSERT_NE(ctx, nullptr);
   aes_context_destroy(ctx);
 }
@@ -356,16 +396,18 @@ TEST_F(CryptoTest, AESContextTest) {
 /**
  * @brief Test AES context with invalid key size
  */
-TEST_F(CryptoTest, AESContextInvalidKeySizeTest) {
-  AESContext* ctx = aes_context_create(15); // Invalid key size
+TEST_F(CryptoTest, AESContextInvalidKeySizeTest)
+{
+  AESContext *ctx = aes_context_create(15); // Invalid key size
   EXPECT_EQ(ctx, nullptr);
 }
 
 /**
  * @brief Test AES encryption and decryption
  */
-TEST_F(CryptoTest, AESEncryptDecryptTest) {
-  AESContext* ctx = aes_context_create(AES_256_KEY_SIZE);
+TEST_F(CryptoTest, AESEncryptDecryptTest)
+{
+  AESContext *ctx = aes_context_create(AES_256_KEY_SIZE);
   ASSERT_NE(ctx, nullptr);
   const char plaintext[] = "This is secret data to encrypt";
   size_t plaintext_len = strlen(plaintext);
@@ -393,8 +435,9 @@ TEST_F(CryptoTest, AESEncryptDecryptTest) {
 /**
  * @brief Test AES string encryption and decryption
  */
-TEST_F(CryptoTest, AESStringEncryptDecryptTest) {
-  AESContext* ctx = aes_context_create(AES_256_KEY_SIZE);
+TEST_F(CryptoTest, AESStringEncryptDecryptTest)
+{
+  AESContext *ctx = aes_context_create(AES_256_KEY_SIZE);
   ASSERT_NE(ctx, nullptr);
   const char plaintext[] = "Secret message";
   char encrypted_b64[256];
@@ -411,13 +454,14 @@ TEST_F(CryptoTest, AESStringEncryptDecryptTest) {
 /**
  * @brief Test hash computation
  */
-TEST_F(CryptoTest, HashTest) {
+TEST_F(CryptoTest, HashTest)
+{
   const char data[] = "Data to hash";
   uint8_t hash1[SHA256_HASH_SIZE];
   uint8_t hash2[SHA256_HASH_SIZE];
   // Compute hash twice
-  EXPECT_TRUE(sha256_hash(reinterpret_cast<const uint8_t*>(data), strlen(data), hash1));
-  EXPECT_TRUE(sha256_hash(reinterpret_cast<const uint8_t*>(data), strlen(data), hash2));
+  EXPECT_TRUE(sha256_hash(reinterpret_cast<const uint8_t *>(data), strlen(data), hash1));
+  EXPECT_TRUE(sha256_hash(reinterpret_cast<const uint8_t *>(data), strlen(data), hash2));
   // Hashes should be identical
   EXPECT_EQ(memcmp(hash1, hash2, SHA256_HASH_SIZE), 0);
 }
@@ -425,13 +469,14 @@ TEST_F(CryptoTest, HashTest) {
 /**
  * @brief Test hash of different data produces different results
  */
-TEST_F(CryptoTest, HashDifferentDataTest) {
+TEST_F(CryptoTest, HashDifferentDataTest)
+{
   const char data1[] = "First data";
   const char data2[] = "Second data";
   uint8_t hash1[SHA256_HASH_SIZE];
   uint8_t hash2[SHA256_HASH_SIZE];
-  EXPECT_TRUE(sha256_hash(reinterpret_cast<const uint8_t*>(data1), strlen(data1), hash1));
-  EXPECT_TRUE(sha256_hash(reinterpret_cast<const uint8_t*>(data2), strlen(data2), hash2));
+  EXPECT_TRUE(sha256_hash(reinterpret_cast<const uint8_t *>(data1), strlen(data1), hash1));
+  EXPECT_TRUE(sha256_hash(reinterpret_cast<const uint8_t *>(data2), strlen(data2), hash2));
   // Hashes should be different
   EXPECT_NE(memcmp(hash1, hash2, SHA256_HASH_SIZE), 0);
 }
@@ -439,15 +484,18 @@ TEST_F(CryptoTest, HashDifferentDataTest) {
 /**
  * @brief Test string hashing
  */
-TEST_F(CryptoTest, HashStringTest) {
+TEST_F(CryptoTest, HashStringTest)
+{
   const char str[] = "String to hash";
   uint8_t hash[SHA256_HASH_SIZE];
   EXPECT_TRUE(sha256_hash_string(str, hash));
   // Verify hash is not all zeros
   bool all_zeros = true;
 
-  for (int i = 0; i < SHA256_HASH_SIZE; ++i) {
-    if (hash[i] != 0) {
+  for (int i = 0; i < SHA256_HASH_SIZE; ++i)
+  {
+    if (hash[i] != 0)
+    {
       all_zeros = false;
       break;
     }
@@ -459,7 +507,8 @@ TEST_F(CryptoTest, HashStringTest) {
 /**
  * @brief Test key derivation
  */
-TEST_F(CryptoTest, KeyDerivationTest) {
+TEST_F(CryptoTest, KeyDerivationTest)
+{
   const char password[] = "user_password";
   uint8_t salt[16];
   uint8_t key1[32];
@@ -480,7 +529,8 @@ TEST_F(CryptoTest, KeyDerivationTest) {
 /**
  * @brief Test base64 encoding and decoding
  */
-TEST_F(CryptoTest, Base64Test) {
+TEST_F(CryptoTest, Base64Test)
+{
   const uint8_t data[] = {0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF};
   char encoded[32];
   uint8_t decoded[16];
@@ -498,7 +548,8 @@ TEST_F(CryptoTest, Base64Test) {
 /**
  * @brief Test hex encoding and decoding
  */
-TEST_F(CryptoTest, HexTest) {
+TEST_F(CryptoTest, HexTest)
+{
   const uint8_t data[] = {0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF};
   char hex_str[32];
   uint8_t decoded[16];
@@ -514,17 +565,296 @@ TEST_F(CryptoTest, HexTest) {
   EXPECT_EQ(memcmp(data, decoded, sizeof(data)), 0);
 }
 
+// ==================== Additional Crypto Tests for Coverage ====================
+
+/**
+ * @brief Test base64 with slash character (coverage for base64_char_to_index '/')
+ */
+TEST_F(CryptoTest, Base64WithSlashCharacterTest)
+{
+  // Data that will produce '/' in base64 encoding
+  const uint8_t data[] = {0xFF, 0xFF, 0xFF}; // This will produce "////" in base64
+  char encoded[32];
+  uint8_t decoded[16];
+  size_t decoded_len;
+  EXPECT_TRUE(base64_encode(data, sizeof(data), encoded, sizeof(encoded)));
+  EXPECT_TRUE(base64_decode(encoded, decoded, sizeof(decoded), &decoded_len));
+  EXPECT_EQ(decoded_len, sizeof(data));
+  EXPECT_EQ(memcmp(data, decoded, sizeof(data)), 0);
+}
+
+/**
+ * @brief Test HMAC-SHA256 one-shot computation
+ */
+TEST_F(CryptoTest, HMACSha256OneShotTest)
+{
+  uint8_t key[] = "secret_key";
+  uint8_t data[] = "Data to authenticate";
+  uint8_t hmac1[HMAC_SHA256_SIZE];
+  uint8_t hmac2[HMAC_SHA256_SIZE];
+  // Compute HMAC twice
+  EXPECT_TRUE(hmac_sha256(key, strlen((char *)key), data, strlen((char *)data), hmac1));
+  EXPECT_TRUE(hmac_sha256(key, strlen((char *)key), data, strlen((char *)data), hmac2));
+  // Should be equal
+  EXPECT_EQ(memcmp(hmac1, hmac2, HMAC_SHA256_SIZE), 0);
+}
+
+/**
+ * @brief Test HMAC-SHA256 verification
+ */
+TEST_F(CryptoTest, HMACSha256VerifyTest)
+{
+  uint8_t key[] = "verify_key";
+  uint8_t data[] = "Message to verify";
+  uint8_t hmac[HMAC_SHA256_SIZE];
+  EXPECT_TRUE(hmac_sha256(key, strlen((char *)key), data, strlen((char *)data), hmac));
+  EXPECT_TRUE(hmac_sha256_verify(key, strlen((char *)key), data, strlen((char *)data), hmac));
+  // Tamper with HMAC
+  hmac[0] ^= 0xFF;
+  EXPECT_FALSE(hmac_sha256_verify(key, strlen((char *)key), data, strlen((char *)data), hmac));
+}
+
+/**
+ * @brief Test HMAC-SHA256 incremental API
+ */
+TEST_F(CryptoTest, HMACSha256IncrementalTest)
+{
+  uint8_t key[] = "incremental_key";
+  uint8_t data1[] = "First part ";
+  uint8_t data2[] = "Second part";
+  uint8_t hmac_incremental[HMAC_SHA256_SIZE];
+  uint8_t hmac_oneshot[HMAC_SHA256_SIZE];
+  // Incremental computation
+  HMACContext *ctx = hmac_sha256_create(key, strlen((char *)key));
+  ASSERT_NE(ctx, nullptr);
+  EXPECT_TRUE(hmac_sha256_update(ctx, data1, strlen((char *)data1)));
+  EXPECT_TRUE(hmac_sha256_update(ctx, data2, strlen((char *)data2)));
+  EXPECT_TRUE(hmac_sha256_final(ctx, hmac_incremental));
+  hmac_sha256_destroy(ctx);
+  // One-shot computation with combined data
+  char combined[64];
+  strcpy(combined, (char *)data1);
+  strcat(combined, (char *)data2);
+  EXPECT_TRUE(hmac_sha256(key, strlen((char *)key), (uint8_t *)combined, strlen(combined), hmac_oneshot));
+  // Both should produce same result
+  EXPECT_EQ(memcmp(hmac_incremental, hmac_oneshot, HMAC_SHA256_SIZE), 0);
+}
+
+/**
+ * @brief Test RSA key pair generation with invalid key size (fast - no actual key gen)
+ */
+TEST_F(CryptoTest, RSAKeyPairGenerationInvalidSizeTest)
+{
+  RSAKeyPair keypair;
+  EXPECT_FALSE(rsa_generate_keypair(&keypair, 1024)); // Invalid size
+  EXPECT_FALSE(rsa_generate_keypair(nullptr, RSA_2048_KEY_SIZE));
+}
+
+/**
+ * @brief Test RSA public key extraction with null params (fast - no key gen)
+ */
+TEST_F(CryptoTest, RSAPublicKeyExtractionNullTest)
+{
+  RSAKeyPair keypair;
+  RSAPublicKey pubkey;
+  EXPECT_FALSE(rsa_get_public_key(nullptr, &pubkey));
+  EXPECT_FALSE(rsa_get_public_key(&keypair, nullptr));
+  keypair.is_initialized = false;
+  EXPECT_FALSE(rsa_get_public_key(&keypair, &pubkey));
+}
+
+/**
+ * @brief Test digital_sign and digital_verify with HMAC
+ */
+TEST_F(CryptoTest, DigitalSignVerifyHMACTest)
+{
+  uint8_t key[] = "hmac_signing_key";
+  const char *data = "Data to sign with HMAC";
+  DigitalSignature signature;
+  EXPECT_TRUE(digital_sign(SIGNATURE_ALG_HMAC_SHA256, key, strlen((char *)key),
+                           (const uint8_t *)data, strlen(data), &signature));
+  EXPECT_TRUE(signature.is_valid);
+  EXPECT_EQ(signature.algorithm, SIGNATURE_ALG_HMAC_SHA256);
+  EXPECT_TRUE(digital_verify(SIGNATURE_ALG_HMAC_SHA256, key, strlen((char *)key),
+                             (const uint8_t *)data, strlen(data), &signature));
+}
+
+/**
+ * @brief Test digital_sign with null params
+ */
+TEST_F(CryptoTest, DigitalSignNullParamsTest)
+{
+  DigitalSignature signature;
+  uint8_t data[] = "test";
+  uint8_t key[] = "key";
+  EXPECT_FALSE(digital_sign(SIGNATURE_ALG_HMAC_SHA256, nullptr, 3, data, 4, &signature));
+  EXPECT_FALSE(digital_sign(SIGNATURE_ALG_HMAC_SHA256, key, 3, nullptr, 4, &signature));
+  EXPECT_FALSE(digital_sign(SIGNATURE_ALG_HMAC_SHA256, key, 3, data, 4, nullptr));
+}
+
+/**
+ * @brief Test digital_verify with null params
+ */
+TEST_F(CryptoTest, DigitalVerifyNullParamsTest)
+{
+  DigitalSignature signature;
+  uint8_t data[] = "test";
+  uint8_t key[] = "key";
+  EXPECT_FALSE(digital_verify(SIGNATURE_ALG_HMAC_SHA256, nullptr, 3, data, 4, &signature));
+  EXPECT_FALSE(digital_verify(SIGNATURE_ALG_HMAC_SHA256, key, 3, nullptr, 4, &signature));
+  EXPECT_FALSE(digital_verify(SIGNATURE_ALG_HMAC_SHA256, key, 3, data, 4, nullptr));
+}
+
+/**
+ * @brief Test key derivation with longer key than hash output
+ */
+TEST_F(CryptoTest, KeyDerivationLongerKeyTest)
+{
+  const char password[] = "password";
+  uint8_t salt[16];
+  uint8_t key[64]; // Larger than SHA256_HASH_SIZE
+  EXPECT_TRUE(generate_salt(salt, sizeof(salt)));
+  EXPECT_TRUE(pbkdf2_derive_key(password, strlen(password),
+                                salt, sizeof(salt),
+                                100, sizeof(key), key));
+  // Verify key is not all zeros
+  bool all_zeros = true;
+  for (size_t i = 0; i < sizeof(key); ++i)
+  {
+    if (key[i] != 0)
+    {
+      all_zeros = false;
+      break;
+    }
+  }
+  EXPECT_FALSE(all_zeros);
+}
+
+/**
+ * @brief Test crypto self-tests
+ */
+TEST_F(CryptoTest, CryptoAESSelfTest)
+{
+  EXPECT_TRUE(crypto_aes_self_test());
+}
+
+TEST_F(CryptoTest, CryptoHMACSelfTest)
+{
+  EXPECT_TRUE(crypto_hmac_self_test());
+}
+
+TEST_F(CryptoTest, CryptoSHA256SelfTest)
+{
+  EXPECT_TRUE(crypto_sha256_self_test());
+}
+
+// Note: RSA self-tests removed due to slow key generation
+// TEST_F(CryptoTest, CryptoRSASelfTest) - takes too long
+// TEST_F(CryptoTest, CryptoSelfTestAll) - calls RSA self-test
+
+/**
+ * @brief Test RSA keypair destroy with null
+ */
+TEST_F(CryptoTest, RSAKeyPairDestroyNullTest)
+{
+  rsa_keypair_destroy(nullptr); // Should not crash
+  EXPECT_TRUE(true);
+}
+
+/**
+ * @brief Test RSA encrypt with null parameters
+ */
+TEST_F(CryptoTest, RSAEncryptNullParamsTest)
+{
+  RSAPublicKey pubkey;
+  uint8_t plaintext[] = "test";
+  uint8_t ciphertext[256];
+  EXPECT_EQ(0u, rsa_encrypt(nullptr, plaintext, 4, ciphertext, 256));
+  pubkey.is_initialized = false;
+  EXPECT_EQ(0u, rsa_encrypt(&pubkey, plaintext, 4, ciphertext, 256));
+}
+
+/**
+ * @brief Test RSA decrypt with null parameters
+ */
+TEST_F(CryptoTest, RSADecryptNullParamsTest)
+{
+  RSAKeyPair keypair;
+  uint8_t ciphertext[] = "test";
+  uint8_t plaintext[256];
+  EXPECT_EQ(0u, rsa_decrypt(nullptr, ciphertext, 4, plaintext, 256));
+  keypair.is_initialized = false;
+  EXPECT_EQ(0u, rsa_decrypt(&keypair, ciphertext, 4, plaintext, 256));
+}
+
+/**
+ * @brief Test RSA sign with null parameters
+ */
+TEST_F(CryptoTest, RSASignNullParamsTest)
+{
+  RSAKeyPair keypair;
+  uint8_t data[] = "test";
+  DigitalSignature sig;
+  EXPECT_FALSE(rsa_sign(nullptr, data, 4, &sig));
+  keypair.is_initialized = false;
+  EXPECT_FALSE(rsa_sign(&keypair, data, 4, &sig));
+}
+
+/**
+ * @brief Test RSA verify with null parameters
+ */
+TEST_F(CryptoTest, RSAVerifyNullParamsTest)
+{
+  RSAPublicKey pubkey;
+  uint8_t data[] = "test";
+  DigitalSignature sig;
+  sig.is_valid = true;
+  sig.algorithm = SIGNATURE_ALG_RSA_SHA256;
+  EXPECT_FALSE(rsa_verify(nullptr, data, 4, &sig));
+  pubkey.is_initialized = false;
+  EXPECT_FALSE(rsa_verify(&pubkey, data, 4, &sig));
+}
+
+/**
+ * @brief Test PEM export with invalid parameters
+ */
+TEST_F(CryptoTest, RSAPEMExportInvalidTest)
+{
+  RSAPublicKey pubkey;
+  char pem[256];
+  EXPECT_FALSE(rsa_export_public_key_pem(nullptr, pem, 256));
+  pubkey.is_initialized = false;
+  EXPECT_FALSE(rsa_export_public_key_pem(&pubkey, pem, 256));
+  pubkey.is_initialized = true;
+  EXPECT_FALSE(rsa_export_public_key_pem(&pubkey, nullptr, 256));
+  EXPECT_FALSE(rsa_export_public_key_pem(&pubkey, pem, 10)); // Too small
+}
+
+/**
+ * @brief Test PEM import with invalid input
+ */
+TEST_F(CryptoTest, RSAPEMImportInvalidTest)
+{
+  RSAPublicKey pubkey;
+  EXPECT_FALSE(rsa_import_public_key_pem(nullptr, &pubkey));
+  EXPECT_FALSE(rsa_import_public_key_pem("invalid pem", &pubkey));
+  EXPECT_FALSE(rsa_import_public_key_pem("-----BEGIN-----\n-----END-----", &pubkey));
+}
+
 /**
  * @brief Test fixture for device security tests
  */
-class DeviceSecurityTest : public ::testing::Test {
- protected:
-  void SetUp() override {
+class DeviceSecurityTest : public ::testing::Test
+{
+protected:
+  void SetUp() override
+  {
     // Initialize device security for each test
     ASSERT_TRUE(device_security_init());
   }
 
-  void TearDown() override {
+  void TearDown() override
+  {
     // Clean up after each test
     device_security_cleanup();
   }
@@ -533,7 +863,8 @@ class DeviceSecurityTest : public ::testing::Test {
 /**
  * @brief Test device security initialization
  */
-TEST_F(DeviceSecurityTest, DeviceSecurityInitTest) {
+TEST_F(DeviceSecurityTest, DeviceSecurityInitTest)
+{
   // Should already be initialized in SetUp
   EXPECT_TRUE(device_security_init()); // Should handle multiple inits gracefully
 }
@@ -541,7 +872,8 @@ TEST_F(DeviceSecurityTest, DeviceSecurityInitTest) {
 /**
  * @brief Test device fingerprint generation
  */
-TEST_F(DeviceSecurityTest, DeviceFingerprintTest) {
+TEST_F(DeviceSecurityTest, DeviceFingerprintTest)
+{
   DeviceInfo device_info;
   EXPECT_TRUE(generate_device_fingerprint(&device_info));
   // Check that fingerprint was generated
@@ -554,7 +886,8 @@ TEST_F(DeviceSecurityTest, DeviceFingerprintTest) {
 /**
  * @brief Test device authorization
  */
-TEST_F(DeviceSecurityTest, DeviceAuthorizationTest) {
+TEST_F(DeviceSecurityTest, DeviceAuthorizationTest)
+{
   DeviceInfo device_info;
   // Generate device fingerprint
   EXPECT_TRUE(generate_device_fingerprint(&device_info));
@@ -569,7 +902,8 @@ TEST_F(DeviceSecurityTest, DeviceAuthorizationTest) {
 /**
  * @brief Test application version handling
  */
-TEST_F(DeviceSecurityTest, ApplicationVersionTest) {
+TEST_F(DeviceSecurityTest, ApplicationVersionTest)
+{
   VersionInfo version_info;
   EXPECT_TRUE(get_application_version(&version_info));
   // Check version fields
@@ -584,14 +918,16 @@ TEST_F(DeviceSecurityTest, ApplicationVersionTest) {
 /**
  * @brief Test device and version validation
  */
-TEST_F(DeviceSecurityTest, DeviceVersionValidationTest) {
+TEST_F(DeviceSecurityTest, DeviceVersionValidationTest)
+{
   EXPECT_TRUE(validate_device_and_version());
 }
 
 /**
  * @brief Test secure session creation
  */
-TEST_F(DeviceSecurityTest, SecureSessionCreationTest) {
+TEST_F(DeviceSecurityTest, SecureSessionCreationTest)
+{
   SessionInfo session_info;
   EXPECT_TRUE(create_secure_session(&session_info));
   // Check session fields
@@ -607,7 +943,8 @@ TEST_F(DeviceSecurityTest, SecureSessionCreationTest) {
 /**
  * @brief Test session validation
  */
-TEST_F(DeviceSecurityTest, SessionValidationTest) {
+TEST_F(DeviceSecurityTest, SessionValidationTest)
+{
   SessionInfo session_info;
   // Test with uninitialized session
   memset(&session_info, 0, sizeof(session_info));
@@ -623,7 +960,8 @@ TEST_F(DeviceSecurityTest, SessionValidationTest) {
 /**
  * @brief Test session key refresh
  */
-TEST_F(DeviceSecurityTest, SessionKeyRefreshTest) {
+TEST_F(DeviceSecurityTest, SessionKeyRefreshTest)
+{
   SessionInfo session_info;
   EXPECT_TRUE(create_secure_session(&session_info));
   // Store original keys
@@ -643,7 +981,8 @@ TEST_F(DeviceSecurityTest, SessionKeyRefreshTest) {
 /**
  * @brief Test transmission payload encryption and decryption
  */
-TEST_F(DeviceSecurityTest, TransmissionPayloadTest) {
+TEST_F(DeviceSecurityTest, TransmissionPayloadTest)
+{
   SessionInfo session_info;
   const char *test_data = "Hello, secure transmission!";
   size_t test_data_len = strlen(test_data);
@@ -657,13 +996,13 @@ TEST_F(DeviceSecurityTest, TransmissionPayloadTest) {
   // Encrypt
   size_t actual_encrypted_size = encrypted_size;
   EXPECT_TRUE(encrypt_transmission_payload(&session_info,
-              reinterpret_cast<const uint8_t *>(test_data), test_data_len,
-              encrypted_data, &actual_encrypted_size));
+                                           reinterpret_cast<const uint8_t *>(test_data), test_data_len,
+                                           encrypted_data, &actual_encrypted_size));
   // Decrypt
   size_t decrypted_size = test_data_len;
   EXPECT_TRUE(decrypt_transmission_payload(&session_info,
-              encrypted_data, actual_encrypted_size,
-              decrypted_data, &decrypted_size));
+                                           encrypted_data, actual_encrypted_size,
+                                           decrypted_data, &decrypted_size));
   // Verify data size first
   EXPECT_EQ(decrypted_size, test_data_len);
   // Verify content
@@ -675,7 +1014,8 @@ TEST_F(DeviceSecurityTest, TransmissionPayloadTest) {
 /**
  * @brief Test transmission HMAC generation and verification
  */
-TEST_F(DeviceSecurityTest, TransmissionHMACTest) {
+TEST_F(DeviceSecurityTest, TransmissionHMACTest)
+{
   SessionInfo session_info;
   const char *test_data = "Data for HMAC verification";
   size_t test_data_len = strlen(test_data);
@@ -706,7 +1046,8 @@ TEST_F(DeviceSecurityTest, TransmissionHMACTest) {
 /**
  * @brief Test session termination
  */
-TEST_F(DeviceSecurityTest, SessionTerminationTest) {
+TEST_F(DeviceSecurityTest, SessionTerminationTest)
+{
   SessionInfo session_info;
   EXPECT_TRUE(create_secure_session(&session_info));
   EXPECT_TRUE(validate_session(&session_info));
@@ -721,13 +1062,16 @@ TEST_F(DeviceSecurityTest, SessionTerminationTest) {
 /**
  * @brief Test fixture for storage encryption tests
  */
-class StorageEncryptionTest : public ::testing::Test {
- protected:
-  void SetUp() override {
+class StorageEncryptionTest : public ::testing::Test
+{
+protected:
+  void SetUp() override
+  {
     whitebox_aes_init();
   }
 
-  void TearDown() override {
+  void TearDown() override
+  {
     whitebox_aes_cleanup();
   }
 };
@@ -735,12 +1079,12 @@ class StorageEncryptionTest : public ::testing::Test {
 /**
  * @brief Test whitebox AES context creation
  */
-TEST_F(StorageEncryptionTest, WhiteboxAESContextTest) {
+TEST_F(StorageEncryptionTest, WhiteboxAESContextTest)
+{
   uint8_t key[WHITEBOX_AES_KEY_SIZE] = {
-    0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
-    0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
-  };
-  WhiteboxAESContext* ctx = whitebox_aes_create_context(key, sizeof(key));
+      0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+      0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c};
+  WhiteboxAESContext *ctx = whitebox_aes_create_context(key, sizeof(key));
   ASSERT_NE(ctx, nullptr);
   EXPECT_TRUE(ctx->is_initialized);
   whitebox_aes_destroy_context(ctx);
@@ -749,16 +1093,15 @@ TEST_F(StorageEncryptionTest, WhiteboxAESContextTest) {
 /**
  * @brief Test whitebox AES block encryption/decryption
  */
-TEST_F(StorageEncryptionTest, WhiteboxAESBlockTest) {
+TEST_F(StorageEncryptionTest, WhiteboxAESBlockTest)
+{
   uint8_t key[16] = {
-    0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
-    0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
-  };
+      0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+      0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c};
   uint8_t plaintext[16] = {
-    0x32, 0x43, 0xf6, 0xa8, 0x88, 0x5a, 0x30, 0x8d,
-    0x31, 0x31, 0x98, 0xa2, 0xe0, 0x37, 0x07, 0x34
-  };
-  WhiteboxAESContext* ctx = whitebox_aes_create_context(key, sizeof(key));
+      0x32, 0x43, 0xf6, 0xa8, 0x88, 0x5a, 0x30, 0x8d,
+      0x31, 0x31, 0x98, 0xa2, 0xe0, 0x37, 0x07, 0x34};
+  WhiteboxAESContext *ctx = whitebox_aes_create_context(key, sizeof(key));
   ASSERT_NE(ctx, nullptr);
   uint8_t ciphertext[16];
   uint8_t decrypted[16];
@@ -776,14 +1119,14 @@ TEST_F(StorageEncryptionTest, WhiteboxAESBlockTest) {
 /**
  * @brief Test whitebox AES CBC mode encryption/decryption
  */
-TEST_F(StorageEncryptionTest, WhiteboxAESCBCTest) {
+TEST_F(StorageEncryptionTest, WhiteboxAESCBCTest)
+{
   uint8_t key[16] = {
-    0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
-    0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
-  };
+      0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+      0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c};
   const char *plaintext = "Hello, Whitebox AES! This is a test message.";
   size_t plaintext_len = strlen(plaintext);
-  WhiteboxAESContext* ctx = whitebox_aes_create_context(key, sizeof(key));
+  WhiteboxAESContext *ctx = whitebox_aes_create_context(key, sizeof(key));
   ASSERT_NE(ctx, nullptr);
   uint8_t iv[16];
   secure_random_bytes(iv, sizeof(iv));
@@ -795,19 +1138,19 @@ TEST_F(StorageEncryptionTest, WhiteboxAESCBCTest) {
   ASSERT_NE(decrypted, nullptr);
   // Encrypt
   size_t encrypted_len = whitebox_aes_encrypt_cbc(ctx,
-                         reinterpret_cast<const uint8_t *>(plaintext),
-                         plaintext_len,
-                         iv,
-                         ciphertext,
-                         ciphertext_size);
+                                                  reinterpret_cast<const uint8_t *>(plaintext),
+                                                  plaintext_len,
+                                                  iv,
+                                                  ciphertext,
+                                                  ciphertext_size);
   EXPECT_GT(encrypted_len, 0);
   // Decrypt
   size_t decrypted_len = whitebox_aes_decrypt_cbc(ctx,
-                         ciphertext,
-                         encrypted_len,
-                         iv,
-                         decrypted,
-                         ciphertext_size);
+                                                  ciphertext,
+                                                  encrypted_len,
+                                                  iv,
+                                                  decrypted,
+                                                  ciphertext_size);
   EXPECT_EQ(decrypted_len, plaintext_len);
   EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0);
   free(ciphertext);
@@ -818,20 +1161,19 @@ TEST_F(StorageEncryptionTest, WhiteboxAESCBCTest) {
 /**
  * @brief Test multi-layer encryption context creation
  */
-TEST_F(StorageEncryptionTest, MultiLayerContextTest) {
+TEST_F(StorageEncryptionTest, MultiLayerContextTest)
+{
   uint8_t whitebox_key[16] = {
-    0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
-    0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
-  };
+      0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+      0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c};
   uint8_t standard_key[32] = {
-    0x60, 0x3d, 0xeb, 0x10, 0x15, 0xca, 0x71, 0xbe,
-    0x2b, 0x73, 0xae, 0xf0, 0x85, 0x7d, 0x77, 0x81,
-    0x1f, 0x35, 0x2c, 0x07, 0x3b, 0x61, 0x08, 0xd7,
-    0x2d, 0x98, 0x10, 0xa3, 0x09, 0x14, 0xdf, 0xf4
-  };
-  MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
-                           standard_key,
-                           LAYER_ALL);
+      0x60, 0x3d, 0xeb, 0x10, 0x15, 0xca, 0x71, 0xbe,
+      0x2b, 0x73, 0xae, 0xf0, 0x85, 0x7d, 0x77, 0x81,
+      0x1f, 0x35, 0x2c, 0x07, 0x3b, 0x61, 0x08, 0xd7,
+      0x2d, 0x98, 0x10, 0xa3, 0x09, 0x14, 0xdf, 0xf4};
+  MultiLayerContext *ctx = multi_layer_create_context(whitebox_key,
+                                                      standard_key,
+                                                      LAYER_ALL);
   ASSERT_NE(ctx, nullptr);
   EXPECT_TRUE(ctx->is_initialized);
   EXPECT_NE(ctx->whitebox_aes_ctx, nullptr);
@@ -842,22 +1184,21 @@ TEST_F(StorageEncryptionTest, MultiLayerContextTest) {
 /**
  * @brief Test multi-layer encryption/decryption
  */
-TEST_F(StorageEncryptionTest, MultiLayerEncryptionTest) {
+TEST_F(StorageEncryptionTest, MultiLayerEncryptionTest)
+{
   uint8_t whitebox_key[16] = {
-    0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
-    0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
-  };
+      0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+      0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c};
   uint8_t standard_key[32] = {
-    0x60, 0x3d, 0xeb, 0x10, 0x15, 0xca, 0x71, 0xbe,
-    0x2b, 0x73, 0xae, 0xf0, 0x85, 0x7d, 0x77, 0x81,
-    0x1f, 0x35, 0x2c, 0x07, 0x3b, 0x61, 0x08, 0xd7,
-    0x2d, 0x98, 0x10, 0xa3, 0x09, 0x14, 0xdf, 0xf4
-  };
+      0x60, 0x3d, 0xeb, 0x10, 0x15, 0xca, 0x71, 0xbe,
+      0x2b, 0x73, 0xae, 0xf0, 0x85, 0x7d, 0x77, 0x81,
+      0x1f, 0x35, 0x2c, 0x07, 0x3b, 0x61, 0x08, 0xd7,
+      0x2d, 0x98, 0x10, 0xa3, 0x09, 0x14, 0xdf, 0xf4};
   const char *plaintext = "Sensitive data that needs multi-layer protection!";
   size_t plaintext_len = strlen(plaintext);
-  MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
-                           standard_key,
-                           LAYER_ALL);
+  MultiLayerContext *ctx = multi_layer_create_context(whitebox_key,
+                                                      standard_key,
+                                                      LAYER_ALL);
   ASSERT_NE(ctx, nullptr);
   // Calculate encrypted size
   size_t encrypted_size = multi_layer_get_encrypted_size(plaintext_len, LAYER_ALL);
@@ -867,17 +1208,17 @@ TEST_F(StorageEncryptionTest, MultiLayerEncryptionTest) {
   ASSERT_NE(decrypted, nullptr);
   // Encrypt
   size_t encrypted_len = multi_layer_encrypt(ctx,
-                         reinterpret_cast<const uint8_t *>(plaintext),
-                         plaintext_len,
-                         ciphertext,
-                         encrypted_size);
+                                             reinterpret_cast<const uint8_t *>(plaintext),
+                                             plaintext_len,
+                                             ciphertext,
+                                             encrypted_size);
   EXPECT_GT(encrypted_len, 0);
   // Decrypt
   size_t decrypted_len = multi_layer_decrypt(ctx,
-                         ciphertext,
-                         encrypted_len,
-                         decrypted,
-                         encrypted_size);
+                                             ciphertext,
+                                             encrypted_len,
+                                             decrypted,
+                                             encrypted_size);
   EXPECT_EQ(decrypted_len, plaintext_len);
   EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0);
   free(ciphertext);
@@ -888,39 +1229,40 @@ TEST_F(StorageEncryptionTest, MultiLayerEncryptionTest) {
 /**
  * @brief Test whitebox AES self-test
  */
-TEST_F(StorageEncryptionTest, WhiteboxAESSelfTest) {
+TEST_F(StorageEncryptionTest, WhiteboxAESSelfTest)
+{
   EXPECT_TRUE(whitebox_aes_self_test());
 }
 
 /**
  * @brief Test multi-layer encryption with whitebox only
  */
-TEST_F(StorageEncryptionTest, MultiLayerWhiteboxOnlyTest) {
+TEST_F(StorageEncryptionTest, MultiLayerWhiteboxOnlyTest)
+{
   uint8_t whitebox_key[16] = {
-    0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
-    0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
-  };
+      0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+      0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c};
   uint8_t standard_key[32] = {0}; // Not used
   const char *plaintext = "Whitebox AES only test";
   size_t plaintext_len = strlen(plaintext);
-  MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
-                           standard_key,
-                           LAYER_WHITEBOX_AES);
+  MultiLayerContext *ctx = multi_layer_create_context(whitebox_key,
+                                                      standard_key,
+                                                      LAYER_WHITEBOX_AES);
   ASSERT_NE(ctx, nullptr);
   size_t encrypted_size = multi_layer_get_encrypted_size(plaintext_len, LAYER_WHITEBOX_AES);
   uint8_t *ciphertext = static_cast<uint8_t *>(malloc(encrypted_size));
   uint8_t *decrypted = static_cast<uint8_t *>(malloc(encrypted_size));
   size_t encrypted_len = multi_layer_encrypt(ctx,
-                         reinterpret_cast<const uint8_t *>(plaintext),
-                         plaintext_len,
-                         ciphertext,
-                         encrypted_size);
+                                             reinterpret_cast<const uint8_t *>(plaintext),
+                                             plaintext_len,
+                                             ciphertext,
+                                             encrypted_size);
   EXPECT_GT(encrypted_len, 0);
   size_t decrypted_len = multi_layer_decrypt(ctx,
-                         ciphertext,
-                         encrypted_len,
-                         decrypted,
-                         encrypted_size);
+                                             ciphertext,
+                                             encrypted_len,
+                                             decrypted,
+                                             encrypted_size);
   EXPECT_EQ(decrypted_len, plaintext_len);
   EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0);
   free(ciphertext);
@@ -933,11 +1275,11 @@ TEST_F(StorageEncryptionTest, MultiLayerWhiteboxOnlyTest) {
 /**
  * @brief Test whitebox DES context creation
  */
-TEST_F(StorageEncryptionTest, WhiteboxDESContextTest) {
+TEST_F(StorageEncryptionTest, WhiteboxDESContextTest)
+{
   uint8_t key[WHITEBOX_DES_KEY_SIZE] = {
-    0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1
-  };
-  WhiteboxDESContext* ctx = whitebox_des_create_context(key, sizeof(key));
+      0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1};
+  WhiteboxDESContext *ctx = whitebox_des_create_context(key, sizeof(key));
   ASSERT_NE(ctx, nullptr) << "Whitebox DES context creation should succeed";
   EXPECT_TRUE(ctx->is_initialized) << "Context should be initialized";
   whitebox_des_destroy_context(ctx);
@@ -946,32 +1288,31 @@ TEST_F(StorageEncryptionTest, WhiteboxDESContextTest) {
 /**
  * @brief Test whitebox DES context with invalid parameters
  */
-TEST_F(StorageEncryptionTest, WhiteboxDESContextInvalidParamsTest) {
+TEST_F(StorageEncryptionTest, WhiteboxDESContextInvalidParamsTest)
+{
   uint8_t key[WHITEBOX_DES_KEY_SIZE] = {
-    0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1
-  };
+      0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1};
   // Test with null key
-  WhiteboxDESContext* ctx1 = whitebox_des_create_context(nullptr, WHITEBOX_DES_KEY_SIZE);
+  WhiteboxDESContext *ctx1 = whitebox_des_create_context(nullptr, WHITEBOX_DES_KEY_SIZE);
   EXPECT_EQ(ctx1, nullptr) << "Should fail with null key";
   // Test with wrong key size
-  WhiteboxDESContext* ctx2 = whitebox_des_create_context(key, 10);
+  WhiteboxDESContext *ctx2 = whitebox_des_create_context(key, 10);
   EXPECT_EQ(ctx2, nullptr) << "Should fail with wrong key size";
   // Test with zero key size
-  WhiteboxDESContext* ctx3 = whitebox_des_create_context(key, 0);
+  WhiteboxDESContext *ctx3 = whitebox_des_create_context(key, 0);
   EXPECT_EQ(ctx3, nullptr) << "Should fail with zero key size";
 }
 
 /**
  * @brief Test whitebox DES single block encryption/decryption
  */
-TEST_F(StorageEncryptionTest, WhiteboxDESBlockTest) {
+TEST_F(StorageEncryptionTest, WhiteboxDESBlockTest)
+{
   uint8_t key[WHITEBOX_DES_KEY_SIZE] = {
-    0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1
-  };
+      0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1};
   uint8_t plaintext[WHITEBOX_DES_BLOCK_SIZE] = {
-    0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF
-  };
-  WhiteboxDESContext* ctx = whitebox_des_create_context(key, sizeof(key));
+      0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF};
+  WhiteboxDESContext *ctx = whitebox_des_create_context(key, sizeof(key));
   ASSERT_NE(ctx, nullptr);
   uint8_t ciphertext[WHITEBOX_DES_BLOCK_SIZE];
   uint8_t decrypted[WHITEBOX_DES_BLOCK_SIZE];
@@ -993,13 +1334,13 @@ TEST_F(StorageEncryptionTest, WhiteboxDESBlockTest) {
 /**
  * @brief Test whitebox DES block encryption with null parameters
  */
-TEST_F(StorageEncryptionTest, WhiteboxDESBlockNullParamsTest) {
+TEST_F(StorageEncryptionTest, WhiteboxDESBlockNullParamsTest)
+{
   uint8_t key[WHITEBOX_DES_KEY_SIZE] = {
-    0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1
-  };
+      0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1};
   uint8_t plaintext[WHITEBOX_DES_BLOCK_SIZE] = {0};
   uint8_t ciphertext[WHITEBOX_DES_BLOCK_SIZE] = {0};
-  WhiteboxDESContext* ctx = whitebox_des_create_context(key, sizeof(key));
+  WhiteboxDESContext *ctx = whitebox_des_create_context(key, sizeof(key));
   ASSERT_NE(ctx, nullptr);
   // Test with null plaintext
   EXPECT_FALSE(whitebox_des_encrypt_block(ctx, nullptr, ciphertext));
@@ -1013,13 +1354,13 @@ TEST_F(StorageEncryptionTest, WhiteboxDESBlockNullParamsTest) {
 /**
  * @brief Test whitebox DES CBC mode encryption/decryption
  */
-TEST_F(StorageEncryptionTest, WhiteboxDESCBCTest) {
+TEST_F(StorageEncryptionTest, WhiteboxDESCBCTest)
+{
   uint8_t key[WHITEBOX_DES_KEY_SIZE] = {
-    0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1
-  };
+      0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1};
   const char *plaintext = "Hello, Whitebox DES! This is a test message for CBC mode.";
   size_t plaintext_len = strlen(plaintext);
-  WhiteboxDESContext* ctx = whitebox_des_create_context(key, sizeof(key));
+  WhiteboxDESContext *ctx = whitebox_des_create_context(key, sizeof(key));
   ASSERT_NE(ctx, nullptr);
   uint8_t iv[WHITEBOX_DES_BLOCK_SIZE];
   secure_random_bytes(iv, sizeof(iv));
@@ -1031,22 +1372,22 @@ TEST_F(StorageEncryptionTest, WhiteboxDESCBCTest) {
   ASSERT_NE(decrypted, nullptr);
   // Encrypt
   size_t encrypted_len = whitebox_des_encrypt_cbc(ctx,
-                         reinterpret_cast<const uint8_t *>(plaintext),
-                         plaintext_len,
-                         iv,
-                         ciphertext,
-                         ciphertext_size);
+                                                  reinterpret_cast<const uint8_t *>(plaintext),
+                                                  plaintext_len,
+                                                  iv,
+                                                  ciphertext,
+                                                  ciphertext_size);
   EXPECT_GT(encrypted_len, 0) << "CBC encryption should produce output";
   // Encrypted length should be block-aligned
   EXPECT_EQ(encrypted_len % WHITEBOX_DES_BLOCK_SIZE, 0)
       << "Encrypted length should be block-aligned";
   // Decrypt
   size_t decrypted_len = whitebox_des_decrypt_cbc(ctx,
-                         ciphertext,
-                         encrypted_len,
-                         iv,
-                         decrypted,
-                         ciphertext_size);
+                                                  ciphertext,
+                                                  encrypted_len,
+                                                  iv,
+                                                  decrypted,
+                                                  ciphertext_size);
   EXPECT_EQ(decrypted_len, plaintext_len) << "Decrypted length should match original";
   EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0)
       << "Decrypted data should match original plaintext";
@@ -1058,21 +1399,21 @@ TEST_F(StorageEncryptionTest, WhiteboxDESCBCTest) {
 /**
  * @brief Test whitebox DES CBC with various data sizes
  */
-TEST_F(StorageEncryptionTest, WhiteboxDESCBCVariousDataSizesTest) {
+TEST_F(StorageEncryptionTest, WhiteboxDESCBCVariousDataSizesTest)
+{
   uint8_t key[WHITEBOX_DES_KEY_SIZE] = {
-    0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1
-  };
+      0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1};
   // Test data of various sizes
   const char *test_data[] = {
-    "A",
-    "Short",
-    "Medium length test",
-    "This is a longer test message that spans multiple blocks"
-  };
-  WhiteboxDESContext* ctx = whitebox_des_create_context(key, sizeof(key));
+      "A",
+      "Short",
+      "Medium length test",
+      "This is a longer test message that spans multiple blocks"};
+  WhiteboxDESContext *ctx = whitebox_des_create_context(key, sizeof(key));
   ASSERT_NE(ctx, nullptr);
 
-  for (size_t i = 0; i < sizeof(test_data) / sizeof(test_data[0]); ++i) {
+  for (size_t i = 0; i < sizeof(test_data) / sizeof(test_data[0]); ++i)
+  {
     const char *plaintext = test_data[i];
     size_t plaintext_len = strlen(plaintext);
     uint8_t iv[WHITEBOX_DES_BLOCK_SIZE] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08};
@@ -1083,19 +1424,19 @@ TEST_F(StorageEncryptionTest, WhiteboxDESCBCVariousDataSizesTest) {
     ASSERT_NE(decrypted, nullptr);
     // Encrypt
     size_t encrypted_len = whitebox_des_encrypt_cbc(ctx,
-                           reinterpret_cast<const uint8_t *>(plaintext),
-                           plaintext_len,
-                           iv,
-                           ciphertext,
-                           buffer_size);
+                                                    reinterpret_cast<const uint8_t *>(plaintext),
+                                                    plaintext_len,
+                                                    iv,
+                                                    ciphertext,
+                                                    buffer_size);
     EXPECT_GT(encrypted_len, 0) << "Encryption should succeed for: " << plaintext;
     // Decrypt
     size_t decrypted_len = whitebox_des_decrypt_cbc(ctx,
-                           ciphertext,
-                           encrypted_len,
-                           iv,
-                           decrypted,
-                           buffer_size);
+                                                    ciphertext,
+                                                    encrypted_len,
+                                                    iv,
+                                                    decrypted,
+                                                    buffer_size);
     EXPECT_EQ(decrypted_len, plaintext_len) << "Decryption length mismatch for: " << plaintext;
     EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0)
         << "Decryption content mismatch for: " << plaintext;
@@ -1109,25 +1450,24 @@ TEST_F(StorageEncryptionTest, WhiteboxDESCBCVariousDataSizesTest) {
 /**
  * @brief Test whitebox DES self-test function
  */
-TEST_F(StorageEncryptionTest, WhiteboxDESSelfTest) {
+TEST_F(StorageEncryptionTest, WhiteboxDESSelfTest)
+{
   EXPECT_TRUE(whitebox_des_self_test()) << "Whitebox DES self-test should pass";
 }
 
 /**
  * @brief Test whitebox DES with different keys produce different ciphertexts
  */
-TEST_F(StorageEncryptionTest, WhiteboxDESDifferentKeysTest) {
+TEST_F(StorageEncryptionTest, WhiteboxDESDifferentKeysTest)
+{
   uint8_t key1[WHITEBOX_DES_KEY_SIZE] = {
-    0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1
-  };
+      0x13, 0x34, 0x57, 0x79, 0x9B, 0xBC, 0xDF, 0xF1};
   uint8_t key2[WHITEBOX_DES_KEY_SIZE] = {
-    0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x00, 0x11
-  };
+      0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x00, 0x11};
   uint8_t plaintext[WHITEBOX_DES_BLOCK_SIZE] = {
-    0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF
-  };
-  WhiteboxDESContext* ctx1 = whitebox_des_create_context(key1, sizeof(key1));
-  WhiteboxDESContext* ctx2 = whitebox_des_create_context(key2, sizeof(key2));
+      0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF};
+  WhiteboxDESContext *ctx1 = whitebox_des_create_context(key1, sizeof(key1));
+  WhiteboxDESContext *ctx2 = whitebox_des_create_context(key2, sizeof(key2));
   ASSERT_NE(ctx1, nullptr);
   ASSERT_NE(ctx2, nullptr);
   uint8_t ciphertext1[WHITEBOX_DES_BLOCK_SIZE];
@@ -1144,46 +1484,45 @@ TEST_F(StorageEncryptionTest, WhiteboxDESDifferentKeysTest) {
 /**
  * @brief Test multi-layer encryption with Whitebox DES layer
  */
-TEST_F(StorageEncryptionTest, MultiLayerWithDESTest) {
+TEST_F(StorageEncryptionTest, MultiLayerWithDESTest)
+{
   uint8_t whitebox_key[16] = {
-    0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
-    0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
-  };
+      0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+      0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c};
   uint8_t standard_key[32] = {
-    0x60, 0x3d, 0xeb, 0x10, 0x15, 0xca, 0x71, 0xbe,
-    0x2b, 0x73, 0xae, 0xf0, 0x85, 0x7d, 0x77, 0x81,
-    0x1f, 0x35, 0x2c, 0x07, 0x3b, 0x61, 0x08, 0xd7,
-    0x2d, 0x98, 0x10, 0xa3, 0x09, 0x14, 0xdf, 0xf4
-  };
+      0x60, 0x3d, 0xeb, 0x10, 0x15, 0xca, 0x71, 0xbe,
+      0x2b, 0x73, 0xae, 0xf0, 0x85, 0x7d, 0x77, 0x81,
+      0x1f, 0x35, 0x2c, 0x07, 0x3b, 0x61, 0x08, 0xd7,
+      0x2d, 0x98, 0x10, 0xa3, 0x09, 0x14, 0xdf, 0xf4};
   const char *plaintext = "Testing multi-layer with Whitebox DES included!";
   size_t plaintext_len = strlen(plaintext);
   // Create context with Whitebox AES + Whitebox DES layers
-  MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
-                           standard_key,
-                           LAYER_WHITEBOX_AES | LAYER_WHITEBOX_DES);
+  MultiLayerContext *ctx = multi_layer_create_context(whitebox_key,
+                                                      standard_key,
+                                                      LAYER_WHITEBOX_AES | LAYER_WHITEBOX_DES);
   ASSERT_NE(ctx, nullptr);
   EXPECT_TRUE(ctx->is_initialized);
   EXPECT_NE(ctx->whitebox_aes_ctx, nullptr);
   EXPECT_NE(ctx->whitebox_des_ctx, nullptr);
   size_t encrypted_size = multi_layer_get_encrypted_size(plaintext_len,
-                          LAYER_WHITEBOX_AES | LAYER_WHITEBOX_DES);
+                                                         LAYER_WHITEBOX_AES | LAYER_WHITEBOX_DES);
   uint8_t *ciphertext = static_cast<uint8_t *>(malloc(encrypted_size));
   uint8_t *decrypted = static_cast<uint8_t *>(malloc(encrypted_size));
   ASSERT_NE(ciphertext, nullptr);
   ASSERT_NE(decrypted, nullptr);
   // Encrypt
   size_t encrypted_len = multi_layer_encrypt(ctx,
-                         reinterpret_cast<const uint8_t *>(plaintext),
-                         plaintext_len,
-                         ciphertext,
-                         encrypted_size);
+                                             reinterpret_cast<const uint8_t *>(plaintext),
+                                             plaintext_len,
+                                             ciphertext,
+                                             encrypted_size);
   EXPECT_GT(encrypted_len, 0) << "Multi-layer encryption with DES should succeed";
   // Decrypt
   size_t decrypted_len = multi_layer_decrypt(ctx,
-                         ciphertext,
-                         encrypted_len,
-                         decrypted,
-                         encrypted_size);
+                                             ciphertext,
+                                             encrypted_len,
+                                             decrypted,
+                                             encrypted_size);
   EXPECT_EQ(decrypted_len, plaintext_len);
   EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0)
       << "Multi-layer decryption with DES should recover original plaintext";
@@ -1192,20 +1531,22 @@ TEST_F(StorageEncryptionTest, MultiLayerWithDESTest) {
   multi_layer_destroy_context(ctx);
 }
 
-
 // ==================== Static Asset Protection Tests ====================
 
 /**
  * @brief Test fixture for static asset tests
  */
-class StaticAssetTest : public ::testing::Test {
- protected:
-  void SetUp() override {
+class StaticAssetTest : public ::testing::Test
+{
+protected:
+  void SetUp() override
+  {
     // Initialize asset system
     static_assets_init();
   }
 
-  void TearDown() override {
+  void TearDown() override
+  {
     // Cleanup
     static_assets_cleanup();
   }
@@ -1214,14 +1555,16 @@ class StaticAssetTest : public ::testing::Test {
 /**
  * @brief Test string obfuscation and decryption
  */
-TEST_F(StaticAssetTest, StringObfuscationTest) {
+TEST_F(StaticAssetTest, StringObfuscationTest)
+{
   // Create a simple obfuscated string manually
   const char original[] = "TestSecret";
   ObfuscatedString obf;
   // Manually create obfuscated data (XOR with key)
   char obf_data[16];
 
-  for (size_t i = 0; i < strlen(original); i++) {
+  for (size_t i = 0; i < strlen(original); i++)
+  {
     obf_data[i] = original[i] ^ OBFUSCATION_KEY;
   }
 
@@ -1240,22 +1583,23 @@ TEST_F(StaticAssetTest, StringObfuscationTest) {
 /**
  * @brief Test asset registration system
  */
-TEST_F(StaticAssetTest, AssetRegistrationTest) {
+TEST_F(StaticAssetTest, AssetRegistrationTest)
+{
   // Register a test asset with full CEN429 compliant structure
   CIAProtectionScheme cia = {true, true, false, true, "AES-256 encryption with HMAC"};
   StaticAssetInfo test_asset = {
-    "TEST_KEY",                 // name
-    "Test encryption key",      // description
-    ASSET_TYPE_KEY,             // type
-    PROTECTION_ENCRYPTION,      // protection
-    32,                         // size
-    "test_location.cpp",        // location
-    "KeyStore/TestKeys/Key1",   // source
-    0,                          // creation_time (will be set)
-    0,                          // deletion_time (never)
-    "",                         // default_value
-    cia,                        // CIA protection scheme
-    0                           // checksum
+      "TEST_KEY",               // name
+      "Test encryption key",    // description
+      ASSET_TYPE_KEY,           // type
+      PROTECTION_ENCRYPTION,    // protection
+      32,                       // size
+      "test_location.cpp",      // location
+      "KeyStore/TestKeys/Key1", // source
+      0,                        // creation_time (will be set)
+      0,                        // deletion_time (never)
+      "",                       // default_value
+      cia,                      // CIA protection scheme
+      0                         // checksum
   };
   EXPECT_TRUE(register_static_asset(&test_asset));
   // Get registered assets
@@ -1269,28 +1613,29 @@ TEST_F(StaticAssetTest, AssetRegistrationTest) {
 /**
  * @brief Test asset type classification
  */
-TEST_F(StaticAssetTest, AssetTypeClassificationTest) {
+TEST_F(StaticAssetTest, AssetTypeClassificationTest)
+{
   CIAProtectionScheme cia_key = {true, true, true, true, "Whitebox protection"};
   StaticAssetInfo key_asset = {
-    "AES_KEY",                  // name
-    "AES encryption key",       // description
-    ASSET_TYPE_KEY,             // type
-    PROTECTION_WHITEBOX,        // protection
-    32,                         // size
-    "crypto.cpp",               // location
-    "CryptoModule/Keys",        // source
-    0, 0, "", cia_key, 0        // timestamps, default, cia, checksum
+      "AES_KEY",            // name
+      "AES encryption key", // description
+      ASSET_TYPE_KEY,       // type
+      PROTECTION_WHITEBOX,  // protection
+      32,                   // size
+      "crypto.cpp",         // location
+      "CryptoModule/Keys",  // source
+      0, 0, "", cia_key, 0  // timestamps, default, cia, checksum
   };
   CIAProtectionScheme cia_hash = {false, true, true, false, "Obfuscation only"};
   StaticAssetInfo hash_asset = {
-    "PASSWORD_HASH",            // name
-    "Password hash value",      // description
-    ASSET_TYPE_HASH,            // type
-    PROTECTION_OBFUSCATION,     // protection
-    32,                         // size
-    "auth.cpp",                 // location
-    "AuthModule/Hashes",        // source
-    0, 0, "", cia_hash, 0       // timestamps, default, cia, checksum
+      "PASSWORD_HASH",        // name
+      "Password hash value",  // description
+      ASSET_TYPE_HASH,        // type
+      PROTECTION_OBFUSCATION, // protection
+      32,                     // size
+      "auth.cpp",             // location
+      "AuthModule/Hashes",    // source
+      0, 0, "", cia_hash, 0   // timestamps, default, cia, checksum
   };
   EXPECT_TRUE(register_static_asset(&key_asset));
   EXPECT_TRUE(register_static_asset(&hash_asset));
@@ -1302,26 +1647,27 @@ TEST_F(StaticAssetTest, AssetTypeClassificationTest) {
 /**
  * @brief Test protection levels
  */
-TEST_F(StaticAssetTest, ProtectionLevelsTest) {
+TEST_F(StaticAssetTest, ProtectionLevelsTest)
+{
   // Test all protection levels
   ProtectionLevel levels[] = {
-    PROTECTION_NONE,
-    PROTECTION_OBFUSCATION,
-    PROTECTION_ENCRYPTION,
-    PROTECTION_WHITEBOX
-  };
+      PROTECTION_NONE,
+      PROTECTION_OBFUSCATION,
+      PROTECTION_ENCRYPTION,
+      PROTECTION_WHITEBOX};
 
-  for (int i = 0; i < 4; i++) {
+  for (int i = 0; i < 4; i++)
+  {
     CIAProtectionScheme cia = {true, true, false, false, "Test protection"};
     StaticAssetInfo asset = {
-      "TEST_ASSET",           // name
-      "Test asset",           // description
-      ASSET_TYPE_SECRET,      // type
-      levels[i],              // protection
-      32,                     // size
-      "test.cpp",             // location
-      "TestModule/Assets",    // source
-      0, 0, "", cia, 0        // timestamps, default, cia, checksum
+        "TEST_ASSET",        // name
+        "Test asset",        // description
+        ASSET_TYPE_SECRET,   // type
+        levels[i],           // protection
+        32,                  // size
+        "test.cpp",          // location
+        "TestModule/Assets", // source
+        0, 0, "", cia, 0     // timestamps, default, cia, checksum
     };
     // All protection levels should be acceptable
     EXPECT_TRUE(register_static_asset(&asset));
@@ -1333,14 +1679,17 @@ TEST_F(StaticAssetTest, ProtectionLevelsTest) {
 /**
  * @brief Test fixture for dynamic assets tests
  */
-class DynamicAssetTest : public ::testing::Test {
- protected:
-  void SetUp() override {
+class DynamicAssetTest : public ::testing::Test
+{
+protected:
+  void SetUp() override
+  {
     // Initialize dynamic assets system
     ASSERT_TRUE(dynamic_assets_init());
   }
 
-  void TearDown() override {
+  void TearDown() override
+  {
     // Cleanup dynamic assets system
     dynamic_assets_cleanup();
   }
@@ -1349,18 +1698,19 @@ class DynamicAssetTest : public ::testing::Test {
 /**
  * @brief Test basic asset registration and retrieval
  */
-TEST_F(DynamicAssetTest, BasicRegistrationAndRetrievalTest) {
+TEST_F(DynamicAssetTest, BasicRegistrationAndRetrievalTest)
+{
   const char *test_data = "Secret Device Fingerprint Data";
   const char *asset_id = "DEVICE_FP_001";
   // Register asset
   EXPECT_TRUE(register_dynamic_asset(
-                asset_id,
-                ASSET_DEVICE_FINGERPRINT,
-                test_data,
-                strlen(test_data) + 1,
-                PROTECTION_BASIC,
-                24  // 24 hours expiration
-              ));
+      asset_id,
+      ASSET_DEVICE_FINGERPRINT,
+      test_data,
+      strlen(test_data) + 1,
+      PROTECTION_BASIC,
+      24 // 24 hours expiration
+      ));
   // Verify asset exists
   EXPECT_TRUE(asset_exists(asset_id));
   // Retrieve asset
@@ -1375,24 +1725,26 @@ TEST_F(DynamicAssetTest, BasicRegistrationAndRetrievalTest) {
 /**
  * @brief Test session token encryption and decryption
  */
-TEST_F(DynamicAssetTest, SessionTokenEncryptionTest) {
+TEST_F(DynamicAssetTest, SessionTokenEncryptionTest)
+{
   uint8_t session_token[32] = {0};
 
   // Generate random session token
-  for (int i = 0; i < 32; i++) {
+  for (int i = 0; i < 32; i++)
+  {
     session_token[i] = (uint8_t)(i * 7 + 13);
   }
 
   const char *asset_id = "SESSION_TOKEN_001";
   // Register with enhanced protection (includes HMAC)
   EXPECT_TRUE(register_dynamic_asset(
-                asset_id,
-                ASSET_SESSION_TOKEN,
-                session_token,
-                sizeof(session_token),
-                PROTECTION_ENHANCED,
-                1  // 1 hour expiration
-              ));
+      asset_id,
+      ASSET_SESSION_TOKEN,
+      session_token,
+      sizeof(session_token),
+      PROTECTION_ENHANCED,
+      1 // 1 hour expiration
+      ));
   // Retrieve and verify
   uint8_t retrieved_token[32] = {0};
   size_t retrieved_len = sizeof(retrieved_token);
@@ -1404,19 +1756,20 @@ TEST_F(DynamicAssetTest, SessionTokenEncryptionTest) {
 /**
  * @brief Test runtime key protection
  */
-TEST_F(DynamicAssetTest, RuntimeKeyProtectionTest) {
+TEST_F(DynamicAssetTest, RuntimeKeyProtectionTest)
+{
   uint8_t runtime_key[32];
   memset(runtime_key, 0xAB, sizeof(runtime_key));
   const char *asset_id = "RUNTIME_KEY_001";
   // Register with maximum protection
   EXPECT_TRUE(register_dynamic_asset(
-                asset_id,
-                ASSET_RUNTIME_KEY,
-                runtime_key,
-                sizeof(runtime_key),
-                PROTECTION_MAXIMUM,
-                0  // Never expires
-              ));
+      asset_id,
+      ASSET_RUNTIME_KEY,
+      runtime_key,
+      sizeof(runtime_key),
+      PROTECTION_MAXIMUM,
+      0 // Never expires
+      ));
   // Verify integrity
   EXPECT_TRUE(verify_asset_integrity(asset_id));
   // Retrieve key
@@ -1429,25 +1782,24 @@ TEST_F(DynamicAssetTest, RuntimeKeyProtectionTest) {
 /**
  * @brief Test asset update functionality
  */
-TEST_F(DynamicAssetTest, AssetUpdateTest) {
+TEST_F(DynamicAssetTest, AssetUpdateTest)
+{
   const char *initial_data = "Initial Session Data";
   const char *updated_data = "Updated Session Data";
   const char *asset_id = "SESSION_DATA_001";
   // Register initial data
   EXPECT_TRUE(register_dynamic_asset(
-                asset_id,
-                ASSET_SESSION_DATA,
-                initial_data,
-                strlen(initial_data) + 1,
-                PROTECTION_ENHANCED,
-                24
-              ));
+      asset_id,
+      ASSET_SESSION_DATA,
+      initial_data,
+      strlen(initial_data) + 1,
+      PROTECTION_ENHANCED,
+      24));
   // Update data
   EXPECT_TRUE(update_dynamic_asset(
-                asset_id,
-                updated_data,
-                strlen(updated_data) + 1
-              ));
+      asset_id,
+      updated_data,
+      strlen(updated_data) + 1));
   // Retrieve and verify updated data
   char retrieved_data[256] = {0};
   size_t retrieved_len = sizeof(retrieved_data);
@@ -1458,18 +1810,18 @@ TEST_F(DynamicAssetTest, AssetUpdateTest) {
 /**
  * @brief Test asset expiration
  */
-TEST_F(DynamicAssetTest, AssetExpirationTest) {
+TEST_F(DynamicAssetTest, AssetExpirationTest)
+{
   const char *test_data = "Temporary Data";
   const char *asset_id = "TEMP_ASSET_001";
   // Register asset with 1 hour expiration
   EXPECT_TRUE(register_dynamic_asset(
-                asset_id,
-                ASSET_CUSTOM,
-                test_data,
-                strlen(test_data) + 1,
-                PROTECTION_BASIC,
-                1
-              ));
+      asset_id,
+      ASSET_CUSTOM,
+      test_data,
+      strlen(test_data) + 1,
+      PROTECTION_BASIC,
+      1));
   // Asset should not be expired immediately
   EXPECT_FALSE(is_asset_expired(asset_id));
   // Manually expire asset
@@ -1485,18 +1837,18 @@ TEST_F(DynamicAssetTest, AssetExpirationTest) {
 /**
  * @brief Test asset removal
  */
-TEST_F(DynamicAssetTest, AssetRemovalTest) {
+TEST_F(DynamicAssetTest, AssetRemovalTest)
+{
   const char *test_data = "Data to Remove";
   const char *asset_id = "REMOVE_TEST_001";
   // Register asset
   EXPECT_TRUE(register_dynamic_asset(
-                asset_id,
-                ASSET_CUSTOM,
-                test_data,
-                strlen(test_data) + 1,
-                PROTECTION_BASIC,
-                24
-              ));
+      asset_id,
+      ASSET_CUSTOM,
+      test_data,
+      strlen(test_data) + 1,
+      PROTECTION_BASIC,
+      24));
   EXPECT_TRUE(asset_exists(asset_id));
   // Remove asset
   EXPECT_TRUE(remove_dynamic_asset(asset_id));
@@ -1507,21 +1859,22 @@ TEST_F(DynamicAssetTest, AssetRemovalTest) {
 /**
  * @brief Test asset statistics
  */
-TEST_F(DynamicAssetTest, AssetStatisticsTest) {
+TEST_F(DynamicAssetTest, AssetStatisticsTest)
+{
   // Register multiple assets
-  for (int i = 0; i < 5; i++) {
+  for (int i = 0; i < 5; i++)
+  {
     char asset_id[64];
     snprintf(asset_id, sizeof(asset_id), "STATS_TEST_%03d", i);
     char data[64];
     snprintf(data, sizeof(data), "Test Data %d", i);
     EXPECT_TRUE(register_dynamic_asset(
-                  asset_id,
-                  ASSET_CUSTOM,
-                  data,
-                  strlen(data) + 1,
-                  PROTECTION_BASIC,
-                  24
-                ));
+        asset_id,
+        ASSET_CUSTOM,
+        data,
+        strlen(data) + 1,
+        PROTECTION_BASIC,
+        24));
   }
 
   // Get statistics
@@ -1536,18 +1889,18 @@ TEST_F(DynamicAssetTest, AssetStatisticsTest) {
 /**
  * @brief Test integrity verification
  */
-TEST_F(DynamicAssetTest, IntegrityVerificationTest) {
+TEST_F(DynamicAssetTest, IntegrityVerificationTest)
+{
   const char *test_data = "Integrity Test Data";
   const char *asset_id = "INTEGRITY_TEST_001";
   // Register with enhanced protection (includes HMAC)
   EXPECT_TRUE(register_dynamic_asset(
-                asset_id,
-                ASSET_SESSION_DATA,
-                test_data,
-                strlen(test_data) + 1,
-                PROTECTION_ENHANCED,
-                24
-              ));
+      asset_id,
+      ASSET_SESSION_DATA,
+      test_data,
+      strlen(test_data) + 1,
+      PROTECTION_ENHANCED,
+      24));
   // Verify integrity
   EXPECT_TRUE(verify_asset_integrity(asset_id));
   // Verify all assets
@@ -1559,18 +1912,18 @@ TEST_F(DynamicAssetTest, IntegrityVerificationTest) {
 /**
  * @brief Test asset metadata retrieval
  */
-TEST_F(DynamicAssetTest, AssetMetadataTest) {
+TEST_F(DynamicAssetTest, AssetMetadataTest)
+{
   const char *test_data = "Metadata Test Data";
   const char *asset_id = "METADATA_TEST_001";
   // Register asset
   EXPECT_TRUE(register_dynamic_asset(
-                asset_id,
-                ASSET_APP_STATE,
-                test_data,
-                strlen(test_data) + 1,
-                PROTECTION_MAXIMUM,
-                48
-              ));
+      asset_id,
+      ASSET_APP_STATE,
+      test_data,
+      strlen(test_data) + 1,
+      PROTECTION_MAXIMUM,
+      48));
   // Get metadata
   DynamicAsset metadata;
   EXPECT_TRUE(get_asset_metadata(asset_id, &metadata));
@@ -1584,21 +1937,22 @@ TEST_F(DynamicAssetTest, AssetMetadataTest) {
 /**
  * @brief Test cleanup of expired assets
  */
-TEST_F(DynamicAssetTest, CleanupExpiredAssetsTest) {
+TEST_F(DynamicAssetTest, CleanupExpiredAssetsTest)
+{
   // Register multiple assets
-  for (int i = 0; i < 3; i++) {
+  for (int i = 0; i < 3; i++)
+  {
     char asset_id[64];
     snprintf(asset_id, sizeof(asset_id), "CLEANUP_TEST_%03d", i);
     char data[64];
     snprintf(data, sizeof(data), "Test Data %d", i);
     EXPECT_TRUE(register_dynamic_asset(
-                  asset_id,
-                  ASSET_CUSTOM,
-                  data,
-                  strlen(data) + 1,
-                  PROTECTION_BASIC,
-                  24
-                ));
+        asset_id,
+        ASSET_CUSTOM,
+        data,
+        strlen(data) + 1,
+        PROTECTION_BASIC,
+        24));
   }
 
   // Expire first two assets
@@ -1616,7 +1970,8 @@ TEST_F(DynamicAssetTest, CleanupExpiredAssetsTest) {
 /**
  * @brief Test asset type names
  */
-TEST_F(DynamicAssetTest, AssetTypeNamesTest) {
+TEST_F(DynamicAssetTest, AssetTypeNamesTest)
+{
   EXPECT_STREQ("Device Fingerprint", get_asset_type_name(ASSET_DEVICE_FINGERPRINT));
   EXPECT_STREQ("Session Token", get_asset_type_name(ASSET_SESSION_TOKEN));
   EXPECT_STREQ("Runtime Key", get_asset_type_name(ASSET_RUNTIME_KEY));
@@ -1626,7 +1981,8 @@ TEST_F(DynamicAssetTest, AssetTypeNamesTest) {
 /**
  * @brief Test protection level names
  */
-TEST_F(DynamicAssetTest, ProtectionLevelNamesTest) {
+TEST_F(DynamicAssetTest, ProtectionLevelNamesTest)
+{
   EXPECT_STREQ("Basic AES-256", get_protection_level_name(PROTECTION_BASIC));
   EXPECT_STREQ("AES-256 + HMAC", get_protection_level_name(PROTECTION_ENHANCED));
   EXPECT_STREQ("AES-256 + HMAC + Obfuscation", get_protection_level_name(PROTECTION_MAXIMUM));
@@ -1637,13 +1993,16 @@ TEST_F(DynamicAssetTest, ProtectionLevelNamesTest) {
 /**
  * @brief Test fixture for code obfuscation tests
  */
-class ObfuscationTest : public ::testing::Test {
- protected:
-  void SetUp() override {
+class ObfuscationTest : public ::testing::Test
+{
+protected:
+  void SetUp() override
+  {
     // Initialize any required state
   }
 
-  void TearDown() override {
+  void TearDown() override
+  {
     // Cleanup
   }
 };
@@ -1651,7 +2010,8 @@ class ObfuscationTest : public ::testing::Test {
 /**
  * @brief Test opaque predicates
  */
-TEST_F(ObfuscationTest, OpaquePredicatesTest) {
+TEST_F(ObfuscationTest, OpaquePredicatesTest)
+{
   // Test OPAQUE_TRUE - should always be true
   EXPECT_TRUE(OPAQUE_TRUE(0));
   EXPECT_TRUE(OPAQUE_TRUE(1));
@@ -1667,7 +2027,8 @@ TEST_F(ObfuscationTest, OpaquePredicatesTest) {
 /**
  * @brief Test runtime opaque predicates
  */
-TEST_F(ObfuscationTest, RuntimeOpaquePredicatesTest) {
+TEST_F(ObfuscationTest, RuntimeOpaquePredicatesTest)
+{
   // Test runtime_opaque_true - should always return true (1)
   EXPECT_EQ(1, runtime_opaque_true(0));
   EXPECT_EQ(1, runtime_opaque_true(123));
@@ -1681,7 +2042,8 @@ TEST_F(ObfuscationTest, RuntimeOpaquePredicatesTest) {
 /**
  * @brief Test string obfuscation
  */
-TEST_F(ObfuscationTest, StringObfuscationTest) {
+TEST_F(ObfuscationTest, StringObfuscationTest)
+{
   const char *original = "SecretPassword123";
   char buffer[64];
   strcpy(buffer, original);
@@ -1700,17 +2062,20 @@ TEST_F(ObfuscationTest, StringObfuscationTest) {
 /**
  * @brief Test integer obfuscation at different complexity levels
  */
-TEST_F(ObfuscationTest, IntegerObfuscationTest) {
+TEST_F(ObfuscationTest, IntegerObfuscationTest)
+{
   int original = 12345;
 
   // Test different complexity levels
-  for (int complexity = 1; complexity <= 5; complexity++) {
+  for (int complexity = 1; complexity <= 5; complexity++)
+  {
     int obfuscated = obfuscate_integer(original, complexity);
     // Obfuscated value should be different
     EXPECT_NE(original, obfuscated);
 
     // Higher complexity should produce more different results
-    if (complexity > 1) {
+    if (complexity > 1)
+    {
       int prev_obfuscated = obfuscate_integer(original, complexity - 1);
       // Different complexity levels produce different results
       EXPECT_NE(prev_obfuscated, obfuscated);
@@ -1721,7 +2086,8 @@ TEST_F(ObfuscationTest, IntegerObfuscationTest) {
 /**
  * @brief Test MBA (Mixed Boolean-Arithmetic) operations
  */
-TEST_F(ObfuscationTest, MBAOperationsTest) {
+TEST_F(ObfuscationTest, MBAOperationsTest)
+{
   int x = 42;
   int y = 17;
   // Test MBA_ADD - should equal x + y
@@ -1740,7 +2106,8 @@ TEST_F(ObfuscationTest, MBAOperationsTest) {
 /**
  * @brief Test obfuscated memory operations
  */
-TEST_F(ObfuscationTest, ObfuscatedMemoryOperationsTest) {
+TEST_F(ObfuscationTest, ObfuscatedMemoryOperationsTest)
+{
   // Test obfuscated_memcpy
   char src[64] = "Source Data";
   char dst[64] = {0};
@@ -1750,7 +2117,8 @@ TEST_F(ObfuscationTest, ObfuscatedMemoryOperationsTest) {
   char buffer[64];
   obfuscated_memset(buffer, 'X', 10);
 
-  for (int i = 0; i < 10; i++) {
+  for (int i = 0; i < 10; i++)
+  {
     EXPECT_EQ('X', buffer[i]);
   }
 
@@ -1765,10 +2133,12 @@ TEST_F(ObfuscationTest, ObfuscatedMemoryOperationsTest) {
 /**
  * @brief Test junk code insertion (verify it doesn't break execution)
  */
-TEST_F(ObfuscationTest, JunkCodeInsertionTest) {
+TEST_F(ObfuscationTest, JunkCodeInsertionTest)
+{
   int result = 0;
   // Execute with junk code - should still work correctly
-  OBFUSCATED_IF(true) {
+  OBFUSCATED_IF(true)
+  {
     result = 42;
     INSERT_DEAD_CODE({
       result = 999; // This should never execute
@@ -1778,7 +2148,8 @@ TEST_F(ObfuscationTest, JunkCodeInsertionTest) {
   EXPECT_EQ(42, result);
   // Test with loop
   int sum = 0;
-  OBFUSCATED_LOOP(i, 5) {
+  OBFUSCATED_LOOP(i, 5)
+  {
     sum += i;
     INSERT_DEAD_CODE({
       sum = -1; // This should never execute
@@ -1827,7 +2198,8 @@ TEST_F(ObfuscationTest, ControlFlowObfuscationTest) {
 /**
  * @brief Test debugger detection (may return false positives in test environment)
  */
-TEST_F(ObfuscationTest, DebuggerDetectionTest) {
+TEST_F(ObfuscationTest, DebuggerDetectionTest)
+{
   // Just verify the function doesn't crash
   bool debugger_present = detect_debugger_simple();
   // In normal test environment, should typically be false
@@ -1838,7 +2210,8 @@ TEST_F(ObfuscationTest, DebuggerDetectionTest) {
 /**
  * @brief Test timing anomaly detection
  */
-TEST_F(ObfuscationTest, TimingAnomalyTest) {
+TEST_F(ObfuscationTest, TimingAnomalyTest)
+{
   // Test that function executes without crashing
   bool anomaly = detect_timing_anomaly();
   // In normal test environment, should be false
@@ -1849,7 +2222,8 @@ TEST_F(ObfuscationTest, TimingAnomalyTest) {
 /**
  * @brief Test control flow hash generation
  */
-TEST_F(ObfuscationTest, ControlFlowHashTest) {
+TEST_F(ObfuscationTest, ControlFlowHashTest)
+{
   // Test generate_control_flow_hash
   uint32_t hash1 = generate_control_flow_hash(0x1234, 0x5678);
   uint32_t hash2 = generate_control_flow_hash(0x1234, 0x5678);
@@ -1863,23 +2237,25 @@ TEST_F(ObfuscationTest, ControlFlowHashTest) {
 /**
  * @brief Additional crypto tests for better coverage
  */
-TEST_F(CryptoTest, AdditionalEncryptionTest) {
+TEST_F(CryptoTest, AdditionalEncryptionTest)
+{
   // Test with different data sizes
   const char *test_data[] = {
-    "A",
-    "Short",
-    "Medium length test data",
-    "Very long test data that exceeds a single block and should test multi-block encryption properly"
-  };
+      "A",
+      "Short",
+      "Medium length test data",
+      "Very long test data that exceeds a single block and should test multi-block encryption properly"};
   uint8_t key[32] = {0};
 
-  for (int i = 0; i < 32; i++) key[i] = i;
+  for (int i = 0; i < 32; i++)
+    key[i] = i;
 
   uint8_t iv[16] = {0};
-  AESContext* ctx = aes_context_create_from_key(key, 32, iv);
+  AESContext *ctx = aes_context_create_from_key(key, 32, iv);
   ASSERT_NE(ctx, nullptr);
 
-  for (size_t i = 0; i < sizeof(test_data) / sizeof(test_data[0]); ++i) {
+  for (size_t i = 0; i < sizeof(test_data) / sizeof(test_data[0]); ++i)
+  {
     char encrypted[256] = {0};
     char decrypted[256] = {0};
     ASSERT_TRUE(aes_encrypt_string(ctx, test_data[i], encrypted, sizeof(encrypted)));
@@ -1892,9 +2268,11 @@ TEST_F(CryptoTest, AdditionalEncryptionTest) {
 /**
  * @brief Additional device security tests
  */
-TEST_F(DeviceSecurityTest, AdditionalDeviceTest) {
+TEST_F(DeviceSecurityTest, AdditionalDeviceTest)
+{
   // Test multiple device validation calls
-  for (int i = 0; i < 5; ++i) {
+  for (int i = 0; i < 5; ++i)
+  {
     EXPECT_TRUE(validate_device_and_version());
   }
 
@@ -1908,16 +2286,19 @@ TEST_F(DeviceSecurityTest, AdditionalDeviceTest) {
 /**
  * @brief Additional secure memory tests
  */
-TEST_F(SecureMemoryTest, AdditionalMemoryTest) {
+TEST_F(SecureMemoryTest, AdditionalMemoryTest)
+{
   // Test multiple allocations
   void *ptrs[10];
 
-  for (int i = 0; i < 10; ++i) {
+  for (int i = 0; i < 10; ++i)
+  {
     ptrs[i] = secure_malloc(100);
     ASSERT_NE(ptrs[i], nullptr);
   }
 
-  for (int i = 0; i < 10; ++i) {
+  for (int i = 0; i < 10; ++i)
+  {
     secure_free(ptrs[i], 100);
   }
 
@@ -1941,7 +2322,8 @@ TEST_F(SecureMemoryTest, AdditionalMemoryTest) {
  * NOT: Bu test basitleştirilmiş RSA implementasyonu için.
  * DISABLED: RSA 2048-bit key generation is extremely slow (takes hours)
  */
-TEST_F(CryptoTest, DISABLED_RSAKeyGenerationTest) {
+TEST_F(CryptoTest, DISABLED_RSAKeyGenerationTest)
+{
   RSAKeyPair key_pair;
   memset(&key_pair, 0, sizeof(RSAKeyPair));
   // RSA anahtar çifti üret (2048 bit - ancak internal prime boyutu küçük tutulmuş)
@@ -1961,7 +2343,8 @@ TEST_F(CryptoTest, DISABLED_RSAKeyGenerationTest) {
  * RSA key pair'den public key çıkarılabildiğini doğrular.
  * DISABLED: RSA 2048-bit key generation is extremely slow (takes hours)
  */
-TEST_F(CryptoTest, DISABLED_RSAPublicKeyExtractionTest) {
+TEST_F(CryptoTest, DISABLED_RSAPublicKeyExtractionTest)
+{
   RSAKeyPair key_pair;
   RSAPublicKey public_key;
   memset(&key_pair, 0, sizeof(RSAKeyPair));
@@ -1985,7 +2368,8 @@ TEST_F(CryptoTest, DISABLED_RSAPublicKeyExtractionTest) {
  * Kısa mesajlar ile test yapılarak performans sorunları önlenir.
  * DISABLED: RSA 2048-bit key generation is extremely slow (takes hours)
  */
-TEST_F(CryptoTest, DISABLED_RSAEncryptDecryptSimpleTest) {
+TEST_F(CryptoTest, DISABLED_RSAEncryptDecryptSimpleTest)
+{
   RSAKeyPair key_pair;
   RSAPublicKey public_key;
   memset(&key_pair, 0, sizeof(RSAKeyPair));
@@ -1996,7 +2380,7 @@ TEST_F(CryptoTest, DISABLED_RSAEncryptDecryptSimpleTest) {
   ASSERT_TRUE(rsa_get_public_key(&key_pair, &public_key));
   // Çok kısa mesaj ile test (RSA için)
   const uint8_t plaintext[] = "Test";
-  size_t plaintext_len = strlen((const char*)plaintext);
+  size_t plaintext_len = strlen((const char *)plaintext);
   // Şifreleme için buffer
   uint8_t ciphertext[512] = {0};
   size_t ciphertext_len = sizeof(ciphertext);
@@ -2007,7 +2391,8 @@ TEST_F(CryptoTest, DISABLED_RSAEncryptDecryptSimpleTest) {
   EXPECT_GT(encrypted_len, 0) << "RSA encryption should succeed";
 
   // Ciphertext plaintext'ten farklı olmalı
-  if (encrypted_len > 0) {
+  if (encrypted_len > 0)
+  {
     EXPECT_NE(memcmp(plaintext, ciphertext, plaintext_len), 0)
         << "Ciphertext should differ from plaintext";
   }
@@ -2020,7 +2405,8 @@ TEST_F(CryptoTest, DISABLED_RSAEncryptDecryptSimpleTest) {
   EXPECT_EQ(decrypted_len, plaintext_len) << "Decrypted length should match original";
 
   // Çözülmüş veri orijinal ile eşleşmeli
-  if (decrypted_len == plaintext_len) {
+  if (decrypted_len == plaintext_len)
+  {
     EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0)
         << "Decrypted data should match original plaintext";
   }
@@ -2035,7 +2421,8 @@ TEST_F(CryptoTest, DISABLED_RSAEncryptDecryptSimpleTest) {
  *
  * DigitalSignature struct'ının doğru başlatıldığını test eder.
  */
-TEST_F(CryptoTest, DigitalSignatureStructTest) {
+TEST_F(CryptoTest, DigitalSignatureStructTest)
+{
   DigitalSignature sig;
   memset(&sig, 0, sizeof(DigitalSignature));
   EXPECT_EQ(sig.signature_len, (uint32_t)0);
@@ -2050,7 +2437,8 @@ TEST_F(CryptoTest, DigitalSignatureStructTest) {
  * RSA ile veri imzalama ve doğrulama işlemlerini test eder.
  * DISABLED: RSA 2048-bit key generation is extremely slow (takes hours)
  */
-TEST_F(CryptoTest, DISABLED_RSADigitalSignatureTest) {
+TEST_F(CryptoTest, DISABLED_RSADigitalSignatureTest)
+{
   RSAKeyPair key_pair;
   RSAPublicKey public_key;
   memset(&key_pair, 0, sizeof(RSAKeyPair));
@@ -2060,14 +2448,15 @@ TEST_F(CryptoTest, DISABLED_RSADigitalSignatureTest) {
   ASSERT_TRUE(rsa_get_public_key(&key_pair, &public_key));
   // İmzalanacak veri
   const uint8_t data[] = "This is the data to be signed for verification";
-  size_t data_len = strlen((const char*)data);
+  size_t data_len = strlen((const char *)data);
   // İmza oluştur
   DigitalSignature signature;
   memset(&signature, 0, sizeof(DigitalSignature));
   bool sign_result = rsa_sign(&key_pair, data, data_len, &signature);
   EXPECT_TRUE(sign_result) << "RSA signing should succeed";
 
-  if (sign_result) {
+  if (sign_result)
+  {
     EXPECT_GT(signature.signature_len, 0) << "Signature length should be > 0";
     EXPECT_TRUE(signature.is_valid) << "Signature should be marked as valid";
     // İmzayı doğrula
@@ -2076,7 +2465,7 @@ TEST_F(CryptoTest, DISABLED_RSADigitalSignatureTest) {
     // Değiştirilmiş veri ile doğrulama başarısız olmalı
     const uint8_t tampered_data[] = "This is TAMPERED data for verification";
     bool tampered_verify = rsa_verify(&public_key, tampered_data,
-                                      strlen((const char*)tampered_data), &signature);
+                                      strlen((const char *)tampered_data), &signature);
     EXPECT_FALSE(tampered_verify) << "Verification should fail for tampered data";
   }
 
@@ -2091,11 +2480,12 @@ TEST_F(CryptoTest, DISABLED_RSADigitalSignatureTest) {
  * HMAC-SHA256 fonksiyonunun doğru çalıştığını doğrular.
  * Aynı key ve mesaj için aynı HMAC değerini üretmeli.
  */
-TEST_F(CryptoTest, HMACSHA256BasicTest) {
+TEST_F(CryptoTest, HMACSHA256BasicTest)
+{
   const uint8_t key[] = "SuperSecretKey12345";
-  size_t key_len = strlen((const char*)key);
+  size_t key_len = strlen((const char *)key);
   const uint8_t message[] = "Hello, this is a test message for HMAC-SHA256";
-  size_t message_len = strlen((const char*)message);
+  size_t message_len = strlen((const char *)message);
   uint8_t hmac1[HMAC_SHA256_SIZE] = {0};
   uint8_t hmac2[HMAC_SHA256_SIZE] = {0};
   // İlk HMAC hesapla
@@ -2114,15 +2504,16 @@ TEST_F(CryptoTest, HMACSHA256BasicTest) {
  *
  * Farklı key'ler ile aynı mesaj için farklı HMAC değerleri üretilmeli.
  */
-TEST_F(CryptoTest, HMACSHA256DifferentKeysTest) {
+TEST_F(CryptoTest, HMACSHA256DifferentKeysTest)
+{
   const uint8_t key1[] = "FirstSecretKey";
   const uint8_t key2[] = "SecondSecretKey";
   const uint8_t message[] = "Same message for both keys";
-  size_t message_len = strlen((const char*)message);
+  size_t message_len = strlen((const char *)message);
   uint8_t hmac1[HMAC_SHA256_SIZE] = {0};
   uint8_t hmac2[HMAC_SHA256_SIZE] = {0};
-  ASSERT_TRUE(hmac_sha256(key1, strlen((const char*)key1), message, message_len, hmac1));
-  ASSERT_TRUE(hmac_sha256(key2, strlen((const char*)key2), message, message_len, hmac2));
+  ASSERT_TRUE(hmac_sha256(key1, strlen((const char *)key1), message, message_len, hmac1));
+  ASSERT_TRUE(hmac_sha256(key2, strlen((const char *)key2), message, message_len, hmac2));
   // Farklı key'ler farklı HMAC üretmeli
   EXPECT_NE(memcmp(hmac1, hmac2, HMAC_SHA256_SIZE), 0)
       << "Different keys should produce different HMAC values";
@@ -2133,11 +2524,12 @@ TEST_F(CryptoTest, HMACSHA256DifferentKeysTest) {
  *
  * hmac_sha256_verify fonksiyonunun doğru çalıştığını test eder.
  */
-TEST_F(CryptoTest, HMACSHA256VerifyTest) {
+TEST_F(CryptoTest, HMACSHA256VerifyTest)
+{
   const uint8_t key[] = "VerificationKey";
-  size_t key_len = strlen((const char*)key);
+  size_t key_len = strlen((const char *)key);
   const uint8_t message[] = "Message to verify";
-  size_t message_len = strlen((const char*)message);
+  size_t message_len = strlen((const char *)message);
   uint8_t expected_hmac[HMAC_SHA256_SIZE] = {0};
   // HMAC hesapla
   ASSERT_TRUE(hmac_sha256(key, key_len, message, message_len, expected_hmac));
@@ -2147,8 +2539,8 @@ TEST_F(CryptoTest, HMACSHA256VerifyTest) {
   // Değiştirilmiş mesaj için doğrulama başarısız olmalı
   const uint8_t tampered_message[] = "Tampered message";
   bool tampered_verify = hmac_sha256_verify(key, key_len, tampered_message,
-                         strlen((const char*)tampered_message),
-                         expected_hmac);
+                                            strlen((const char *)tampered_message),
+                                            expected_hmac);
   EXPECT_FALSE(tampered_verify) << "HMAC verification should fail for tampered message";
 }
 
@@ -2158,25 +2550,26 @@ TEST_F(CryptoTest, HMACSHA256VerifyTest) {
  * Parçalı HMAC hesaplama (streaming) için context API'yi test eder.
  * Bu, büyük dosyalar için kullanışlıdır.
  */
-TEST_F(CryptoTest, HMACContextStreamingTest) {
+TEST_F(CryptoTest, HMACContextStreamingTest)
+{
   const uint8_t key[] = "StreamingKey";
-  size_t key_len = strlen((const char*)key);
+  size_t key_len = strlen((const char *)key);
   // Parçalı mesaj
   const uint8_t part1[] = "First part of ";
   const uint8_t part2[] = "the message";
   const uint8_t full_message[] = "First part of the message";
   // Streaming HMAC - context pointer API kullan
-  HMACContext* ctx = hmac_sha256_create(key, key_len);
+  HMACContext *ctx = hmac_sha256_create(key, key_len);
   ASSERT_NE(ctx, nullptr) << "HMAC context creation should succeed";
-  ASSERT_TRUE(hmac_sha256_update(ctx, part1, strlen((const char*)part1)));
-  ASSERT_TRUE(hmac_sha256_update(ctx, part2, strlen((const char*)part2)));
+  ASSERT_TRUE(hmac_sha256_update(ctx, part1, strlen((const char *)part1)));
+  ASSERT_TRUE(hmac_sha256_update(ctx, part2, strlen((const char *)part2)));
   uint8_t streaming_hmac[HMAC_SHA256_SIZE] = {0};
   ASSERT_TRUE(hmac_sha256_final(ctx, streaming_hmac));
   hmac_sha256_destroy(ctx);
   // Tek seferde hesaplanan HMAC
   uint8_t direct_hmac[HMAC_SHA256_SIZE] = {0};
   ASSERT_TRUE(hmac_sha256(key, key_len, full_message,
-                          strlen((const char*)full_message), direct_hmac));
+                          strlen((const char *)full_message), direct_hmac));
   // İki yöntem de aynı sonucu vermeli
   EXPECT_EQ(memcmp(streaming_hmac, direct_hmac, HMAC_SHA256_SIZE), 0)
       << "Streaming HMAC should match direct HMAC";
@@ -2190,7 +2583,8 @@ TEST_F(CryptoTest, HMACContextStreamingTest) {
  * Tüm kripto fonksiyonlarının doğru çalıştığını doğrulayan self-test.
  * Bu, FIPS 140-2 uyumluluğu için gereklidir.
  */
-TEST_F(CryptoTest, CryptoSelfTestComplete) {
+TEST_F(CryptoTest, CryptoSelfTestComplete)
+{
   // AES self-test
   bool aes_ok = crypto_aes_self_test();
   EXPECT_TRUE(aes_ok) << "AES self-test should pass";
