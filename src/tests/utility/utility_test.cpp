@@ -1630,6 +1630,235 @@ TEST_F(DynamicAssetTest, ProtectionLevelNamesTest) {
   EXPECT_STREQ("Basic AES-256", get_protection_level_name(PROTECTION_BASIC));
   EXPECT_STREQ("AES-256 + HMAC", get_protection_level_name(PROTECTION_ENHANCED));
   EXPECT_STREQ("AES-256 + HMAC + Obfuscation", get_protection_level_name(PROTECTION_MAXIMUM));
+  // Test unknown/invalid protection level (default case)
+  EXPECT_STREQ("Unknown", get_protection_level_name((AssetProtectionLevel)999));
+}
+
+/**
+ * @brief Test all asset type names including uncovered cases
+ */
+TEST_F(DynamicAssetTest, AllAssetTypeNamesTest) {
+  // Already covered
+  EXPECT_STREQ("Device Fingerprint", get_asset_type_name(ASSET_DEVICE_FINGERPRINT));
+  EXPECT_STREQ("Session Token", get_asset_type_name(ASSET_SESSION_TOKEN));
+  EXPECT_STREQ("Runtime Key", get_asset_type_name(ASSET_RUNTIME_KEY));
+  EXPECT_STREQ("Session Data", get_asset_type_name(ASSET_SESSION_DATA));
+  // Previously uncovered cases
+  EXPECT_STREQ("Session Key", get_asset_type_name(ASSET_SESSION_KEY));
+  EXPECT_STREQ("Application State", get_asset_type_name(ASSET_APP_STATE));
+  EXPECT_STREQ("HMAC Key", get_asset_type_name(ASSET_HMAC_KEY));
+  EXPECT_STREQ("Custom Asset", get_asset_type_name(ASSET_CUSTOM));
+  // Test unknown/invalid type (default case)
+  EXPECT_STREQ("Unknown", get_asset_type_name((DynamicAssetType)999));
+}
+
+/**
+ * @brief Test refresh_asset_expiration function
+ */
+TEST_F(DynamicAssetTest, RefreshAssetExpirationTest) {
+  const char *test_data = "Expiration Test Data";
+  const char *asset_id = "REFRESH_EXP_TEST_001";
+  
+  // Register asset with 1 hour expiration
+  EXPECT_TRUE(register_dynamic_asset(
+                asset_id,
+                ASSET_SESSION_DATA,
+                test_data,
+                strlen(test_data) + 1,
+                PROTECTION_BASIC,
+                1  // 1 hour expiration
+              ));
+  
+  // Asset should exist and not be expired
+  EXPECT_TRUE(asset_exists(asset_id));
+  EXPECT_FALSE(is_asset_expired(asset_id));
+  
+  // Refresh expiration by adding 24 more hours
+  EXPECT_TRUE(refresh_asset_expiration(asset_id, 24));
+  
+  // Asset should still be active and not expired
+  EXPECT_TRUE(asset_exists(asset_id));
+  EXPECT_FALSE(is_asset_expired(asset_id));
+  
+  // Test refreshing non-existent asset
+  EXPECT_FALSE(refresh_asset_expiration("NON_EXISTENT_ASSET", 24));
+}
+
+/**
+ * @brief Test refresh_asset_expiration on asset with no initial expiration
+ */
+TEST_F(DynamicAssetTest, RefreshAssetExpirationNoInitialExpirationTest) {
+  const char *test_data = "No Expiration Test Data";
+  const char *asset_id = "REFRESH_NO_EXP_TEST_001";
+  
+  // Register asset with no expiration (0)
+  EXPECT_TRUE(register_dynamic_asset(
+                asset_id,
+                ASSET_SESSION_DATA,
+                test_data,
+                strlen(test_data) + 1,
+                PROTECTION_BASIC,
+                0  // No expiration
+              ));
+  
+  // Asset should exist and not be expired
+  EXPECT_TRUE(asset_exists(asset_id));
+  EXPECT_FALSE(is_asset_expired(asset_id));
+  
+  // Refresh expiration - should set an expiration from now
+  EXPECT_TRUE(refresh_asset_expiration(asset_id, 1));
+  
+  // Asset should still be active (not expired yet)
+  EXPECT_TRUE(asset_exists(asset_id));
+}
+
+/**
+ * @brief Test cleanup_assets_by_type function
+ */
+TEST_F(DynamicAssetTest, CleanupAssetsByTypeTest) {
+  // Register multiple assets of different types
+  const char *session_data = "Session Data";
+  const char *runtime_key_data = "Runtime Key Data";
+  
+  // Register 3 SESSION_DATA assets
+  for (int i = 0; i < 3; i++) {
+    char asset_id[64];
+    snprintf(asset_id, sizeof(asset_id), "SESSION_DATA_%03d", i);
+    EXPECT_TRUE(register_dynamic_asset(
+                  asset_id,
+                  ASSET_SESSION_DATA,
+                  session_data,
+                  strlen(session_data) + 1,
+                  PROTECTION_BASIC,
+                  24
+                ));
+  }
+  
+  // Register 2 RUNTIME_KEY assets
+  for (int i = 0; i < 2; i++) {
+    char asset_id[64];
+    snprintf(asset_id, sizeof(asset_id), "RUNTIME_KEY_%03d", i);
+    EXPECT_TRUE(register_dynamic_asset(
+                  asset_id,
+                  ASSET_RUNTIME_KEY,
+                  runtime_key_data,
+                  strlen(runtime_key_data) + 1,
+                  PROTECTION_BASIC,
+                  24
+                ));
+  }
+  
+  // Cleanup all SESSION_DATA assets
+  uint32_t cleaned = cleanup_assets_by_type(ASSET_SESSION_DATA);
+  EXPECT_EQ(3, cleaned);
+  
+  // Verify SESSION_DATA assets are removed
+  EXPECT_FALSE(asset_exists("SESSION_DATA_000"));
+  EXPECT_FALSE(asset_exists("SESSION_DATA_001"));
+  EXPECT_FALSE(asset_exists("SESSION_DATA_002"));
+  
+  // Verify RUNTIME_KEY assets still exist
+  EXPECT_TRUE(asset_exists("RUNTIME_KEY_000"));
+  EXPECT_TRUE(asset_exists("RUNTIME_KEY_001"));
+  
+  // Cleanup RUNTIME_KEY assets as well
+  cleaned = cleanup_assets_by_type(ASSET_RUNTIME_KEY);
+  EXPECT_EQ(2, cleaned);
+  
+  // Verify all are now gone
+  EXPECT_FALSE(asset_exists("RUNTIME_KEY_000"));
+  EXPECT_FALSE(asset_exists("RUNTIME_KEY_001"));
+}
+
+/**
+ * @brief Test export_assets and import_assets functions
+ */
+TEST_F(DynamicAssetTest, ExportImportAssetsTest) {
+  // Register some test assets
+  const char *test_data = "Test Data For Export";
+  EXPECT_TRUE(register_dynamic_asset(
+                "EXPORT_TEST_001",
+                ASSET_SESSION_DATA,
+                test_data,
+                strlen(test_data) + 1,
+                PROTECTION_BASIC,
+                24
+              ));
+  
+  // Test export_assets - currently not implemented, should return false
+  uint8_t export_buffer[4096];
+  size_t buffer_size = sizeof(export_buffer);
+  bool export_result = export_assets(export_buffer, &buffer_size);
+  // The function is not implemented, so it returns false
+  EXPECT_FALSE(export_result);
+  EXPECT_EQ(0, buffer_size);
+  
+  // Test import_assets - currently not implemented, should return false
+  uint8_t import_data[] = {0x01, 0x02, 0x03, 0x04};
+  bool import_result = import_assets(import_data, sizeof(import_data));
+  // The function is not implemented, so it returns false
+  EXPECT_FALSE(import_result);
+}
+
+/**
+ * @brief Test various asset types with ASSET_SESSION_KEY
+ */
+TEST_F(DynamicAssetTest, SessionKeyAssetTest) {
+  uint8_t session_key[32];
+  memset(session_key, 0xCD, sizeof(session_key));
+  const char *asset_id = "SESSION_KEY_001";
+  
+  // Register session key asset
+  EXPECT_TRUE(register_dynamic_asset(
+                asset_id,
+                ASSET_SESSION_KEY,
+                session_key,
+                sizeof(session_key),
+                PROTECTION_ENHANCED,
+                8  // 8 hours expiration
+              ));
+  
+  // Verify asset exists
+  EXPECT_TRUE(asset_exists(asset_id));
+  
+  // Retrieve and verify
+  uint8_t retrieved_key[32] = {0};
+  size_t retrieved_len = sizeof(retrieved_key);
+  EXPECT_TRUE(retrieve_dynamic_asset(asset_id, retrieved_key, &retrieved_len));
+  EXPECT_EQ(sizeof(session_key), retrieved_len);
+  EXPECT_EQ(0, memcmp(session_key, retrieved_key, sizeof(session_key)));
+}
+
+/**
+ * @brief Test HMAC key asset type
+ */
+TEST_F(DynamicAssetTest, HmacKeyAssetTest) {
+  uint8_t hmac_key[32];
+  memset(hmac_key, 0xEF, sizeof(hmac_key));
+  const char *asset_id = "HMAC_KEY_001";
+  
+  // Register HMAC key asset
+  EXPECT_TRUE(register_dynamic_asset(
+                asset_id,
+                ASSET_HMAC_KEY,
+                hmac_key,
+                sizeof(hmac_key),
+                PROTECTION_MAXIMUM,
+                0  // Never expires
+              ));
+  
+  // Verify asset exists
+  EXPECT_TRUE(asset_exists(asset_id));
+  
+  // Verify integrity
+  EXPECT_TRUE(verify_asset_integrity(asset_id));
+  
+  // Retrieve and verify
+  uint8_t retrieved_key[32] = {0};
+  size_t retrieved_len = sizeof(retrieved_key);
+  EXPECT_TRUE(retrieve_dynamic_asset(asset_id, retrieved_key, &retrieved_len));
+  EXPECT_EQ(sizeof(hmac_key), retrieved_len);
+  EXPECT_EQ(0, memcmp(hmac_key, retrieved_key, sizeof(hmac_key)));
 }
 
 // ==================== Code Obfuscation Tests ====================

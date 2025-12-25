@@ -19,6 +19,7 @@
 #include "secureMemory.h"
 #include <cstdint>
 #include <cstddef>
+#include <ctime>
 
 #ifdef __cplusplus
 extern "C" {
