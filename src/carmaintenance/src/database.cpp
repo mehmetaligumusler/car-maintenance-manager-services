@@ -30,7 +30,7 @@
   #define UNUSED_ATTR
   #define UNUSED_VAR(x) (void)(x)
 #else
-    #define UNUSED_ATTR UNUSED_ATTR
+  #define UNUSED_ATTR __attribute__((unused))
   #define UNUSED_VAR(x) (void)(x)
 #endif
 
