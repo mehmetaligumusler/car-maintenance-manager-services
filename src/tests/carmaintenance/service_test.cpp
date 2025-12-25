@@ -1556,10 +1556,170 @@ TEST_F(CarMaintenanceTest, DeleteService_AllElements_OneByOne) {
     ServiceResult result = delete_service_from_input(&deleteInput);
     EXPECT_EQ(result.status, SERVICE_SUCCESS) << "Delete failed for ID " << ids[i];
   }
-  
+
   // Assert - All gone
   TestServiceEntry services[10];
   int count = db_load_services(services, 10);
   EXPECT_EQ(count, 0) << "All services should be deleted";
+}
+
+// ============================================================================
+// TEST GROUP 7: Console I/O Coverage for log_service (Invalid Inputs)
+// ============================================================================
+
+/**
+ * @brief Test log_service with empty date (invalid input)
+ * @test Covers lines for empty date check
+ */
+TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_EmptyDate_ShowsError) {
+  // Simulate empty date input (just a newline)
+  simulateUserInput("\n");
+  
+  testing::internal::CaptureStdout();
+  log_service();
+  std::string output = testing::internal::GetCapturedStdout();
+  
+  EXPECT_TRUE(output.find("Invalid service date") != std::string::npos)
+      << "Should show error for empty date";
+}
+
+/**
+ * @brief Test log_service with empty type (invalid input)
+ * @test Covers lines for empty type check
+ */
+TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_EmptyType_ShowsError) {
+  // Date, then empty type
+  simulateUserInput("2024-01-01\n\n");
+  
+  testing::internal::CaptureStdout();
+  log_service();
+  std::string output = testing::internal::GetCapturedStdout();
+  
+  EXPECT_TRUE(output.find("Invalid service type") != std::string::npos)
+      << "Should show error for empty type";
+}
+
+/**
+ * @brief Test log_service with empty provider
+ * @test Covers lines for empty provider check
+ */
+TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_EmptyProvider_ShowsError) {
+  // Date, Type, then empty provider
+  simulateUserInput("2024-01-01\nRepair\n\n");
+  
+  testing::internal::CaptureStdout();
+  log_service();
+  std::string output = testing::internal::GetCapturedStdout();
+  
+  EXPECT_TRUE(output.find("Invalid service provider") != std::string::npos)
+      << "Should show error for empty provider";
+}
+
+/**
+ * @brief Test log_service with empty cost
+ * @test Covers lines for empty cost check
+ */
+TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_EmptyCost_ShowsError) {
+  // Date, Type, Provider, then empty cost
+  simulateUserInput("2024-01-01\nRepair\nMechanic\n\n");
+  
+  testing::internal::CaptureStdout();
+  log_service();
+  std::string output = testing::internal::GetCapturedStdout();
+  
+  EXPECT_TRUE(output.find("Invalid service cost") != std::string::npos)
+      << "Should show error for empty cost";
+}
+
+/**
+ * @brief Test log_service with invalid cost format (non-numeric first char)
+ * @test Covers lines for cost validation
+ */
+TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_InvalidCostFormat_ShowsError) {
+  // Date, Type, Provider, then letters for cost
+  simulateUserInput("2024-01-01\nRepair\nMechanic\nNotAMoney\n");
+  
+  testing::internal::CaptureStdout();
+  log_service();
+  std::string output = testing::internal::GetCapturedStdout();
+  
+  EXPECT_TRUE(output.find("Invalid service cost") != std::string::npos)
+      << "Should show error for alphanumeric cost";
+}
+
+/**
+ * @brief Test log_service with invalid cost (numeric + garbage)
+ * @test Covers endPtr validation for cost
+ */
+TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_CostWithGarbage_ShowsError) {
+  // Date, Type, Provider, then cost with letters at end
+  simulateUserInput("2024-01-01\nRepair\nMechanic\n100abc\n");
+  
+  testing::internal::CaptureStdout();
+  log_service();
+  std::string output = testing::internal::GetCapturedStdout();
+  
+  EXPECT_TRUE(output.find("Invalid service cost") != std::string::npos)
+      << "Should show error for cost with trailing garbage";
+}
+
+
+// ============================================================================
+// TEST GROUP 8: Boundary Tests (List Full)
+// ============================================================================
+
+/**
+ * @brief Test adding service when list is full (MAX_SERVICES = 100)
+ * @test Covers the SERVICE_FULL error path in log_service_from_input
+ */
+TEST_F(CarMaintenanceTest, Service_ListFull_ReturnsError) {
+  // Arrange - Fill list to capacity (100)
+  // We need to use programmatic API to be fast
+  for (int i = 0; i < 100; i++) {
+    char date[15];
+    snprintf(date, sizeof(date), "2024-01-%02d", (i % 30) + 1);
+    ServiceInput input = {date, "Type", "Provider", 10.0};
+    
+    // Silence output during bulk add
+    testing::internal::CaptureStdout();
+    ServiceResult result = log_service_from_input(&input);
+    std::string out = testing::internal::GetCapturedStdout();
+    
+    EXPECT_EQ(result.status, SERVICE_SUCCESS) << "Should succeed adding service " << i;
+  }
+  
+  // Act - Try to add 101st service
+  ServiceInput overflowInput = {"2024-12-31", "Overflow", "OverflowShop", 99.9};
+  
+  testing::internal::CaptureStdout(); // Capture secure log output
+  ServiceResult result = log_service_from_input(&overflowInput);
+  std::string output = testing::internal::GetCapturedStdout();
+  
+  // Assert
+  EXPECT_EQ(result.status, SERVICE_FULL);
+  EXPECT_NE(std::string(result.error_msg).find("full"), std::string::npos);
+}
+
+/**
+ * @brief Test log_service (console) when list is full
+ * @test Covers console version of FULL error
+ */
+TEST_F(CarMaintenanceTest, ServiceConsoleIO_ListFull_ShowsError) {
+  // Arrange - Fill list
+  for (int i = 0; i < 100; i++) {
+    ServiceInput input = {"2024-01-01", "Fill", "Fill", 1.0};
+    log_service_from_input(&input);
+  }
+  
+  // Act - Try to add via console
+  simulateUserInput("2025-01-01\nNewType\nNewShop\n50.0\n");
+  
+  testing::internal::CaptureStdout();
+  log_service();
+  std::string output = testing::internal::GetCapturedStdout();
+  
+  // Assert
+  EXPECT_TRUE(output.find("history is full") != std::string::npos)
+      << "Should show full history error message";
 }
 
