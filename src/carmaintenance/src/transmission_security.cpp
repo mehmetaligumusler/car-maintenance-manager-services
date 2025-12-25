@@ -30,6 +30,21 @@
 #include <cstring>
 #include <cstdlib>
 
+// Test seams - function pointers initialized to real functions
+static auto g_hsm_init = hsm_init;
+static auto g_hsm_open_session = hsm_open_session;
+static auto g_sc_init = sc_init;
+static auto g_sc_connection_create = sc_connection_create;
+static auto g_rsa_generate_keypair = rsa_generate_keypair;
+static auto g_rasp_detect_debugger = rasp_detect_debugger;
+static auto g_rasp_verify_code_integrity = rasp_verify_code_integrity;
+static auto g_device_security_init = device_security_init;
+static auto g_validate_device_and_version = validate_device_and_version;
+static auto g_rasp_respond_to_tamper = rasp_respond_to_tamper;
+static auto g_secure_malloc = secure_malloc;
+static auto g_secure_free = secure_free;
+static auto g_create_secure_session = create_secure_session;
+
 // Global transmission session
 static SessionInfo global_session;
 static bool session_active = false;
@@ -62,7 +77,7 @@ static bool init_hsm_security() {
   SECURE_LOG("Initializing HSM (SoftHSM PKCS#11)");
   printf("  Initializing HSM (SoftHSM PKCS#11)...\n");
   // Allocate HSM context
-  global_hsm_context = static_cast<HSMContext *>(secure_malloc(sizeof(HSMContext)));
+  global_hsm_context = static_cast<HSMContext *>(g_secure_malloc(sizeof(HSMContext)));
 
   if (global_hsm_context == nullptr) {
     SECURE_LOG_ERROR("Failed to allocate HSM context");
@@ -72,24 +87,24 @@ static bool init_hsm_security() {
   }
 
   // Initialize HSM module
-  HSM_RV rv = hsm_init(global_hsm_context, nullptr);
+  HSM_RV rv = g_hsm_init(global_hsm_context, nullptr);
   OBFUSCATED_IF(rv != HSM_OK) {
     SECURE_LOG_ERROR("HSM initialization failed");
     printf("  WARNING: HSM initialization failed (code: 0x%08X).\n", rv);
     printf("  Continuing without HSM support.\n");
-    secure_free(global_hsm_context, sizeof(HSMContext));
+    g_secure_free(global_hsm_context, sizeof(HSMContext));
     global_hsm_context = nullptr;
     OBFUSCATED_FUNCTION_EXIT();
     return false;
   }
 
   // Open a session on slot 0
-  rv = hsm_open_session(global_hsm_context, 0, HSM_SESSION_RW_SESSION, &global_hsm_session);
+  rv = g_hsm_open_session(global_hsm_context, 0, HSM_SESSION_RW_SESSION, &global_hsm_session);
   OBFUSCATED_IF(rv != HSM_OK) {
     SECURE_LOG_ERROR("Failed to open HSM session");
     printf("  WARNING: Failed to open HSM session (code: 0x%08X).\n", rv);
     hsm_finalize(global_hsm_context);
-    secure_free(global_hsm_context, sizeof(HSMContext));
+    g_secure_free(global_hsm_context, sizeof(HSMContext));
     global_hsm_context = nullptr;
     OBFUSCATED_FUNCTION_EXIT();
     return false;
@@ -117,7 +132,7 @@ static bool init_tls_security() {
   SECURE_LOG("Initializing SSL/TLS module");
   printf("  Initializing SSL/TLS module...\n");
   // Initialize secure communication module
-  SCError err = sc_init();
+  SCError err = g_sc_init();
   OBFUSCATED_IF(err != SC_SUCCESS) {
     SECURE_LOG_ERROR("TLS initialization failed");
     printf("  WARNING: TLS initialization failed (code: %d).\n", err);
@@ -127,7 +142,7 @@ static bool init_tls_security() {
   }
 
   // Allocate and initialize TLS connection context
-  global_tls_connection = static_cast<SecureConnection *>(secure_malloc(sizeof(SecureConnection)));
+  global_tls_connection = static_cast<SecureConnection *>(g_secure_malloc(sizeof(SecureConnection)));
 
   if (global_tls_connection == nullptr) {
     SECURE_LOG_ERROR("Failed to allocate TLS connection");
@@ -152,11 +167,11 @@ static bool init_tls_security() {
   tls_config.preferred_ciphers[1] = CIPHER_TLS_CHACHA20_POLY1305_SHA256;
   tls_config.preferred_ciphers[2] = CIPHER_TLS_ECDHE_RSA_AES_256_GCM_SHA384;
   tls_config.cipher_count = 3;
-  err = sc_connection_create(global_tls_connection, &tls_config);
+  err = g_sc_connection_create(global_tls_connection, &tls_config);
   OBFUSCATED_IF(err != SC_SUCCESS) {
     SECURE_LOG_ERROR("Failed to create TLS connection context");
     printf("  WARNING: Failed to create TLS connection context.\n");
-    secure_free(global_tls_connection, sizeof(SecureConnection));
+    g_secure_free(global_tls_connection, sizeof(SecureConnection));
     global_tls_connection = nullptr;
     sc_cleanup();
     OBFUSCATED_FUNCTION_EXIT();
@@ -164,7 +179,7 @@ static bool init_tls_security() {
   }
 
   // Initialize certificate pin store
-  global_cert_pin_store = static_cast<CertificatePinStore *>(secure_malloc(sizeof(CertificatePinStore)));
+  global_cert_pin_store = static_cast<CertificatePinStore *>(g_secure_malloc(sizeof(CertificatePinStore)));
 
   if (global_cert_pin_store != nullptr) {
     memset(global_cert_pin_store, 0, sizeof(CertificatePinStore));
@@ -194,7 +209,7 @@ static bool init_digital_signature() {
   SECURE_LOG("Generating RSA key pair for digital signatures");
   printf("  Generating RSA key pair for digital signatures...\n");
   // Allocate RSA key pair
-  transmission_signing_key = static_cast<RSAKeyPair *>(secure_malloc(sizeof(RSAKeyPair)));
+  transmission_signing_key = static_cast<RSAKeyPair *>(g_secure_malloc(sizeof(RSAKeyPair)));
 
   if (transmission_signing_key == nullptr) {
     SECURE_LOG_ERROR("Failed to allocate RSA key pair");
@@ -204,10 +219,10 @@ static bool init_digital_signature() {
   }
 
   // Generate 2048-bit RSA key pair
-  OBFUSCATED_IF(!rsa_generate_keypair(transmission_signing_key, 2048)) {
+  OBFUSCATED_IF(!g_rsa_generate_keypair(transmission_signing_key, 2048)) {
     SECURE_LOG_ERROR("RSA key generation failed");
     printf("  WARNING: RSA key generation failed.\n");
-    secure_free(transmission_signing_key, sizeof(RSAKeyPair));
+    g_secure_free(transmission_signing_key, sizeof(RSAKeyPair));
     transmission_signing_key = nullptr;
     OBFUSCATED_FUNCTION_EXIT();
     return false;
@@ -227,15 +242,15 @@ bool init_device_security() {
   printf("\n=== Initializing Device Security ===\n");
 
   // RASP: Check for debugger before security initialization
-  if (rasp_detect_debugger()) {
+  if (g_rasp_detect_debugger()) {
     SECURE_LOG_ERROR("Debugger detected during security initialization");
-    rasp_respond_to_tamper(RASP_THREAT_CRITICAL);
+    g_rasp_respond_to_tamper(RASP_THREAT_CRITICAL);
     OBFUSCATED_FUNCTION_EXIT();
     return false;
   }
 
   // Initialize device security system
-  OBFUSCATED_IF(!device_security_init()) {
+  OBFUSCATED_IF(!g_device_security_init()) {
     SECURE_LOG_ERROR("Failed to initialize device security system");
     printf("ERROR: Failed to initialize device security system.\n");
     OBFUSCATED_FUNCTION_EXIT();
@@ -243,7 +258,7 @@ bool init_device_security() {
   }
 
   // Validate device and version compatibility
-  OBFUSCATED_IF(!validate_device_and_version()) {
+  OBFUSCATED_IF(!g_validate_device_and_version()) {
     SECURE_LOG_ERROR("Device validation failed");
     printf("ERROR: Device validation failed. Application cannot proceed.\n");
     OBFUSCATED_FUNCTION_EXIT();
@@ -273,9 +288,9 @@ bool create_transmission_session() {
   printf("\n=== Creating Secure Transmission Session ===\n");
 
   // RASP: Verify code integrity before session creation
-  if (rasp_verify_code_integrity() != RASP_STATUS_OK) {
+  if (g_rasp_verify_code_integrity() != RASP_STATUS_OK) {
     SECURE_LOG_ERROR("Code integrity check failed before session creation");
-    rasp_respond_to_tamper(RASP_THREAT_HIGH);
+    g_rasp_respond_to_tamper(RASP_THREAT_HIGH);
     OBFUSCATED_FUNCTION_EXIT();
     return false;
   }
@@ -290,7 +305,7 @@ bool create_transmission_session() {
   }
 
   // Create new secure session
-  OBFUSCATED_IF(!create_secure_session(&global_session)) {
+  OBFUSCATED_IF(!g_create_secure_session(&global_session)) {
     SECURE_LOG_ERROR("Failed to create secure transmission session");
     printf("ERROR: Failed to create secure transmission session.\n");
     OBFUSCATED_FUNCTION_EXIT();
@@ -429,7 +444,7 @@ bool secure_transmit_data(const char* data) {
   size_t data_len = strlen(data);
   // Allocate buffers for encryption
   size_t encrypted_size = data_len + AES_BLOCK_SIZE * 2; // Extra space for padding and IV
-  uint8_t *encrypted_data = static_cast<uint8_t *>(secure_malloc(encrypted_size));
+  uint8_t *encrypted_data = static_cast<uint8_t *>(g_secure_malloc(encrypted_size));
 
   if (encrypted_data == nullptr) {
     printf("ERROR: Failed to allocate memory for encryption.\n");
@@ -444,14 +459,14 @@ bool secure_transmit_data(const char* data) {
                                     reinterpret_cast<const uint8_t *>(data), data_len,
                                     encrypted_data, &actual_encrypted_size)) {
     printf("ERROR: Failed to encrypt transmission data.\n");
-    secure_free(encrypted_data, encrypted_size);
+    g_secure_free(encrypted_data, encrypted_size);
     return false;
   }
 
   // Generate HMAC for integrity
   if (!generate_transmission_hmac(&global_session, encrypted_data, actual_encrypted_size, hmac)) {
     printf("ERROR: Failed to generate HMAC for transmission.\n");
-    secure_free(encrypted_data, encrypted_size);
+    g_secure_free(encrypted_data, encrypted_size);
     return false;
   }
 
@@ -483,18 +498,18 @@ bool secure_transmit_data(const char* data) {
   }
 
   // Convert encrypted data to hex for display
-  char *hex_encrypted = static_cast<char *>(secure_malloc(actual_encrypted_size * 2 + 1));
+  char *hex_encrypted = static_cast<char *>(g_secure_malloc(actual_encrypted_size * 2 + 1));
 
   if (hex_encrypted == nullptr) {
     printf("ERROR: Failed to allocate memory for hex conversion.\n");
-    secure_free(encrypted_data, encrypted_size);
+    g_secure_free(encrypted_data, encrypted_size);
     return false;
   }
 
   if (!binary_to_hex(encrypted_data, actual_encrypted_size, hex_encrypted, actual_encrypted_size * 2 + 1)) {
     printf("ERROR: Failed to convert encrypted data to hex.\n");
-    secure_free(encrypted_data, encrypted_size);
-    secure_free(hex_encrypted, actual_encrypted_size * 2 + 1);
+    g_secure_free(encrypted_data, encrypted_size);
+    g_secure_free(hex_encrypted, actual_encrypted_size * 2 + 1);
     return false;
   }
 
@@ -503,8 +518,8 @@ bool secure_transmit_data(const char* data) {
 
   if (!binary_to_hex(hmac, sizeof(hmac), hex_hmac, sizeof(hex_hmac))) {
     printf("ERROR: Failed to convert HMAC to hex.\n");
-    secure_free(encrypted_data, encrypted_size);
-    secure_free(hex_encrypted, actual_encrypted_size * 2 + 1);
+    g_secure_free(encrypted_data, encrypted_size);
+    g_secure_free(hex_encrypted, actual_encrypted_size * 2 + 1);
     return false;
   }
 
@@ -513,8 +528,8 @@ bool secure_transmit_data(const char* data) {
   printf("Digital Signature: %s\n", has_signature ? "APPLIED" : "N/A");
   printf("Data transmission: SECURED\n");
   // Clean up
-  secure_free(encrypted_data, encrypted_size);
-  secure_free(hex_encrypted, actual_encrypted_size * 2 + 1);
+  g_secure_free(encrypted_data, encrypted_size);
+  g_secure_free(hex_encrypted, actual_encrypted_size * 2 + 1);
   secure_memzero(hmac, sizeof(hmac));
 
   if (has_signature) {
@@ -551,7 +566,7 @@ bool secure_receive_data(const char* encrypted_data, char* output_data, size_t o
   // For demo purposes, we'll simulate decryption
   // In a real implementation, this would decrypt actual transmitted data
   size_t encrypted_len = strlen(encrypted_data) / 2; // Hex string length / 2
-  uint8_t *binary_encrypted = static_cast<uint8_t *>(secure_malloc(encrypted_len));
+  uint8_t *binary_encrypted = static_cast<uint8_t *>(g_secure_malloc(encrypted_len));
 
   if (binary_encrypted == nullptr) {
     SECURE_LOG_ERROR("Failed to allocate memory for decryption");
@@ -565,7 +580,7 @@ bool secure_receive_data(const char* encrypted_data, char* output_data, size_t o
   OBFUSCATED_IF(!hex_to_binary(encrypted_data, binary_encrypted, encrypted_len, &decoded_len)) {
     SECURE_LOG_ERROR("Failed to convert hex to binary");
     printf("ERROR: Failed to convert hex to binary.\n");
-    secure_free(binary_encrypted, encrypted_len);
+    g_secure_free(binary_encrypted, encrypted_len);
     OBFUSCATED_FUNCTION_EXIT();
     return false;
   }
@@ -578,7 +593,7 @@ bool secure_receive_data(const char* encrypted_data, char* output_data, size_t o
                 reinterpret_cast<uint8_t *>(output_data), &decrypted_size)) {
     SECURE_LOG_ERROR("Failed to decrypt received data");
     printf("ERROR: Failed to decrypt received data.\n");
-    secure_free(binary_encrypted, encrypted_len);
+    g_secure_free(binary_encrypted, encrypted_len);
     OBFUSCATED_FUNCTION_EXIT();
     return false;
   }
@@ -589,7 +604,7 @@ bool secure_receive_data(const char* encrypted_data, char* output_data, size_t o
   printf("Decrypted data: %s\n", output_data);
   printf("Data reception: SECURED\n");
   // Clean up
-  secure_free(binary_encrypted, encrypted_len);
+  g_secure_free(binary_encrypted, encrypted_len);
   OBFUSCATED_FUNCTION_EXIT();
   return true;
 }
@@ -783,12 +798,12 @@ void cleanup_device_security() {
   OBFUSCATED_IF(tls_initialized) {
     if (global_tls_connection != nullptr) {
       sc_disconnect(global_tls_connection);
-      secure_free(global_tls_connection, sizeof(SecureConnection));
+      g_secure_free(global_tls_connection, sizeof(SecureConnection));
       global_tls_connection = nullptr;
     }
 
     if (global_cert_pin_store != nullptr) {
-      secure_free(global_cert_pin_store, sizeof(CertificatePinStore));
+      g_secure_free(global_cert_pin_store, sizeof(CertificatePinStore));
       global_cert_pin_store = nullptr;
     }
 
@@ -806,7 +821,7 @@ void cleanup_device_security() {
 
     if (global_hsm_context != nullptr) {
       hsm_finalize(global_hsm_context);
-      secure_free(global_hsm_context, sizeof(HSMContext));
+      g_secure_free(global_hsm_context, sizeof(HSMContext));
       global_hsm_context = nullptr;
     }
 
@@ -817,7 +832,7 @@ void cleanup_device_security() {
   // Cleanup RSA signing key
   OBFUSCATED_IF(transmission_signing_key != nullptr) {
     rsa_keypair_destroy(transmission_signing_key);
-    secure_free(transmission_signing_key, sizeof(RSAKeyPair));
+    g_secure_free(transmission_signing_key, sizeof(RSAKeyPair));
     transmission_signing_key = nullptr;
     printf("Digital signature key destroyed.\n");
   }
@@ -827,3 +842,99 @@ void cleanup_device_security() {
   printf("Device security cleanup completed.\n");
   OBFUSCATED_FUNCTION_EXIT();
 }
+
+#ifdef ENABLE_CARMAINTENANCE_TEST
+#include "transmission_test_access.h"
+
+void TransmissionTestAccess::reset_state() {
+  // Reset internal flags
+  hsm_initialized = false;
+  tls_initialized = false;
+  session_active = false;
+
+  // Cleanup globals if set, to prevent leaks or state carry-over
+  if (global_hsm_context) {
+    secure_free(global_hsm_context, sizeof(HSMContext));
+    global_hsm_context = nullptr;
+  }
+  if (global_tls_connection) {
+    secure_free(global_tls_connection, sizeof(SecureConnection));
+    global_tls_connection = nullptr;
+  }
+  if (global_cert_pin_store) {
+     secure_free(global_cert_pin_store, sizeof(CertificatePinStore));
+     global_cert_pin_store = nullptr;
+  }
+  if (transmission_signing_key) {
+    secure_free(transmission_signing_key, sizeof(RSAKeyPair));
+    transmission_signing_key = nullptr;
+  }
+
+  // Restore original functions
+  g_hsm_init = hsm_init;
+  g_hsm_open_session = hsm_open_session;
+  g_sc_init = sc_init;
+  g_sc_connection_create = sc_connection_create;
+  g_rsa_generate_keypair = rsa_generate_keypair;
+  g_rasp_detect_debugger = rasp_detect_debugger;
+  g_rasp_verify_code_integrity = rasp_verify_code_integrity;
+  g_device_security_init = device_security_init;
+  g_validate_device_and_version = validate_device_and_version;
+  g_secure_malloc = secure_malloc;
+  g_secure_free = secure_free;
+  g_create_secure_session = create_secure_session;
+}
+
+void TransmissionTestAccess::set_hsm_init_mock(MockHsmInit mock) {
+  g_hsm_init = mock ? mock : hsm_init;
+}
+
+void TransmissionTestAccess::set_hsm_open_session_mock(MockHsmOpenSession mock) {
+  g_hsm_open_session = mock ? mock : hsm_open_session;
+}
+
+void TransmissionTestAccess::set_sc_init_mock(MockScInit mock) {
+  g_sc_init = mock ? mock : sc_init;
+}
+
+void TransmissionTestAccess::set_sc_connection_create_mock(MockScConnectionCreate mock) {
+  g_sc_connection_create = mock ? mock : sc_connection_create;
+}
+
+void TransmissionTestAccess::set_rsa_generate_keypair_mock(MockRsaGenerate mock) {
+  g_rsa_generate_keypair = mock ? mock : rsa_generate_keypair;
+}
+
+void TransmissionTestAccess::set_rasp_detect_debugger_mock(MockRaspDetect mock) {
+  g_rasp_detect_debugger = mock ? mock : rasp_detect_debugger;
+}
+
+void TransmissionTestAccess::set_rasp_respond_to_tamper_mock(MockRaspRespond mock) {
+  g_rasp_respond_to_tamper = mock ? mock : rasp_respond_to_tamper;
+}
+
+void TransmissionTestAccess::set_rasp_verify_code_integrity_mock(MockRaspVerify mock) {
+  g_rasp_verify_code_integrity = mock ? mock : rasp_verify_code_integrity;
+}
+
+void TransmissionTestAccess::set_secure_malloc_mock(MockSecureMalloc mock) {
+  g_secure_malloc = mock ? mock : secure_malloc;
+}
+
+void TransmissionTestAccess::set_secure_free_mock(MockSecureFree mock) {
+  g_secure_free = mock ? mock : secure_free;
+}
+
+void TransmissionTestAccess::set_create_secure_session_mock(MockCreateSecureSession mock) {
+  g_create_secure_session = mock ? mock : create_secure_session;
+}
+
+void TransmissionTestAccess::set_device_security_init_mock(MockDeviceInit mock) {
+  g_device_security_init = mock ? mock : device_security_init;
+}
+
+void TransmissionTestAccess::set_validate_device_and_version_mock(MockDeviceInit mock) {
+  g_validate_device_and_version = mock ? mock : validate_device_and_version;
+}
+#endif // ENABLE_CARMAINTENANCE_TEST
+
