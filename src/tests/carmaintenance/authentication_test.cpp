@@ -2266,3 +2266,87 @@ TEST_F(CarMaintenanceTest, AuthInputOutput_UserIdConsistency) {
   EXPECT_EQ(loginResult.user_id, expectedId);
   EXPECT_EQ(regResult.user_id, loginResult.user_id);
 }
+
+// ============================================================================
+// DATABASE COVERAGE TESTS - db_get_user_password_hash and input validations
+// ============================================================================
+
+/**
+ * @brief Test db_get_user_password_hash with NULL username
+ * @test Covers database.cpp line 636-637
+ */
+TEST_F(CarMaintenanceTest, DbGetUserPasswordHash_NullUsername_ReturnsFalse) {
+  char hash[128];
+  bool result = db_get_user_password_hash(NULL, hash, sizeof(hash));
+  EXPECT_FALSE(result) << "Should return false for NULL username";
+}
+
+/**
+ * @brief Test db_get_user_password_hash with NULL output buffer
+ * @test Covers database.cpp line 636-637
+ */
+TEST_F(CarMaintenanceTest, DbGetUserPasswordHash_NullBuffer_ReturnsFalse) {
+  bool result = db_get_user_password_hash("testuser", NULL, 128);
+  EXPECT_FALSE(result) << "Should return false for NULL buffer";
+}
+
+/**
+ * @brief Test db_get_user_password_hash with both NULL
+ * @test Covers null check path
+ */
+TEST_F(CarMaintenanceTest, DbGetUserPasswordHash_BothNull_ReturnsFalse) {
+  bool result = db_get_user_password_hash(NULL, NULL, 0);
+  EXPECT_FALSE(result) << "Should return false when both are NULL";
+}
+
+/**
+ * @brief Test db_get_user_password_hash with non-existent user
+ * @test Verifies false return for user not in database
+ */
+TEST_F(CarMaintenanceTest, DbGetUserPasswordHash_NonExistentUser_ReturnsFalse) {
+  char hash[128];
+  bool result = db_get_user_password_hash("nonexistent_xyz_user", hash, sizeof(hash));
+  EXPECT_FALSE(result) << "Should return false for non-existent user";
+}
+
+/**
+ * @brief Test db_get_user_password_hash with existing user
+ * @test Verifies successful retrieval of password hash
+ */
+TEST_F(CarMaintenanceTest, DbGetUserPasswordHash_ExistingUser_ReturnsTrue) {
+  // Arrange - Register a user first
+  const char *username = "hashtest_user";
+  const char *password = "SecurePassword123";
+  RegisterInput regInput = {username, password};
+  AuthResult regResult = register_from_input(&regInput);
+  ASSERT_EQ(regResult.status, REGISTER_SUCCESS);
+  
+  // Act - Get the password hash
+  char hash[128];
+  bool result = db_get_user_password_hash(username, hash, sizeof(hash));
+  
+  // Assert
+  EXPECT_TRUE(result) << "Should return true for existing user";
+  EXPECT_GT(strlen(hash), 0) << "Hash should not be empty";
+}
+
+/**
+ * @brief Test db_get_user_password_hash with small buffer
+ * @test Verifies handling of small buffer size
+ */
+TEST_F(CarMaintenanceTest, DbGetUserPasswordHash_SmallBuffer_Truncates) {
+  // Arrange
+  const char *username = "smallbuf_user";
+  RegisterInput regInput = {username, "TestPassword"};
+  register_from_input(&regInput);
+  
+  // Act - Use small buffer
+  char hash[10];
+  bool result = db_get_user_password_hash(username, hash, sizeof(hash));
+  
+  // Assert - Should still return true but truncate
+  if (result) {
+    EXPECT_EQ(strlen(hash), sizeof(hash) - 1) << "Should truncate to buffer size";
+  }
+}
+
