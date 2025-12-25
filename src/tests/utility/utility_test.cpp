@@ -1192,6 +1192,260 @@ TEST_F(StorageEncryptionTest, MultiLayerWithDESTest) {
   multi_layer_destroy_context(ctx);
 }
 
+// ==================== ADDITIONAL STORAGE ENCRYPTION COVERAGE TESTS ====================
+
+/**
+ * @brief Test multi-layer encryption with XOR obfuscation layer
+ * This tests lines 413-414 in multi_layer_create_context
+ */
+TEST_F(StorageEncryptionTest, MultiLayerXORObfuscationTest) {
+  uint8_t whitebox_key[16] = {
+    0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+    0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
+  };
+  uint8_t standard_key[32] = {
+    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+    0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
+    0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
+    0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f
+  };
+  
+  // Create context with XOR obfuscation layer enabled
+  MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
+                           standard_key,
+                           LAYER_WHITEBOX_AES | LAYER_XOR_OBFUSCATION);
+  ASSERT_NE(ctx, nullptr) << "Context with XOR obfuscation should be created";
+  
+  const char* plaintext = "XOR obfuscation test data";
+  size_t plaintext_len = strlen(plaintext);
+  
+  size_t encrypted_size = multi_layer_get_encrypted_size(plaintext_len, 
+                           LAYER_WHITEBOX_AES | LAYER_XOR_OBFUSCATION);
+  uint8_t* ciphertext = static_cast<uint8_t*>(malloc(encrypted_size));
+  uint8_t* decrypted = static_cast<uint8_t*>(malloc(encrypted_size));
+  
+  size_t encrypted_len = multi_layer_encrypt(ctx,
+                         reinterpret_cast<const uint8_t*>(plaintext),
+                         plaintext_len,
+                         ciphertext,
+                         encrypted_size);
+  EXPECT_GT(encrypted_len, 0) << "Encryption should succeed";
+  
+  size_t decrypted_len = multi_layer_decrypt(ctx,
+                         ciphertext,
+                         encrypted_len,
+                         decrypted,
+                         encrypted_size);
+  EXPECT_EQ(decrypted_len, plaintext_len);
+  EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0);
+  
+  free(ciphertext);
+  free(decrypted);
+  multi_layer_destroy_context(ctx);
+}
+
+/**
+ * @brief Test multi_layer_encrypt_file and multi_layer_decrypt_file
+ * This tests lines 670-785 in storageEncryption.cpp
+ */
+TEST_F(StorageEncryptionTest, MultiLayerFileEncryptionTest) {
+  uint8_t whitebox_key[16] = {
+    0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+    0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
+  };
+  uint8_t standard_key[32] = {
+    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+    0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
+    0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
+    0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f
+  };
+  
+  // Create test file with sample data
+  const char* test_input = "test_multilayer_input.txt";
+  const char* test_encrypted = "test_multilayer_encrypted.bin";
+  const char* test_decrypted = "test_multilayer_decrypted.txt";
+  
+  // Write test data to input file
+  const char* file_content = "This is test content for file encryption testing with multi-layer encryption.";
+  FILE* fp = fopen(test_input, "wb");
+  if (fp) {
+    fwrite(file_content, 1, strlen(file_content), fp);
+    fclose(fp);
+  } else {
+    FAIL() << "Could not create test input file";
+  }
+  
+  // Create multi-layer context
+  MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
+                           standard_key,
+                           LAYER_WHITEBOX_AES | LAYER_STANDARD_AES | LAYER_BASE64);
+  ASSERT_NE(ctx, nullptr);
+  
+  // Encrypt file
+  bool encrypt_result = multi_layer_encrypt_file(ctx, test_input, test_encrypted);
+  EXPECT_TRUE(encrypt_result) << "File encryption should succeed";
+  
+  // Decrypt file
+  bool decrypt_result = multi_layer_decrypt_file(ctx, test_encrypted, test_decrypted);
+  EXPECT_TRUE(decrypt_result) << "File decryption should succeed";
+  
+  // Verify decrypted content matches original
+  FILE* dec_fp = fopen(test_decrypted, "rb");
+  if (dec_fp) {
+    fseek(dec_fp, 0, SEEK_END);
+    long file_size = ftell(dec_fp);
+    fseek(dec_fp, 0, SEEK_SET);
+    
+    char* decrypted_content = static_cast<char*>(malloc(file_size + 1));
+    fread(decrypted_content, 1, file_size, dec_fp);
+    decrypted_content[file_size] = '\0';
+    fclose(dec_fp);
+    
+    EXPECT_STREQ(file_content, decrypted_content) 
+        << "Decrypted content should match original";
+    free(decrypted_content);
+  }
+  
+  // Cleanup
+  remove(test_input);
+  remove(test_encrypted);
+  remove(test_decrypted);
+  multi_layer_destroy_context(ctx);
+}
+
+/**
+ * @brief Test file encryption with null parameters
+ * This tests null checks in multi_layer_encrypt_file/decrypt_file
+ */
+TEST_F(StorageEncryptionTest, MultiLayerFileEncryptionNullParamsTest) {
+  uint8_t whitebox_key[16] = {0};
+  uint8_t standard_key[32] = {0};
+  
+  MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
+                           standard_key,
+                           LAYER_WHITEBOX_AES);
+  ASSERT_NE(ctx, nullptr);
+  
+  // Test with null context
+  EXPECT_FALSE(multi_layer_encrypt_file(nullptr, "input.txt", "output.bin"));
+  EXPECT_FALSE(multi_layer_decrypt_file(nullptr, "input.bin", "output.txt"));
+  
+  // Test with null paths
+  EXPECT_FALSE(multi_layer_encrypt_file(ctx, nullptr, "output.bin"));
+  EXPECT_FALSE(multi_layer_encrypt_file(ctx, "input.txt", nullptr));
+  EXPECT_FALSE(multi_layer_decrypt_file(ctx, nullptr, "output.txt"));
+  EXPECT_FALSE(multi_layer_decrypt_file(ctx, "input.bin", nullptr));
+  
+  // Test with non-existent file
+  EXPECT_FALSE(multi_layer_encrypt_file(ctx, "nonexistent_file.txt", "output.bin"));
+  EXPECT_FALSE(multi_layer_decrypt_file(ctx, "nonexistent_file.bin", "output.txt"));
+  
+  multi_layer_destroy_context(ctx);
+}
+
+/**
+ * @brief Test multi_layer_destroy_context with null
+ * This tests line 425-426
+ */
+TEST_F(StorageEncryptionTest, MultiLayerDestroyNullContextTest) {
+  // Should not crash with null
+  multi_layer_destroy_context(nullptr);
+  SUCCEED() << "Destroying null context should not crash";
+}
+
+/**
+ * @brief Test multi-layer encryption with all layers including base64
+ */
+TEST_F(StorageEncryptionTest, MultiLayerAllLayersTest) {
+  uint8_t whitebox_key[16] = {
+    0x2b, 0x7e, 0x15, 0x16, 0x28, 0xae, 0xd2, 0xa6,
+    0xab, 0xf7, 0x15, 0x88, 0x09, 0xcf, 0x4f, 0x3c
+  };
+  uint8_t standard_key[32] = {
+    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+    0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
+    0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
+    0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f
+  };
+  
+  // Create context with all possible layers
+  uint32_t all_layers = LAYER_WHITEBOX_AES | LAYER_WHITEBOX_DES | 
+                        LAYER_STANDARD_AES | LAYER_BASE64 | LAYER_XOR_OBFUSCATION;
+  
+  MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
+                           standard_key,
+                           all_layers);
+  ASSERT_NE(ctx, nullptr) << "Context with all layers should be created";
+  
+  const char* plaintext = "Testing all encryption layers at once";
+  size_t plaintext_len = strlen(plaintext);
+  
+  size_t encrypted_size = multi_layer_get_encrypted_size(plaintext_len, all_layers);
+  uint8_t* ciphertext = static_cast<uint8_t*>(malloc(encrypted_size));
+  uint8_t* decrypted = static_cast<uint8_t*>(malloc(encrypted_size));
+  
+  ASSERT_NE(ciphertext, nullptr);
+  ASSERT_NE(decrypted, nullptr);
+  
+  size_t encrypted_len = multi_layer_encrypt(ctx,
+                         reinterpret_cast<const uint8_t*>(plaintext),
+                         plaintext_len,
+                         ciphertext,
+                         encrypted_size);
+  EXPECT_GT(encrypted_len, 0) << "Encryption with all layers should succeed";
+  
+  size_t decrypted_len = multi_layer_decrypt(ctx,
+                         ciphertext,
+                         encrypted_len,
+                         decrypted,
+                         encrypted_size);
+  EXPECT_EQ(decrypted_len, plaintext_len);
+  EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0);
+  
+  free(ciphertext);
+  free(decrypted);
+  multi_layer_destroy_context(ctx);
+}
+
+/**
+ * @brief Test multi-layer encryption with only base64 layer
+ */
+TEST_F(StorageEncryptionTest, MultiLayerBase64OnlyTest) {
+  uint8_t whitebox_key[16] = {0};
+  uint8_t standard_key[32] = {0};
+  
+  MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
+                           standard_key,
+                           LAYER_BASE64);
+  ASSERT_NE(ctx, nullptr);
+  
+  const char* plaintext = "Base64 only encoding test";
+  size_t plaintext_len = strlen(plaintext);
+  
+  size_t encrypted_size = multi_layer_get_encrypted_size(plaintext_len, LAYER_BASE64);
+  uint8_t* ciphertext = static_cast<uint8_t*>(malloc(encrypted_size));
+  uint8_t* decrypted = static_cast<uint8_t*>(malloc(encrypted_size));
+  
+  size_t encrypted_len = multi_layer_encrypt(ctx,
+                         reinterpret_cast<const uint8_t*>(plaintext),
+                         plaintext_len,
+                         ciphertext,
+                         encrypted_size);
+  EXPECT_GT(encrypted_len, 0);
+  
+  size_t decrypted_len = multi_layer_decrypt(ctx,
+                         ciphertext,
+                         encrypted_len,
+                         decrypted,
+                         encrypted_size);
+  EXPECT_EQ(decrypted_len, plaintext_len);
+  EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0);
+  
+  free(ciphertext);
+  free(decrypted);
+  multi_layer_destroy_context(ctx);
+}
+
 
 // ==================== Static Asset Protection Tests ====================
 
