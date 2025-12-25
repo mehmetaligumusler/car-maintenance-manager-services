@@ -2,7 +2,7 @@
 ## Car Maintenance Application - Güvenlik Değerlendirmesi
 
 **Doküman Versiyonu:** 1.0  
-**Tarih:** 22 Aralık 2025   
+**Tarih:** 25 Aralık 2025   
 **Proje:** CEN429 - Güvenli Programlama Final Projesi
 
 ---
