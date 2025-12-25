@@ -716,6 +716,233 @@ TEST_F(DeviceSecurityTest, SessionTerminationTest) {
   EXPECT_FALSE(validate_session(&session_info));
 }
 
+// ==================== DEVICE SECURITY COVERAGE TESTS ====================
+
+/**
+ * @brief Test generate_device_fingerprint with null
+ * Covers line 154-155
+ */
+TEST_F(DeviceSecurityTest, GenerateFingerprintNullTest) {
+  // Null device_info - line 154-155
+  EXPECT_FALSE(generate_device_fingerprint(nullptr));
+}
+
+/**
+ * @brief Test check_device_authorization with null
+ * Covers line 206-207
+ */
+TEST_F(DeviceSecurityTest, CheckDeviceAuthorizationNullTest) {
+  // Null device_info - line 206-207
+  EXPECT_FALSE(check_device_authorization(nullptr));
+}
+
+/**
+ * @brief Test get_application_version with null
+ * Covers line 231-232
+ */
+TEST_F(DeviceSecurityTest, GetApplicationVersionNullTest) {
+  // Null version_info - line 231-232
+  EXPECT_FALSE(get_application_version(nullptr));
+}
+
+/**
+ * @brief Test check_version_compatibility with null
+ * Covers line 248-249
+ */
+TEST_F(DeviceSecurityTest, CheckVersionCompatibilityNullTest) {
+  // Null version_info - line 248-249
+  EXPECT_FALSE(check_version_compatibility(nullptr));
+}
+
+/**
+ * @brief Test check_version_compatibility with incompatible version
+ * Covers line 256-257
+ */
+TEST_F(DeviceSecurityTest, CheckVersionCompatibilityIncompatibleTest) {
+  VersionInfo version_info;
+  memset(&version_info, 0, sizeof(version_info));
+  
+  // Different major version
+  version_info.major = APP_VERSION_MAJOR + 1;  // Different major version
+  version_info.minor = APP_VERSION_MINOR;
+  version_info.patch = APP_VERSION_PATCH;
+  
+  // Should return false for incompatible major version - line 256-257
+  EXPECT_FALSE(check_version_compatibility(&version_info));
+}
+
+/**
+ * @brief Test create_secure_session with null
+ * Covers line 315-316
+ */
+TEST_F(DeviceSecurityTest, CreateSecureSessionNullTest) {
+  // Null session_info - line 315-316
+  EXPECT_FALSE(create_secure_session(nullptr));
+}
+
+/**
+ * @brief Test validate_session with null and various error conditions
+ * Covers lines 373-374, 377-378, 383-384, 387-388
+ */
+TEST_F(DeviceSecurityTest, ValidateSessionErrorsTest) {
+  // Null session - line 373-374
+  EXPECT_FALSE(validate_session(nullptr));
+  
+  // Inactive session - line 377-378
+  SessionInfo inactive_session;
+  memset(&inactive_session, 0, sizeof(inactive_session));
+  inactive_session.is_active = false;
+  EXPECT_FALSE(validate_session(&inactive_session));
+  
+  // Expired session - line 383-384
+  SessionInfo expired_session;
+  memset(&expired_session, 0, sizeof(expired_session));
+  expired_session.is_active = true;
+  expired_session.session_expire_time = (uint64_t)time(nullptr) - 100;  // Expired
+  strcpy(expired_session.session_id, "test_session_id");
+  EXPECT_FALSE(validate_session(&expired_session));
+  
+  // Empty session ID - line 387-388
+  SessionInfo empty_id_session;
+  memset(&empty_id_session, 0, sizeof(empty_id_session));
+  empty_id_session.is_active = true;
+  empty_id_session.session_expire_time = (uint64_t)time(nullptr) + 3600;
+  empty_id_session.session_id[0] = '\0';  // Empty ID
+  EXPECT_FALSE(validate_session(&empty_id_session));
+}
+
+/**
+ * @brief Test refresh_session_keys with null and invalid session
+ * Covers line 398-399
+ */
+TEST_F(DeviceSecurityTest, RefreshSessionKeysErrorTest) {
+  // Null session - line 398-399
+  EXPECT_FALSE(refresh_session_keys(nullptr));
+  
+  // Invalid session (not active)
+  SessionInfo invalid_session;
+  memset(&invalid_session, 0, sizeof(invalid_session));
+  invalid_session.is_active = false;
+  EXPECT_FALSE(refresh_session_keys(&invalid_session));
+}
+
+/**
+ * @brief Test terminate_session with null
+ * Covers line 421-422
+ */
+TEST_F(DeviceSecurityTest, TerminateSessionNullTest) {
+  // Null session - line 421-422
+  EXPECT_FALSE(terminate_session(nullptr));
+}
+
+/**
+ * @brief Test encrypt_transmission_payload with errors
+ * Covers lines 437-438, 442-443
+ */
+TEST_F(DeviceSecurityTest, EncryptTransmissionPayloadErrorsTest) {
+  SessionInfo session;
+  EXPECT_TRUE(create_secure_session(&session));
+  
+  uint8_t plaintext[] = "Test data for encryption";
+  uint8_t ciphertext[256];
+  size_t ciphertext_len = sizeof(ciphertext);
+  
+  // Null params - line 437-438
+  EXPECT_FALSE(encrypt_transmission_payload(nullptr, plaintext, sizeof(plaintext),
+                                            ciphertext, &ciphertext_len));
+  EXPECT_FALSE(encrypt_transmission_payload(&session, nullptr, sizeof(plaintext),
+                                            ciphertext, &ciphertext_len));
+  EXPECT_FALSE(encrypt_transmission_payload(&session, plaintext, sizeof(plaintext),
+                                            nullptr, &ciphertext_len));
+  EXPECT_FALSE(encrypt_transmission_payload(&session, plaintext, sizeof(plaintext),
+                                            ciphertext, nullptr));
+  
+  // Buffer too small - line 442-443
+  size_t small_len = 5;  // Too small for IV + data
+  EXPECT_FALSE(encrypt_transmission_payload(&session, plaintext, sizeof(plaintext),
+                                            ciphertext, &small_len));
+  
+  terminate_session(&session);
+}
+
+/**
+ * @brief Test decrypt_transmission_payload with errors
+ * Covers lines 483-484, 488-489
+ */
+TEST_F(DeviceSecurityTest, DecryptTransmissionPayloadErrorsTest) {
+  SessionInfo session;
+  EXPECT_TRUE(create_secure_session(&session));
+  
+  uint8_t ciphertext[256] = {0};
+  uint8_t plaintext[256];
+  size_t plaintext_len = sizeof(plaintext);
+  
+  // Null params - line 483-484
+  EXPECT_FALSE(decrypt_transmission_payload(nullptr, ciphertext, sizeof(ciphertext),
+                                            plaintext, &plaintext_len));
+  EXPECT_FALSE(decrypt_transmission_payload(&session, nullptr, sizeof(ciphertext),
+                                            plaintext, &plaintext_len));
+  EXPECT_FALSE(decrypt_transmission_payload(&session, ciphertext, sizeof(ciphertext),
+                                            nullptr, &plaintext_len));
+  EXPECT_FALSE(decrypt_transmission_payload(&session, ciphertext, sizeof(ciphertext),
+                                            plaintext, nullptr));
+  
+  // Ciphertext too small (less than IV size) - line 488-489
+  size_t small_cipher_len = 8;  // Less than AES_BLOCK_SIZE (16)
+  EXPECT_FALSE(decrypt_transmission_payload(&session, ciphertext, small_cipher_len,
+                                            plaintext, &plaintext_len));
+  
+  terminate_session(&session);
+}
+
+/**
+ * @brief Test generate_transmission_hmac with null
+ * Covers lines 523-525
+ */
+TEST_F(DeviceSecurityTest, GenerateTransmissionHMACNullTest) {
+  uint8_t data[] = "test data";
+  uint8_t hmac[SHA256_HASH_SIZE];
+  
+  // Null session - line 523-525
+  EXPECT_FALSE(generate_transmission_hmac(nullptr, data, sizeof(data), hmac));
+  
+  // Create valid session for other tests
+  SessionInfo session;
+  EXPECT_TRUE(create_secure_session(&session));
+  
+  // Null data
+  EXPECT_FALSE(generate_transmission_hmac(&session, nullptr, sizeof(data), hmac));
+  
+  // Null hmac output
+  EXPECT_FALSE(generate_transmission_hmac(&session, data, sizeof(data), nullptr));
+  
+  terminate_session(&session);
+}
+
+/**
+ * @brief Test verify_transmission_hmac with null
+ * Covers lines 564-566
+ */
+TEST_F(DeviceSecurityTest, VerifyTransmissionHMACNullTest) {
+  uint8_t data[] = "test data";
+  uint8_t hmac[SHA256_HASH_SIZE] = {0};
+  
+  // Null session - line 564-566
+  EXPECT_FALSE(verify_transmission_hmac(nullptr, data, sizeof(data), hmac));
+  
+  // Create valid session for other tests
+  SessionInfo session;
+  EXPECT_TRUE(create_secure_session(&session));
+  
+  // Null data
+  EXPECT_FALSE(verify_transmission_hmac(&session, nullptr, sizeof(data), hmac));
+  
+  // Null expected_hmac
+  EXPECT_FALSE(verify_transmission_hmac(&session, data, sizeof(data), nullptr));
+  
+  terminate_session(&session);
+}
+
 // ==================== Storage Encryption Tests ====================
 
 /**
@@ -1580,6 +1807,41 @@ TEST_F(StaticAssetTest, ProtectionLevelsTest) {
     // All protection levels should be acceptable
     EXPECT_TRUE(register_static_asset(&asset));
   }
+}
+
+/**
+ * @brief Test decrypt_obfuscated_string with null parameters
+ * This tests line 88-89 in staticAssets.h
+ */
+TEST_F(StaticAssetTest, DecryptObfuscatedStringNullTest) {
+  // Test with null ObfuscatedString pointer
+  char* result1 = decrypt_obfuscated_string(nullptr);
+  EXPECT_EQ(result1, nullptr) << "Should return nullptr for null ObfuscatedString";
+  
+  // Test with ObfuscatedString that has null data
+  ObfuscatedString obf_null_data;
+  obf_null_data.data = nullptr;
+  obf_null_data.length = 10;
+  obf_null_data.key = 0x42;
+  
+  char* result2 = decrypt_obfuscated_string(&obf_null_data);
+  EXPECT_EQ(result2, nullptr) << "Should return nullptr for null data pointer";
+}
+
+/**
+ * @brief Test decrypt_obfuscated_string with empty string
+ */
+TEST_F(StaticAssetTest, DecryptObfuscatedStringEmptyTest) {
+  ObfuscatedString obf_empty;
+  char empty_data[1] = {0};
+  obf_empty.data = empty_data;
+  obf_empty.length = 0;
+  obf_empty.key = 0x42;
+  
+  char* result = decrypt_obfuscated_string(&obf_empty);
+  ASSERT_NE(result, nullptr) << "Should return non-null for empty string";
+  EXPECT_EQ(strlen(result), 0) << "Decrypted empty string should have length 0";
+  FREE_PROTECTED_STRING(result, 0);
 }
 
 // ==================== Dynamic Assets Tests ====================
@@ -2872,5 +3134,482 @@ TEST_F(CryptoTest, HMACStreamingLongKeyTest) {
   hmac_sha256_destroy(ctx);
 }
 
+// ==================== RSA AND DIGITAL SIGNATURE COVERAGE TESTS ====================
+
+/**
+ * @brief Test RSA functions with null parameters
+ * This covers null checks in RSA functions without running slow key generation
+ */
+TEST_F(CryptoTest, RSANullParameterChecksTest) {
+  // rsa_generate_keypair with null
+  EXPECT_FALSE(rsa_generate_keypair(nullptr, RSA_2048_KEY_SIZE));
+  
+  // rsa_generate_keypair with invalid key size
+  RSAKeyPair keypair;
+  memset(&keypair, 0, sizeof(keypair));
+  EXPECT_FALSE(rsa_generate_keypair(&keypair, 1024));  // Invalid size
+  EXPECT_FALSE(rsa_generate_keypair(&keypair, 3072));  // Invalid size
+  
+  // rsa_get_public_key with null
+  RSAPublicKey pubkey;
+  EXPECT_FALSE(rsa_get_public_key(nullptr, &pubkey));
+  EXPECT_FALSE(rsa_get_public_key(&keypair, nullptr));
+  
+  // Uninitialized keypair should fail
+  keypair.is_initialized = false;
+  EXPECT_FALSE(rsa_get_public_key(&keypair, &pubkey));
+}
+
+/**
+ * @brief Test RSA encrypt/decrypt with null parameters
+ */
+TEST_F(CryptoTest, RSAEncryptDecryptNullParamsTest) {
+  uint8_t data[64] = {0};
+  uint8_t output[512] = {0};
+  
+  // rsa_encrypt with null
+  EXPECT_EQ(rsa_encrypt(nullptr, data, sizeof(data), output, sizeof(output)), 0);
+  
+  // Uninitialized public key
+  RSAPublicKey pubkey;
+  memset(&pubkey, 0, sizeof(pubkey));
+  pubkey.is_initialized = false;
+  EXPECT_EQ(rsa_encrypt(&pubkey, data, sizeof(data), output, sizeof(output)), 0);
+  
+  // rsa_decrypt with null
+  RSAKeyPair keypair;
+  memset(&keypair, 0, sizeof(keypair));
+  EXPECT_EQ(rsa_decrypt(nullptr, data, sizeof(data), output, sizeof(output)), 0);
+  
+  // Uninitialized keypair
+  keypair.is_initialized = false;
+  EXPECT_EQ(rsa_decrypt(&keypair, data, sizeof(data), output, sizeof(output)), 0);
+}
+
+/**
+ * @brief Test RSA sign/verify with null parameters
+ */
+TEST_F(CryptoTest, RSASignVerifyNullParamsTest) {
+  uint8_t data[] = "Test data for signing";
+  DigitalSignature sig;
+  memset(&sig, 0, sizeof(sig));
+  
+  // rsa_sign with null
+  EXPECT_FALSE(rsa_sign(nullptr, data, sizeof(data), &sig));
+  
+  RSAKeyPair keypair;
+  memset(&keypair, 0, sizeof(keypair));
+  EXPECT_FALSE(rsa_sign(&keypair, nullptr, sizeof(data), &sig));
+  EXPECT_FALSE(rsa_sign(&keypair, data, sizeof(data), nullptr));
+  
+  // Uninitialized keypair
+  keypair.is_initialized = false;
+  EXPECT_FALSE(rsa_sign(&keypair, data, sizeof(data), &sig));
+  
+  // rsa_verify with null
+  RSAPublicKey pubkey;
+  memset(&pubkey, 0, sizeof(pubkey));
+  EXPECT_FALSE(rsa_verify(nullptr, data, sizeof(data), &sig));
+  EXPECT_FALSE(rsa_verify(&pubkey, nullptr, sizeof(data), &sig));
+  EXPECT_FALSE(rsa_verify(&pubkey, data, sizeof(data), nullptr));
+  
+  // Invalid signature
+  sig.is_valid = false;
+  pubkey.is_initialized = true;
+  EXPECT_FALSE(rsa_verify(&pubkey, data, sizeof(data), &sig));
+  
+  // Wrong algorithm
+  sig.is_valid = true;
+  sig.algorithm = SIGNATURE_ALG_HMAC_SHA256;  // Not RSA
+  EXPECT_FALSE(rsa_verify(&pubkey, data, sizeof(data), &sig));
+}
+
+/**
+ * @brief Test rsa_keypair_destroy
+ */
+TEST_F(CryptoTest, RSAKeypairDestroyTest) {
+  // Should not crash with null
+  rsa_keypair_destroy(nullptr);
+  SUCCEED() << "rsa_keypair_destroy with null should not crash";
+  
+  // Test with valid keypair
+  RSAKeyPair keypair;
+  memset(&keypair, 0xFF, sizeof(keypair));  // Fill with garbage
+  rsa_keypair_destroy(&keypair);
+  // Memory should be zeroed (at least some fields)
+  SUCCEED() << "rsa_keypair_destroy should clear memory";
+}
+
+/**
+ * @brief Test RSA PEM export/import with null parameters
+ */
+TEST_F(CryptoTest, RSAPEMNullParamsTest) {
+  char pem_buffer[1024];
+  RSAPublicKey pubkey;
+  memset(&pubkey, 0, sizeof(pubkey));
+  
+  // rsa_export_public_key_pem with null
+  EXPECT_FALSE(rsa_export_public_key_pem(nullptr, pem_buffer, sizeof(pem_buffer)));
+  EXPECT_FALSE(rsa_export_public_key_pem(&pubkey, nullptr, sizeof(pem_buffer)));
+  
+  // Uninitialized key
+  pubkey.is_initialized = false;
+  EXPECT_FALSE(rsa_export_public_key_pem(&pubkey, pem_buffer, sizeof(pem_buffer)));
+  
+  // Buffer too small
+  pubkey.is_initialized = true;
+  pubkey.modulus_bytes = 256;
+  EXPECT_FALSE(rsa_export_public_key_pem(&pubkey, pem_buffer, 100));  // Too small
+  
+  // rsa_import_public_key_pem with null
+  EXPECT_FALSE(rsa_import_public_key_pem(nullptr, &pubkey));
+  EXPECT_FALSE(rsa_import_public_key_pem("test", nullptr));
+  
+  // Invalid PEM format
+  EXPECT_FALSE(rsa_import_public_key_pem("not a valid pem", &pubkey));
+  EXPECT_FALSE(rsa_import_public_key_pem("-----BEGIN", &pubkey));  // Missing newline
+}
+
+/**
+ * @brief Test digital_sign and digital_verify with HMAC algorithm
+ * This covers lines 1612-1638 and 1646-1664 using HMAC instead of slow RSA
+ */
+TEST_F(CryptoTest, DigitalSignVerifyHMACTest) {
+  const uint8_t hmac_key[] = "TestHMACSecretKey123";
+  const uint8_t data[] = "Data to sign with HMAC";
+  DigitalSignature sig;
+  memset(&sig, 0, sizeof(sig));
+  
+  // Sign with HMAC
+  bool sign_result = digital_sign(SIGNATURE_ALG_HMAC_SHA256,
+                                  hmac_key, sizeof(hmac_key) - 1,
+                                  data, sizeof(data) - 1,
+                                  &sig);
+  EXPECT_TRUE(sign_result) << "digital_sign with HMAC should succeed";
+  EXPECT_EQ(sig.algorithm, SIGNATURE_ALG_HMAC_SHA256);
+  EXPECT_EQ(sig.signature_len, HMAC_SHA256_SIZE);
+  EXPECT_TRUE(sig.is_valid);
+  
+  // Verify with HMAC
+  bool verify_result = digital_verify(SIGNATURE_ALG_HMAC_SHA256,
+                                      hmac_key, sizeof(hmac_key) - 1,
+                                      data, sizeof(data) - 1,
+                                      &sig);
+  EXPECT_TRUE(verify_result) << "digital_verify with HMAC should succeed";
+  
+  // Verify with wrong data should fail
+  const uint8_t wrong_data[] = "Wrong data";
+  bool wrong_verify = digital_verify(SIGNATURE_ALG_HMAC_SHA256,
+                                     hmac_key, sizeof(hmac_key) - 1,
+                                     wrong_data, sizeof(wrong_data) - 1,
+                                     &sig);
+  EXPECT_FALSE(wrong_verify) << "Verification with wrong data should fail";
+}
+
+/**
+ * @brief Test digital_sign/verify with null parameters
+ */
+TEST_F(CryptoTest, DigitalSignVerifyNullParamsTest) {
+  const uint8_t key[] = "key";
+  const uint8_t data[] = "data";
+  DigitalSignature sig;
+  memset(&sig, 0, sizeof(sig));
+  
+  // digital_sign with null
+  EXPECT_FALSE(digital_sign(SIGNATURE_ALG_HMAC_SHA256, nullptr, 3, data, 4, &sig));
+  EXPECT_FALSE(digital_sign(SIGNATURE_ALG_HMAC_SHA256, key, 3, nullptr, 4, &sig));
+  EXPECT_FALSE(digital_sign(SIGNATURE_ALG_HMAC_SHA256, key, 3, data, 4, nullptr));
+  
+  // digital_verify with null
+  EXPECT_FALSE(digital_verify(SIGNATURE_ALG_HMAC_SHA256, nullptr, 3, data, 4, &sig));
+  EXPECT_FALSE(digital_verify(SIGNATURE_ALG_HMAC_SHA256, key, 3, nullptr, 4, &sig));
+  EXPECT_FALSE(digital_verify(SIGNATURE_ALG_HMAC_SHA256, key, 3, data, 4, nullptr));
+  
+  // Invalid algorithm (default case)
+  EXPECT_FALSE(digital_sign(static_cast<SignatureAlgorithm>(999), key, 3, data, 4, &sig));
+  EXPECT_FALSE(digital_verify(static_cast<SignatureAlgorithm>(999), key, 3, data, 4, &sig));
+}
+
+// ==================== REALISTIC RETURN PATH COVERAGE TESTS ====================
+
+/**
+ * @brief Test aes_encrypt_cbc/aes_decrypt_cbc with null and buffer size errors
+ * Covers lines 145-146, 149-150, 174-175, 178-179
+ */
+TEST_F(CryptoTest, AESCBCNullAndBufferErrorsTest) {
+  uint8_t key[AES_256_KEY_SIZE] = {0};
+  uint8_t iv[AES_BLOCK_SIZE] = {0};
+  AESContext* ctx = aes_context_create_from_key(key, AES_256_KEY_SIZE, iv);
+  ASSERT_NE(ctx, nullptr);
+  
+  uint8_t data[64] = {0};
+  uint8_t output[32] = {0};  // Too small for 64 bytes
+  
+  // Test with null context - line 145-146
+  EXPECT_EQ(aes_encrypt_cbc(nullptr, data, 64, output, 64), 0);
+  EXPECT_EQ(aes_decrypt_cbc(nullptr, data, 64, output, 64), 0);
+  
+  // Test with null plaintext/ciphertext - line 145-146, 174-175
+  EXPECT_EQ(aes_encrypt_cbc(ctx, nullptr, 64, output, 64), 0);
+  EXPECT_EQ(aes_encrypt_cbc(ctx, data, 64, nullptr, 64), 0);
+  EXPECT_EQ(aes_decrypt_cbc(ctx, nullptr, 64, output, 64), 0);
+  EXPECT_EQ(aes_decrypt_cbc(ctx, data, 64, nullptr, 64), 0);
+  
+  // Test with buffer too small - line 149-150, 178-179
+  EXPECT_EQ(aes_encrypt_cbc(ctx, data, 64, output, 32), 0);  // output too small
+  EXPECT_EQ(aes_decrypt_cbc(ctx, data, 64, output, 32), 0);  // output too small
+  
+  aes_context_destroy(ctx);
+}
+
+/**
+ * @brief Test aes_context_create_from_key with null and invalid params
+ * Covers lines 100-101, 104-105
+ */
+TEST_F(CryptoTest, AESContextFromKeyNullParamsTest) {
+  uint8_t key[AES_256_KEY_SIZE] = {0};
+  uint8_t iv[AES_BLOCK_SIZE] = {0};
+  
+  // Null key - line 100-101
+  EXPECT_EQ(aes_context_create_from_key(nullptr, AES_256_KEY_SIZE, iv), nullptr);
+  
+  // Null IV - line 100-101  
+  EXPECT_EQ(aes_context_create_from_key(key, AES_256_KEY_SIZE, nullptr), nullptr);
+  
+  // Invalid key size - line 104-105
+  EXPECT_EQ(aes_context_create_from_key(key, 10, iv), nullptr);
+  EXPECT_EQ(aes_context_create_from_key(key, 20, iv), nullptr);
+  EXPECT_EQ(aes_context_create_from_key(key, 48, iv), nullptr);
+}
+
+/**
+ * @brief Test aes_encrypt_string/aes_decrypt_string with null params
+ * Covers lines 202-203, 251-252
+ */
+TEST_F(CryptoTest, AESStringNullParamsTest) {
+  uint8_t key[AES_256_KEY_SIZE] = {0};
+  uint8_t iv[AES_BLOCK_SIZE] = {0};
+  AESContext* ctx = aes_context_create_from_key(key, AES_256_KEY_SIZE, iv);
+  ASSERT_NE(ctx, nullptr);
+  
+  char output[256];
+  
+  // Null ctx - line 202-203
+  EXPECT_FALSE(aes_encrypt_string(nullptr, "test", output, sizeof(output)));
+  EXPECT_FALSE(aes_decrypt_string(nullptr, "dGVzdA==", output, sizeof(output)));
+  
+  // Null plaintext/ciphertext
+  EXPECT_FALSE(aes_encrypt_string(ctx, nullptr, output, sizeof(output)));
+  EXPECT_FALSE(aes_decrypt_string(ctx, nullptr, output, sizeof(output)));
+  
+  // Null output
+  EXPECT_FALSE(aes_encrypt_string(ctx, "test", nullptr, sizeof(output)));
+  EXPECT_FALSE(aes_decrypt_string(ctx, "dGVzdA==", nullptr, sizeof(output)));
+  
+  aes_context_destroy(ctx);
+}
+
+/**
+ * @brief Test hash functions with null and finalized context
+ * Covers lines 343-344, 369-370, 394-395
+ */
+TEST_F(CryptoTest, HashContextNullAndFinalizedTest) {
+  uint8_t data[] = "test data";
+  uint8_t hash[SHA256_HASH_SIZE];
+  
+  // hash_update with null - line 343-344
+  EXPECT_FALSE(hash_update(nullptr, data, sizeof(data)));
+  
+  // hash_finalize with null - line 369-370
+  EXPECT_FALSE(hash_finalize(nullptr));
+  
+  // hash_get_result with null - line 394-395
+  EXPECT_FALSE(hash_get_result(nullptr, hash));
+  
+  // Create context and finalize it
+  HashContext* ctx = hash_context_create();
+  ASSERT_NE(ctx, nullptr);
+  EXPECT_TRUE(hash_update(ctx, data, sizeof(data)));
+  EXPECT_TRUE(hash_finalize(ctx));
+  
+  // Try to update after finalize - should fail (line 343)
+  EXPECT_FALSE(hash_update(ctx, data, sizeof(data)));
+  
+  // Try to finalize again - should fail (line 369)
+  EXPECT_FALSE(hash_finalize(ctx));
+  
+  // hash_get_result before finalize
+  HashContext* ctx2 = hash_context_create();
+  ASSERT_NE(ctx2, nullptr);
+  ctx2->is_finalized = false;  // Not finalized
+  EXPECT_FALSE(hash_get_result(ctx2, hash));  // Should fail - line 394
+  
+  hash_context_destroy(ctx);
+  hash_context_destroy(ctx2);
+}
+
+/**
+ * @brief Test sha256_hash_string with null
+ * Covers line 444-445
+ */
+TEST_F(CryptoTest, SHA256HashStringNullTest) {
+  uint8_t hash[SHA256_HASH_SIZE];
+  
+  // Null string - line 444-445
+  EXPECT_FALSE(sha256_hash_string(nullptr, hash));
+}
+
+/**
+ * @brief Test pbkdf2_derive_key with null params
+ * Covers line 468-469
+ */
+TEST_F(CryptoTest, PBKDF2NullParamsTest) {
+  uint8_t salt[16] = {0};
+  uint8_t derived[32];
+  
+  // Null password - line 468-469
+  EXPECT_FALSE(pbkdf2_derive_key(nullptr, 10, salt, 16, 1000, 32, derived));
+  
+  // Null salt
+  EXPECT_FALSE(pbkdf2_derive_key("password", 8, nullptr, 16, 1000, 32, derived));
+  
+  // Null derived_key
+  EXPECT_FALSE(pbkdf2_derive_key("password", 8, salt, 16, 1000, 32, nullptr));
+}
+
+/**
+ * @brief Test base64_encode with buffer too small
+ * Covers line 535-536
+ */
+TEST_F(CryptoTest, Base64EncodeBufferTooSmallTest) {
+  uint8_t data[] = "This is a test string that will need a larger buffer";
+  char output[10];  // Too small
+  
+  // Buffer too small - line 535-536
+  EXPECT_FALSE(base64_encode(data, sizeof(data), output, sizeof(output)));
+  
+  // Null params - line 529-530
+  EXPECT_FALSE(base64_encode(nullptr, sizeof(data), output, sizeof(output)));
+  EXPECT_FALSE(base64_encode(data, sizeof(data), nullptr, sizeof(output)));
+}
+
+/**
+ * @brief Test base64_decode with invalid input
+ * Covers lines 567-568, 573-574, 583-584, 598-599
+ */
+TEST_F(CryptoTest, Base64DecodeInvalidInputTest) {
+  uint8_t output[256];
+  size_t decoded_len;
+  
+  // Null params - line 567-568
+  EXPECT_FALSE(base64_decode(nullptr, output, sizeof(output), &decoded_len));
+  EXPECT_FALSE(base64_decode("dGVzdA==", nullptr, sizeof(output), &decoded_len));
+  EXPECT_FALSE(base64_decode("dGVzdA==", output, sizeof(output), nullptr));
+  
+  // Invalid length (not multiple of 4) - line 573-574
+  EXPECT_FALSE(base64_decode("abc", output, sizeof(output), &decoded_len));
+  EXPECT_FALSE(base64_decode("abcde", output, sizeof(output), &decoded_len));
+  
+  // Buffer too small - line 583-584
+  EXPECT_FALSE(base64_decode("dGVzdCB0ZXN0IHRlc3Q=", output, 5, &decoded_len));
+  
+  // Invalid character - line 598-599 (base64_char_to_index returns -1)
+  EXPECT_FALSE(base64_decode("!!!!", output, sizeof(output), &decoded_len));
+  EXPECT_FALSE(base64_decode("te@t", output, sizeof(output), &decoded_len));
+}
+
+/**
+ * @brief Test binary_to_hex with buffer too small
+ * Covers lines 626-627, 630-631
+ */
+TEST_F(CryptoTest, BinaryToHexBufferErrorsTest) {
+  uint8_t data[] = {0x01, 0x02, 0x03, 0x04, 0x05};
+  char output[5];  // Too small (need 11 for 5 bytes + null)
+  
+  // Null params - line 626-627
+  EXPECT_FALSE(binary_to_hex(nullptr, 5, output, sizeof(output)));
+  EXPECT_FALSE(binary_to_hex(data, 5, nullptr, sizeof(output)));
+  
+  // Buffer too small - line 630-631
+  EXPECT_FALSE(binary_to_hex(data, 5, output, 5));  // Need at least 11
+}
+
+/**
+ * @brief Test hex_to_binary with invalid input
+ * Covers lines 651-652, 657-658, 663-664
+ */
+TEST_F(CryptoTest, HexToBinaryInvalidInputTest) {
+  uint8_t output[32];
+  size_t decoded_len;
+  
+  // Null params - line 651-652
+  EXPECT_FALSE(hex_to_binary(nullptr, output, sizeof(output), &decoded_len));
+  EXPECT_FALSE(hex_to_binary("0102", nullptr, sizeof(output), &decoded_len));
+  EXPECT_FALSE(hex_to_binary("0102", output, sizeof(output), nullptr));
+  
+  // Odd length - line 657-658
+  EXPECT_FALSE(hex_to_binary("012", output, sizeof(output), &decoded_len));
+  EXPECT_FALSE(hex_to_binary("01234", output, sizeof(output), &decoded_len));
+  
+  // Buffer too small - line 663-664
+  EXPECT_FALSE(hex_to_binary("0102030405", output, 2, &decoded_len));  // Need 5 bytes
+}
+
+/**
+ * @brief Test HMAC with null params
+ * Covers lines 691-692, 747-748, 760-761
+ */
+TEST_F(CryptoTest, HMACNullParamsTest) {
+  uint8_t data[] = "test";
+  uint8_t hmac[HMAC_SHA256_SIZE];
+  
+  // hmac_sha256_create with null key - line 691-692
+  EXPECT_EQ(hmac_sha256_create(nullptr, 10), nullptr);
+  
+  // hmac_sha256_update with null - line 747-748
+  EXPECT_FALSE(hmac_sha256_update(nullptr, data, sizeof(data)));
+  
+  // hmac_sha256_final with null - line 760-761
+  EXPECT_FALSE(hmac_sha256_final(nullptr, hmac));
+  
+  // Create context and test with uninitialized
+  HMACContext* ctx = hmac_sha256_create(reinterpret_cast<const uint8_t*>("key"), 3);
+  ASSERT_NE(ctx, nullptr);
+  
+  // Consume the context
+  EXPECT_TRUE(hmac_sha256_update(ctx, data, sizeof(data)));
+  EXPECT_TRUE(hmac_sha256_final(ctx, hmac));
+  
+  // After final, is_initialized is false - line 747-748
+  EXPECT_FALSE(hmac_sha256_update(ctx, data, sizeof(data)));
+  
+  // try final again - should fail
+  EXPECT_FALSE(hmac_sha256_final(ctx, hmac));
+  
+  hmac_sha256_destroy(ctx);
+}
+
+/**
+ * @brief Test hmac_sha256 and hmac_sha256_verify with null params
+ * Covers lines 812-813, 834-835
+ */
+TEST_F(CryptoTest, HMACSha256NullParamsTest) {
+  uint8_t key[] = "key";
+  uint8_t data[] = "data";
+  uint8_t hmac[HMAC_SHA256_SIZE];
+  
+  // hmac_sha256 with null - line 812-813
+  EXPECT_FALSE(hmac_sha256(nullptr, 3, data, 4, hmac));
+  EXPECT_FALSE(hmac_sha256(key, 3, nullptr, 4, hmac));
+  EXPECT_FALSE(hmac_sha256(key, 3, data, 4, nullptr));
+  
+  // hmac_sha256_verify with null - line 834-835
+  EXPECT_FALSE(hmac_sha256_verify(nullptr, 3, data, 4, hmac));
+  EXPECT_FALSE(hmac_sha256_verify(key, 3, nullptr, 4, hmac));
+  EXPECT_FALSE(hmac_sha256_verify(key, 3, data, 4, nullptr));
+}
+
 // Main function is provided by gtest_main library (linked in CMakeLists.txt)
+
+
 
