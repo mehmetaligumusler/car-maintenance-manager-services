@@ -1,4 +1,5 @@
-﻿# Car Maintenance Manager Services Application
+[![CMake Build Matrix](https://github.com/mehmetaligumusler/cen429-2025-2026-12-mehmetali-gumusler-cpp/actions/workflows/cpp6.yml/badge.svg)](https://github.com/mehmetaligumusler/cen429-2025-2026-12-mehmetali-gumusler-cpp/actions/workflows/cpp6.yml)
+ # Car Maintenance Manager Services Application
 
 ## Overview
 
