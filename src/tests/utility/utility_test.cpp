@@ -2590,6 +2590,138 @@ TEST_F(DynamicAssetTest, HmacKeyAssetTest) {
   EXPECT_EQ(0, memcmp(hmac_key, retrieved_key, sizeof(hmac_key)));
 }
 
+// ==================== DYNAMIC ASSET ERROR PATH TESTS ====================
+
+/**
+ * @brief Test null parameter checks for dynamic asset functions
+ */
+TEST_F(DynamicAssetTest, NullParameterChecksTest) {
+  // register_dynamic_asset with null asset_id - should return false
+  const char* test_data = "test";
+  EXPECT_FALSE(register_dynamic_asset(nullptr, ASSET_SESSION_TOKEN,
+                                       test_data, strlen(test_data), 
+                                       PROTECTION_BASIC, 24))
+      << "register_dynamic_asset with null asset_id should fail";
+  
+  // register_dynamic_asset with null data - should return false
+  EXPECT_FALSE(register_dynamic_asset("test_asset", ASSET_SESSION_TOKEN,
+                                       nullptr, 10, PROTECTION_BASIC, 24))
+      << "register_dynamic_asset with null data should fail";
+  
+  // register_dynamic_asset with zero data_len - should return false
+  EXPECT_FALSE(register_dynamic_asset("test_asset", ASSET_SESSION_TOKEN,
+                                       test_data, 0, PROTECTION_BASIC, 24))
+      << "register_dynamic_asset with zero length should fail";
+  
+  // retrieve_dynamic_asset with null asset_id
+  char buffer[256];
+  size_t len = sizeof(buffer);
+  EXPECT_FALSE(retrieve_dynamic_asset(nullptr, buffer, &len))
+      << "retrieve_dynamic_asset with null asset_id should fail";
+  
+  // retrieve_dynamic_asset with null data buffer
+  EXPECT_FALSE(retrieve_dynamic_asset("test_asset", nullptr, &len))
+      << "retrieve_dynamic_asset with null data should fail";
+  
+  // retrieve_dynamic_asset with null len pointer
+  EXPECT_FALSE(retrieve_dynamic_asset("test_asset", buffer, nullptr))
+      << "retrieve_dynamic_asset with null len should fail";
+  
+  // update_dynamic_asset with null parameters
+  EXPECT_FALSE(update_dynamic_asset(nullptr, test_data, strlen(test_data)))
+      << "update_dynamic_asset with null asset_id should fail";
+  
+  EXPECT_FALSE(update_dynamic_asset("test_asset", nullptr, 10))
+      << "update_dynamic_asset with null data should fail";
+  
+  EXPECT_FALSE(update_dynamic_asset("test_asset", test_data, 0))
+      << "update_dynamic_asset with zero length should fail";
+  
+  // remove_dynamic_asset with null
+  EXPECT_FALSE(remove_dynamic_asset(nullptr))
+      << "remove_dynamic_asset with null should fail";
+  
+  // get_asset_metadata with null parameters
+  DynamicAsset asset;
+  memset(&asset, 0, sizeof(asset));
+  EXPECT_FALSE(get_asset_metadata(nullptr, &asset))
+      << "get_asset_metadata with null asset_id should fail";
+  EXPECT_FALSE(get_asset_metadata("test_asset", nullptr))
+      << "get_asset_metadata with null asset should fail";
+  
+  // refresh_asset_expiration with null
+  EXPECT_FALSE(refresh_asset_expiration(nullptr, 3600))
+      << "refresh_asset_expiration with null should fail";
+}
+
+/**
+ * @brief Test asset not found error paths
+ */
+TEST_F(DynamicAssetTest, AssetNotFoundTest) {
+  // Try to retrieve non-existent asset
+  char buffer[256];
+  size_t len = sizeof(buffer);
+  EXPECT_FALSE(retrieve_dynamic_asset("nonexistent_asset", buffer, &len))
+      << "Retrieving non-existent asset should fail";
+  
+  // Try to update non-existent asset
+  const char* data = "test";
+  EXPECT_FALSE(update_dynamic_asset("nonexistent_asset", data, strlen(data)))
+      << "Updating non-existent asset should fail";
+  
+  // Try to remove non-existent asset
+  EXPECT_FALSE(remove_dynamic_asset("nonexistent_asset"))
+      << "Removing non-existent asset should fail";
+  
+  // Try to get metadata for non-existent asset
+  DynamicAsset asset;
+  memset(&asset, 0, sizeof(asset));
+  EXPECT_FALSE(get_asset_metadata("nonexistent_asset", &asset))
+      << "Getting metadata for non-existent asset should fail";
+  
+  // Try to refresh expiration for non-existent asset
+  EXPECT_FALSE(refresh_asset_expiration("nonexistent_asset", 3600))
+      << "Refreshing expiration for non-existent asset should fail";
+}
+
+/**
+ * @brief Test duplicate asset registration error
+ */
+TEST_F(DynamicAssetTest, DuplicateAssetTest) {
+  const char* test_data = "test data";
+  
+  // Register first time - should succeed
+  EXPECT_TRUE(register_dynamic_asset("duplicate_test", ASSET_SESSION_TOKEN,
+                                      test_data, strlen(test_data),
+                                      PROTECTION_BASIC, 24));
+  
+  // Try to register same asset again - should fail
+  EXPECT_FALSE(register_dynamic_asset("duplicate_test", ASSET_SESSION_TOKEN,
+                                       test_data, strlen(test_data),
+                                       PROTECTION_BASIC, 24))
+      << "Registering duplicate asset should fail";
+  
+  // Cleanup
+  remove_dynamic_asset("duplicate_test");
+}
+
+/**
+ * @brief Test asset data size limit
+ */
+TEST_F(DynamicAssetTest, DataSizeLimitTest) {
+  // Try to register asset with data larger than MAX_ASSET_DATA_SIZE
+  // MAX_ASSET_DATA_SIZE is typically 64KB or similar
+  const size_t huge_size = 1024 * 1024;  // 1MB - should be over limit
+  char* huge_data = new char[huge_size];
+  memset(huge_data, 0x42, huge_size);
+  
+  EXPECT_FALSE(register_dynamic_asset("huge_asset", ASSET_SESSION_TOKEN,
+                                       huge_data, huge_size, PROTECTION_BASIC, 24))
+      << "Registering asset with data over limit should fail";
+  
+  delete[] huge_data;
+}
+
 // ==================== Code Obfuscation Tests ====================
 
 /**
