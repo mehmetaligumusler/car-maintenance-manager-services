@@ -3830,7 +3830,7 @@ TEST_F(CryptoTest, HMACSha256NullParamsTest) {
  * @brief Test complete RSA key generation workflow
  * This is a slow test but covers lines 867-1197 (BigNum and RSA key generation)
  */
-TEST_F(CryptoTest, DISABLED_RSAFullKeyGenerationTest) {
+TEST_F(CryptoTest, RSAFullKeyGenerationTest) {
   RSAKeyPair keypair;
   memset(&keypair, 0, sizeof(keypair));
   
@@ -3947,7 +3947,7 @@ TEST_F(CryptoTest, DISABLED_RSASignVerifyFullTest) {
  * @brief Test RSA PEM export/import with generated keypair
  * Covers lines 1496-1602
  */
-TEST_F(CryptoTest, DISABLED_RSAPEMExportImportFullTest) {
+TEST_F(CryptoTest, RSAPEMExportImportFullTest) {
   RSAKeyPair keypair;
   memset(&keypair, 0, sizeof(keypair));
   

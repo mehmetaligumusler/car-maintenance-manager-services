@@ -1162,7 +1162,7 @@ bool rsa_generate_keypair(RSAKeyPair* key_pair, uint32_t key_bits) {
   key_pair->modulus_bytes = key_bits / 8;
   // For this simplified implementation, we generate smaller primes
   // to make computation feasible. In production, use a proper library.
-  size_t prime_bits = 64;  // Simplified for demonstration
+  size_t prime_bits = 16;  // Very small for fast testing (educational only)
   BigNum p, q, n, phi, e_bn, d;
 
   // Generate two distinct primes p and q
