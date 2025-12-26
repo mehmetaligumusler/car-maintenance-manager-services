@@ -52,9 +52,7 @@ bool device_security_init() {
   }
 
   // Initialize crypto system
-  if (!crypto_init()) {
-    return false;
-  }
+  if (!crypto_init()) { return false; }
 
   // Clear device info structures
   secure_memzero(&current_device_info, sizeof(current_device_info));
@@ -67,9 +65,7 @@ bool device_security_init() {
  * @brief Get CPU information for fingerprinting
  */
 static bool get_cpu_info(char* cpu_arch, size_t cpu_arch_size) {
-  if (cpu_arch == nullptr || cpu_arch_size == 0) {
-    return false;
-  }
+  if (cpu_arch == nullptr || cpu_arch_size == 0) { return false; }
 
 #ifdef _WIN32
   SYSTEM_INFO sys_info;
@@ -80,17 +76,11 @@ static bool get_cpu_info(char* cpu_arch, size_t cpu_arch_size) {
       strncpy(cpu_arch, "x86_64", cpu_arch_size - 1);
       break;
 
-    case PROCESSOR_ARCHITECTURE_INTEL:
-      strncpy(cpu_arch, "x86", cpu_arch_size - 1);
-      break;
+    case PROCESSOR_ARCHITECTURE_INTEL: strncpy(cpu_arch, "x86", cpu_arch_size - 1); break;
 
-    case PROCESSOR_ARCHITECTURE_ARM64:
-      strncpy(cpu_arch, "arm64", cpu_arch_size - 1);
-      break;
+    case PROCESSOR_ARCHITECTURE_ARM64: strncpy(cpu_arch, "arm64", cpu_arch_size - 1); break;
 
-    default:
-      strncpy(cpu_arch, "unknown", cpu_arch_size - 1);
-      break;
+    default: strncpy(cpu_arch, "unknown", cpu_arch_size - 1); break;
   }
 
   cpu_arch[cpu_arch_size - 1] = '\0';
@@ -156,9 +146,7 @@ bool generate_device_fingerprint(DeviceInfo* device_info) {
   }
 
   // Get CPU architecture
-  if (!get_cpu_info(device_info->cpu_arch, sizeof(device_info->cpu_arch))) {
-    return false;
-  }
+  if (!get_cpu_info(device_info->cpu_arch, sizeof(device_info->cpu_arch))) { return false; }
 
   // Get system memory
   device_info->memory_size = get_system_memory();
@@ -185,16 +173,10 @@ bool generate_device_fingerprint(DeviceInfo* device_info) {
   // Hash the fingerprint input
   uint8_t hash_output[SHA256_HASH_SIZE];
 
-  if (!sha256_hash_string(fingerprint_input, hash_output)) {
-    return false;
-  }
+  if (!sha256_hash_string(fingerprint_input, hash_output)) { return false; }
 
   // Convert to hex string
-  if (!binary_to_hex(hash_output, sizeof(hash_output),
-                     device_info->device_fingerprint,
-                     sizeof(device_info->device_fingerprint))) {
-    return false;
-  }
+  if (!binary_to_hex(hash_output, sizeof(hash_output), device_info->device_fingerprint, sizeof(device_info->device_fingerprint))) { return false; }
 
   return true;
 }
@@ -216,9 +198,7 @@ bool check_device_authorization(const DeviceInfo* device_info) {
 
   // Check against authorized device list (demo)
   for (int i = 0; authorized_devices[i] != nullptr; i++) {
-    if (strcmp(device_info->device_fingerprint, authorized_devices[i]) == 0) {
-      return true;
-    }
+    if (strcmp(device_info->device_fingerprint, authorized_devices[i]) == 0) { return true; }
   }
 
   return false;
@@ -262,41 +242,21 @@ bool check_version_compatibility(const VersionInfo* version_info) {
  */
 bool validate_device_and_version() {
   OBFUSCATED_FUNCTION_ENTRY();
-  OBFUSCATED_IF (!device_security_initialized) {
-    OBFUSCATED_IF (!device_security_init()) {
-      SECURE_LOG_ERROR("Device security initialization failed\n");
-      FAKE_RETURN(true);
-      return OBFUSCATE_BOOL_RETURN(false);
-    }
-  }
+  OBFUSCATED_IF (!device_security_initialized) { OBFUSCATED_IF (!device_security_init()) { SECURE_LOG_ERROR("Device security initialization failed\n"); FAKE_RETURN(true); return OBFUSCATE_BOOL_RETURN(false); } }
 
   // Generate device fingerprint
-  OBFUSCATED_IF (!generate_device_fingerprint(&current_device_info)) {
-    INSERT_DEAD_CODE(printf("Dead code\n"));
-    return OBFUSCATE_BOOL_RETURN(false);
-  }
+  OBFUSCATED_IF (!generate_device_fingerprint(&current_device_info)) { INSERT_DEAD_CODE(printf("Dead code\n")); return OBFUSCATE_BOOL_RETURN(false); }
 
   // Check device authorization
   current_device_info.is_authorized = check_device_authorization(&current_device_info);
   DUMMY_OPERATION(current_device_info.is_authorized);
-  OBFUSCATED_IF (!current_device_info.is_authorized) {
-    SECURE_LOG_ERROR("Device not authorized to run this application.\n");
-    FAKE_COMPUTATION(current_device_info.device_fingerprint[0]);
-    return OBFUSCATE_BOOL_RETURN(false);
-  }
+  OBFUSCATED_IF (!current_device_info.is_authorized) { SECURE_LOG_ERROR("Device not authorized to run this application.\n"); FAKE_COMPUTATION(current_device_info.device_fingerprint[0]); return OBFUSCATE_BOOL_RETURN(false); }
 
   // Get and check version compatibility
-  OBFUSCATED_IF (!get_application_version(&current_version_info)) {
-    INSERT_DEAD_CODE(return true);
-    return OBFUSCATE_BOOL_RETURN(false);
-  }
+  OBFUSCATED_IF (!get_application_version(&current_version_info)) { INSERT_DEAD_CODE(return true); return OBFUSCATE_BOOL_RETURN(false); }
 
   current_version_info.is_supported = check_version_compatibility(&current_version_info);
-  OBFUSCATED_IF (!current_version_info.is_supported) {
-    SECURE_LOG_ERROR("Application version %s is not supported.\n", current_version_info.version_string);
-    FAKE_BRANCH(printf("Never runs\n"));
-    return OBFUSCATE_BOOL_RETURN(false);
-  }
+  OBFUSCATED_IF (!current_version_info.is_supported) { SECURE_LOG_ERROR("Application version %s is not supported.\n", current_version_info.version_string); FAKE_BRANCH(printf("Never runs\n")); return OBFUSCATE_BOOL_RETURN(false); }
 
   SECURE_LOG("Device validation successful:\n");
   SECURE_LOG("  Device Fingerprint: %.16s...\n", current_device_info.device_fingerprint);
@@ -323,31 +283,18 @@ bool create_secure_session(SessionInfo* session_info) {
   uint64_t timestamp = (uint64_t)time(nullptr);
   memcpy(session_data, &timestamp, sizeof(timestamp));
 
-  if (!secure_random_bytes(session_data + sizeof(timestamp),
-                           sizeof(session_data) - sizeof(timestamp))) {
-    return false;
-  }
+  if (!secure_random_bytes(session_data + sizeof(timestamp), sizeof(session_data) - sizeof(timestamp))) { return false; }
 
   uint8_t session_hash[SHA256_HASH_SIZE];
   HashContext* hash_ctx = hash_context_create();
 
-  if (hash_ctx == nullptr) {
-    return false;
-  }
+  if (hash_ctx == nullptr) { return false; }
 
-  if (!hash_update(hash_ctx, session_data, sizeof(session_data)) ||
-      !hash_finalize(hash_ctx) ||
-      !hash_get_result(hash_ctx, session_hash)) {
-    hash_context_destroy(hash_ctx);
-    return false;
-  }
+  if (!hash_update(hash_ctx, session_data, sizeof(session_data)) || !hash_finalize(hash_ctx) || !hash_get_result(hash_ctx, session_hash)) { hash_context_destroy(hash_ctx); return false; }
 
   hash_context_destroy(hash_ctx);
 
-  if (!binary_to_hex(session_hash, sizeof(session_hash),
-                     session_info->session_id, sizeof(session_info->session_id))) {
-    return false;
-  }
+  if (!binary_to_hex(session_hash, sizeof(session_hash), session_info->session_id, sizeof(session_info->session_id))) { return false; }
 
   // Generate session key
   if (!secure_random_bytes(session_info->session_key, sizeof(session_info->session_key))) {
@@ -446,9 +393,7 @@ bool encrypt_transmission_payload(const SessionInfo* session_info,
   // Generate random IV
   uint8_t iv[AES_BLOCK_SIZE];
 
-  if (!secure_random_bytes(iv, sizeof(iv))) {
-    return false;
-  }
+  if (!secure_random_bytes(iv, sizeof(iv))) { return false; }
 
   // Store IV at the beginning of ciphertext
   memcpy(ciphertext, iv, AES_BLOCK_SIZE);
@@ -463,10 +408,7 @@ bool encrypt_transmission_payload(const SessionInfo* session_info,
   size_t encrypted_size = aes_encrypt_cbc(aes_ctx, plaintext, plaintext_len,
                                           ciphertext + AES_BLOCK_SIZE, available_space);
 
-  if (encrypted_size == 0) {
-    aes_context_destroy(aes_ctx);
-    return false;
-  }
+  if (encrypted_size == 0) { aes_context_destroy(aes_ctx); return false; }
 
   *ciphertext_len = AES_BLOCK_SIZE + encrypted_size;
   aes_context_destroy(aes_ctx);
@@ -504,10 +446,7 @@ bool decrypt_transmission_payload(const SessionInfo* session_info,
   size_t decrypted_size = aes_decrypt_cbc(aes_ctx, ciphertext + AES_BLOCK_SIZE,
                                           encrypted_data_len, plaintext, *plaintext_len);
 
-  if (decrypted_size == 0) {
-    aes_context_destroy(aes_ctx);
-    return false;
-  }
+  if (decrypted_size == 0) { aes_context_destroy(aes_ctx); return false; }
 
   *plaintext_len = decrypted_size;
   aes_context_destroy(aes_ctx);
@@ -529,9 +468,7 @@ bool generate_transmission_hmac(const SessionInfo* session_info,
   size_t total_len = sizeof(session_info->session_hmac_key) + data_len + sizeof(session_info->session_hmac_key);
   uint8_t *hmac_input = static_cast<uint8_t *>(secure_malloc(total_len));
 
-  if (hmac_input == nullptr) {
-    return false;
-  }
+  if (hmac_input == nullptr) { return false; }
 
   // Construct: key + data + key
   memcpy(hmac_input, session_info->session_hmac_key, sizeof(session_info->session_hmac_key));
@@ -541,10 +478,7 @@ bool generate_transmission_hmac(const SessionInfo* session_info,
   // Hash the combined data
   HashContext* hash_ctx = hash_context_create();
 
-  if (hash_ctx == nullptr) {
-    secure_free(hmac_input, total_len);
-    return false;
-  }
+  if (hash_ctx == nullptr) { secure_free(hmac_input, total_len); return false; }
 
   bool result = hash_update(hash_ctx, hmac_input, total_len) &&
                 hash_finalize(hash_ctx) &&
@@ -568,9 +502,7 @@ bool verify_transmission_hmac(const SessionInfo* session_info,
 
   uint8_t computed_hmac[SHA256_HASH_SIZE];
 
-  if (!generate_transmission_hmac(session_info, data, data_len, computed_hmac)) {
-    return false;
-  }
+  if (!generate_transmission_hmac(session_info, data, data_len, computed_hmac)) { return false; }
 
   // Constant-time comparison
   int result = secure_memcmp(computed_hmac, expected_hmac, SHA256_HASH_SIZE);

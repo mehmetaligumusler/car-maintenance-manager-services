@@ -149,6 +149,7 @@ class CarMaintenanceTest : public ::testing::Test {
 #include "menu_test.cpp"
 #include "security_test.cpp"
 #include "transmission_security_test.cpp"
+#include "transmission_test.cpp"
 #include "wrapper_functions_test.cpp"
 #include "console_io_test.cpp"
 #include "service_history_console_io_test.cpp"

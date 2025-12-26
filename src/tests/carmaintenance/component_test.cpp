@@ -594,3 +594,394 @@ TEST_F(CarMaintenanceTest, Component_ClearThenVerifyEmpty_StateReset) {
   // Assert - After clear, state should be reset
   SUCCEED() << "State cleared and reset successfully";
 }
+
+// ----------------------------------------------------------------------------
+// TEST GROUP 5: Console I/O Functions Coverage Tests
+// These tests aim to increase coverage for add/delete/update/view functions
+// ----------------------------------------------------------------------------
+
+/**
+ * @brief Test add_component_status via simulated input
+ * @test Verifies add_component_status function executes correctly
+ */
+TEST_F(CarMaintenanceTest, Component_AddViaConsole_Succeeds) {
+  // Arrange - Simulate user input for component name and status
+  simulateUserInput("TestComponent\nGood\n");
+  // Act
+  add_component_status();
+  // Assert - Function should complete and add component
+  SUCCEED() << "add_component_status completed";
+}
+
+/**
+ * @brief Test delete_component_status via simulated input
+ * @test Verifies delete_component_status function executes correctly
+ */
+TEST_F(CarMaintenanceTest, Component_DeleteViaConsole_Succeeds) {
+  // Arrange - First add a component
+  db_add_component("DeleteMe", "Good");
+  load_components_from_file();
+  // Simulate user input for component name to delete
+  simulateUserInput("DeleteMe\n");
+  // Act
+  delete_component_status();
+  // Assert
+  SUCCEED() << "delete_component_status completed";
+}
+
+/**
+ * @brief Test delete_component_status for non-existent component
+ * @test Verifies delete function handles missing component gracefully
+ */
+TEST_F(CarMaintenanceTest, Component_DeleteViaConsole_NonExistent_HandlesGracefully) {
+  // Arrange - Simulate user input for non-existent component
+  simulateUserInput("NonExistentComponent\n");
+  // Act
+  delete_component_status();
+  // Assert - Should handle gracefully without crash
+  SUCCEED() << "delete_component_status handled non-existent component";
+}
+
+/**
+ * @brief Test update_component_status via simulated input
+ * @test Verifies update_component_status function executes correctly
+ */
+TEST_F(CarMaintenanceTest, Component_UpdateViaConsole_Succeeds) {
+  // Arrange - First add a component
+  db_add_component("UpdateMe", "Old");
+  load_components_from_file();
+  // Simulate user input for component name and new status
+  simulateUserInput("UpdateMe\nNew\n");
+  // Act
+  update_component_status();
+  // Assert
+  SUCCEED() << "update_component_status completed";
+}
+
+/**
+ * @brief Test update_component_status for non-existent component
+ * @test Verifies update function handles missing component gracefully
+ */
+TEST_F(CarMaintenanceTest, Component_UpdateViaConsole_NonExistent_HandlesGracefully) {
+  // Arrange - Simulate user input for non-existent component
+  simulateUserInput("NonExistentComponent\nNewStatus\n");
+  // Act
+  update_component_status();
+  // Assert - Should handle gracefully without crash
+  SUCCEED() << "update_component_status handled non-existent component";
+}
+
+/**
+ * @brief Test view_component_status with empty list
+ * @test Verifies view function handles empty component list
+ */
+TEST_F(CarMaintenanceTest, Component_ViewEmpty_DisplaysNoComponents) {
+  // Arrange - Clear components
+  secure_clear_components();
+  // Act
+  testing::internal::CaptureStdout();
+  view_component_status();
+  std::string output = testing::internal::GetCapturedStdout();
+  // Assert - Should show "No components available" message
+  EXPECT_TRUE(output.find("No components") != std::string::npos ||
+              output.find("no components") != std::string::npos)
+    << "Should display no components message";
+}
+
+/**
+ * @brief Test view_component_status with populated list
+ * @test Verifies view function displays all components
+ */
+TEST_F(CarMaintenanceTest, Component_ViewPopulated_DisplaysAll) {
+  // Arrange - Add components and load them
+  db_add_component("Engine", "Good");
+  db_add_component("Brakes", "Fair");
+  db_add_component("Wheels", "New");
+  load_components_from_file();
+  // Act
+  testing::internal::CaptureStdout();
+  view_component_status();
+  std::string output = testing::internal::GetCapturedStdout();
+  // Assert - Should display components
+  EXPECT_TRUE(output.find("Engine") != std::string::npos) << "Should display Engine";
+  EXPECT_TRUE(output.find("Brakes") != std::string::npos) << "Should display Brakes";
+  EXPECT_TRUE(output.find("Wheels") != std::string::npos) << "Should display Wheels";
+}
+
+/**
+ * @brief Test add_component_status multiple times
+ * @test Verifies multiple components can be added via console
+ */
+TEST_F(CarMaintenanceTest, Component_AddViaConsole_Multiple) {
+  // Arrange & Act - Add first component
+  simulateUserInput("Part1\nGood\n");
+  add_component_status();
+  
+  // Add second component
+  simulateUserInput("Part2\nFair\n");
+  add_component_status();
+  
+  // Add third component
+  simulateUserInput("Part3\nPoor\n");
+  add_component_status();
+  
+  // Assert - Verify components were added
+  struct MockComponent {
+    int id;
+    char name[50];
+    char status[20];
+  };
+  MockComponent components[10];
+  int count = db_load_components(components, 10);
+  EXPECT_EQ(count, 3) << "Should have 3 components";
+}
+
+/**
+ * @brief Test add, update, then view workflow
+ * @test Verifies complete CRUD workflow
+ */
+TEST_F(CarMaintenanceTest, Component_FullWorkflow_AddUpdateView) {
+  // Add component
+  simulateUserInput("Workflow\nInitial\n");
+  add_component_status();
+  
+  // Update component
+  simulateUserInput("Workflow\nUpdated\n");
+  update_component_status();
+  
+  // View components
+  testing::internal::CaptureStdout();
+  view_component_status();
+  std::string output = testing::internal::GetCapturedStdout();
+  
+  // Assert
+  EXPECT_TRUE(output.find("Workflow") != std::string::npos)
+    << "Should display the added component";
+}
+
+/**
+ * @brief Test delete then view shows empty
+ * @test Verifies delete removes component from view
+ */
+TEST_F(CarMaintenanceTest, Component_DeleteThenView_ShowsEmpty) {
+  // Arrange - Add a component
+  db_add_component("ToDelete", "Good");
+  load_components_from_file();
+  
+  // Delete the component
+  simulateUserInput("ToDelete\n");
+  delete_component_status();
+  
+  // View - should show no components (or not show the deleted one)
+  testing::internal::CaptureStdout();
+  view_component_status();
+  std::string output = testing::internal::GetCapturedStdout();
+  
+  // Assert - "ToDelete" should not appear or list should be empty
+  EXPECT_TRUE(output.find("ToDelete") == std::string::npos ||
+              output.find("No components") != std::string::npos)
+    << "Deleted component should not appear";
+}
+
+// ============================================================================
+// TEST GROUP 6: Coverage Improvement Tests for component_status.cpp
+// ============================================================================
+
+/**
+ * @brief Test delete component shifts array correctly - middle element
+ * @test Covers array shift loop in delete_component_status (lines with for loop)
+ */
+TEST_F(CarMaintenanceTest, Component_Delete_MiddleElement_ShiftsArray) {
+  // Arrange - Add 3 components
+  db_add_component("First", "Good");
+  db_add_component("Middle", "Fair");
+  db_add_component("Last", "Excellent");
+  load_components_from_file();
+  
+  // Verify 3 components loaded
+  testing::internal::CaptureStdout();
+  view_component_status();
+  std::string before = testing::internal::GetCapturedStdout();
+  EXPECT_TRUE(before.find("First") != std::string::npos);
+  EXPECT_TRUE(before.find("Middle") != std::string::npos);
+  EXPECT_TRUE(before.find("Last") != std::string::npos);
+  
+  // Act - Delete middle component
+  simulateUserInput("Middle\n");
+  delete_component_status();
+  
+  // Assert - View remaining components
+  testing::internal::CaptureStdout();
+  view_component_status();
+  std::string after = testing::internal::GetCapturedStdout();
+  EXPECT_TRUE(after.find("First") != std::string::npos) << "First should remain";
+  EXPECT_TRUE(after.find("Middle") == std::string::npos) << "Middle should be deleted";
+  EXPECT_TRUE(after.find("Last") != std::string::npos) << "Last should remain";
+}
+
+/**
+ * @brief Test delete component shifts array - first element
+ * @test Covers shift loop when deleting first element
+ */
+TEST_F(CarMaintenanceTest, Component_Delete_FirstElement_ShiftsAll) {
+  // Arrange
+  db_add_component("A_First", "Status1");
+  db_add_component("B_Second", "Status2");
+  db_add_component("C_Third", "Status3");
+  db_add_component("D_Fourth", "Status4");
+  load_components_from_file();
+  
+  // Act - Delete first
+  simulateUserInput("A_First\n");
+  delete_component_status();
+  
+  // Assert
+  testing::internal::CaptureStdout();
+  view_component_status();
+  std::string output = testing::internal::GetCapturedStdout();
+  EXPECT_TRUE(output.find("A_First") == std::string::npos) << "First should be deleted";
+  EXPECT_TRUE(output.find("B_Second") != std::string::npos) << "Second should remain";
+  EXPECT_TRUE(output.find("C_Third") != std::string::npos) << "Third should remain";
+  EXPECT_TRUE(output.find("D_Fourth") != std::string::npos) << "Fourth should remain";
+}
+
+/**
+ * @brief Test delete all components one by one
+ * @test Covers multiple iterations of the shift loop
+ */
+TEST_F(CarMaintenanceTest, Component_Delete_AllOneByOne_AllRemoved) {
+  // Arrange
+  db_add_component("Del1", "Status");
+  db_add_component("Del2", "Status");
+  db_add_component("Del3", "Status");
+  load_components_from_file();
+  
+  // Act - Delete all one by one
+  simulateUserInput("Del1\n");
+  delete_component_status();
+  simulateUserInput("Del2\n");
+  delete_component_status();
+  simulateUserInput("Del3\n");
+  delete_component_status();
+  
+  // Assert - Should show no components
+  testing::internal::CaptureStdout();
+  view_component_status();
+  std::string output = testing::internal::GetCapturedStdout();
+  EXPECT_TRUE(output.find("No components") != std::string::npos)
+    << "All components should be deleted";
+}
+
+/**
+ * @brief Test update component in memory after loading
+ * @test Covers the obfuscated_strcmp and obfuscated_memcpy paths
+ */
+TEST_F(CarMaintenanceTest, Component_Update_InMemory_ChangesStatus) {
+  // Arrange - Add and load component
+  db_add_component("UpdateMe", "Initial");
+  load_components_from_file();
+  
+  // Act - Update the component
+  simulateUserInput("UpdateMe\nNew_Status\n");
+  update_component_status();
+  
+  // Assert - Check in view
+  testing::internal::CaptureStdout();
+  view_component_status();
+  std::string output = testing::internal::GetCapturedStdout();
+  EXPECT_TRUE(output.find("New_Status") != std::string::npos)
+    << "Updated status should appear";
+}
+
+/**
+ * @brief Test update multiple components
+ * @test Covers iteration in update loop
+ */
+TEST_F(CarMaintenanceTest, Component_Update_MultipleComponents_FindsCorrectOne) {
+  // Arrange
+  db_add_component("Target1", "Old1");
+  db_add_component("Target2", "Old2");
+  db_add_component("Target3", "Old3");
+  load_components_from_file();
+  
+  // Act - Update middle one
+  simulateUserInput("Target2\nUpdated2\n");
+  update_component_status();
+  
+  // Assert
+  testing::internal::CaptureStdout();
+  view_component_status();
+  std::string output = testing::internal::GetCapturedStdout();
+  EXPECT_TRUE(output.find("Old1") != std::string::npos) << "First unchanged";
+  EXPECT_TRUE(output.find("Updated2") != std::string::npos) << "Middle updated";
+  EXPECT_TRUE(output.find("Old3") != std::string::npos) << "Third unchanged";
+}
+
+/**
+ * @brief Test delete non-existent component from memory
+ * @test Covers the case when component not found in memory loop
+ */
+TEST_F(CarMaintenanceTest, Component_Delete_NonExistentInMemory_HandlesGracefully) {
+  // Arrange - Add components then try to delete non-existent
+  db_add_component("Exists", "Good");
+  load_components_from_file();
+  
+  // Act - Try to delete non-existent
+  simulateUserInput("DoesNotExist\n");
+  testing::internal::CaptureStdout();
+  delete_component_status();
+  std::string output = testing::internal::GetCapturedStdout();
+  
+  // Assert - Should handle gracefully
+  // Output will contain the prompt "Enter component name to delete: "
+  // It won't contain success message or specific error if DB delete returns true (which SQLite does for non-existent)
+  EXPECT_TRUE(output.find("Enter component name") != std::string::npos) 
+      << "Should prompt for input and run without crash";
+}
+
+/**
+ * @brief Test update non-existent component in memory
+ * @test Covers the case when component not found in update loop
+ */
+TEST_F(CarMaintenanceTest, Component_Update_NonExistentInMemory_HandlesGracefully) {
+  // Arrange
+  db_add_component("RealComp", "Good");
+  load_components_from_file();
+  
+  // Act - Try to update non-existent
+  simulateUserInput("FakeComp\nNewStatus\n");
+  testing::internal::CaptureStdout();
+  update_component_status();
+  std::string output = testing::internal::GetCapturedStdout();
+  
+  // Assert - Should handle gracefully
+  // Check that original component is unchanged
+  testing::internal::CaptureStdout();
+  view_component_status();
+  std::string view = testing::internal::GetCapturedStdout();
+  EXPECT_TRUE(view.find("Good") != std::string::npos) << "Original should be unchanged";
+}
+
+/**
+ * @brief Test load_components_from_file populates memory correctly
+ * @test Covers load function and emulator detection path
+ */
+TEST_F(CarMaintenanceTest, Component_LoadFromFile_PopulatesMemory) {
+  // Arrange - Add components to DB
+  db_add_component("LoadTest1", "Status1");
+  db_add_component("LoadTest2", "Status2");
+  db_add_component("LoadTest3", "Status3");
+  
+  // Act - Load from database
+  load_components_from_file();
+  
+  // Assert - View should show all
+  testing::internal::CaptureStdout();
+  view_component_status();
+  std::string output = testing::internal::GetCapturedStdout();
+  EXPECT_TRUE(output.find("LoadTest1") != std::string::npos);
+  EXPECT_TRUE(output.find("LoadTest2") != std::string::npos);
+  EXPECT_TRUE(output.find("LoadTest3") != std::string::npos);
+}
+
+
