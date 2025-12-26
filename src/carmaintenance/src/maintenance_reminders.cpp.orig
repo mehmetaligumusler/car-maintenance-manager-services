@@ -54,7 +54,6 @@ void load_reminders_from_file();
 void add_reminder()
 {
   OBFUSCATED_FUNCTION_ENTRY();
-
   // RASP: Security check before adding reminder
   OBFUSCATED_IF(rasp_is_active())
   {
@@ -75,13 +74,12 @@ void add_reminder()
   }
 
   Reminder newReminder;
+  memset(&newReminder, 0, sizeof(Reminder));
   printf("Enter reminder description: ");
-  scanf(" %[^\n]s", newReminder.description);
+  scanf(" %49[^\n]", newReminder.description);
   printf("Enter reminder priority (e.g., mileage or date): ");
   scanf("%d", &newReminder.priority);
-
   FAKE_COMPUTATION(reminderCount);
-
   // Add to database
   int id = db_add_reminder(newReminder.description, newReminder.priority);
   OBFUSCATED_IF(id < 0)
@@ -97,7 +95,6 @@ void add_reminder()
   SECURE_LOG("Reminder added: '%s', priority %d (ID: %d)\n",
              newReminder.description, newReminder.priority, id);
   printf("Reminder added successfully.\n");
-
   OBFUSCATED_FUNCTION_EXIT();
 }
 
@@ -109,7 +106,6 @@ void add_reminder()
 void view_reminders()
 {
   OBFUSCATED_FUNCTION_ENTRY();
-
   OBFUSCATED_IF(reminderCount == 0)
   {
     printf("No reminders available.\n");
@@ -118,7 +114,6 @@ void view_reminders()
   }
 
   printf("\n--- Maintenance Reminders ---\n");
-
   OBFUSCATED_LOOP(i, reminderCount)
   {
     printf("ID: %d, Description: %s, Priority: %d\n", reminders[i].id, reminders[i].description, reminders[i].priority);
@@ -137,7 +132,6 @@ void view_reminders()
 void edit_reminder()
 {
   OBFUSCATED_FUNCTION_ENTRY();
-
   // RASP: Verify code integrity before editing
   OBFUSCATED_IF(rasp_is_active())
   {
@@ -152,20 +146,18 @@ void edit_reminder()
   int id;
   printf("Enter the ID of the reminder to edit: ");
   scanf("%d", &id);
-
   DUMMY_OPERATION(id);
-
   OBFUSCATED_LOOP(i, reminderCount)
   {
     OBFUSCATED_IF(reminders[i].id == id)
     {
       char description[50];
+      memset(description, 0, sizeof(description));
       int priority;
       printf("Enter new description: ");
-      scanf(" %[^\n]s", description);
+      scanf(" %49[^\n]", description);
       printf("Enter new priority: ");
       scanf("%d", &priority);
-
       // Update in database
       OBFUSCATED_IF(!db_update_reminder(id, description, priority))
       {
@@ -183,6 +175,7 @@ void edit_reminder()
       OBFUSCATED_FUNCTION_EXIT();
       return;
     }
+
     FAKE_BRANCH(break);
   }
 
@@ -198,7 +191,6 @@ void edit_reminder()
 void delete_reminder()
 {
   OBFUSCATED_FUNCTION_ENTRY();
-
   // RASP: Check for debugger before deletion
   OBFUSCATED_IF(rasp_is_active())
   {
@@ -212,9 +204,7 @@ void delete_reminder()
   int id;
   printf("Enter the ID of the reminder to delete: ");
   scanf("%d", &id);
-
   FAKE_COMPUTATION(id);
-
   // Delete from database
   OBFUSCATED_IF(!db_delete_reminder(id))
   {
@@ -236,15 +226,14 @@ void delete_reminder()
       }
 
       reminderCount--;
-
       // Securely clear the last element
       secure_memzero(&reminders[reminderCount], sizeof(Reminder));
-
       SECURE_LOG("Reminder %d deleted successfully.\n", id);
       printf("Reminder deleted successfully.\n");
       OBFUSCATED_FUNCTION_EXIT();
       return;
     }
+
     FAKE_BRANCH(break);
   }
 
@@ -273,7 +262,6 @@ void save_reminders_to_file()
 void load_reminders_from_file()
 {
   OBFUSCATED_FUNCTION_ENTRY();
-
   // RASP: Security check before loading reminder data
   OBFUSCATED_IF(rasp_is_active())
   {
@@ -286,9 +274,7 @@ void load_reminders_from_file()
 
   // Load reminders from database
   reminderCount = db_load_reminders(reminders, MAX_REMINDERS);
-
   SECURE_LOG("Loaded %d reminders from database\n", reminderCount);
-
   // Set currentReminderID to one more than the last ID
   OBFUSCATED_IF(reminderCount > 0)
   {
@@ -299,8 +285,10 @@ void load_reminders_from_file()
       {
         maxId = reminders[i].id;
       }
+
       FAKE_COMPUTATION(maxId);
     }
+
     currentReminderID = MBA_ADD(maxId, 1);
   }
 
@@ -380,6 +368,7 @@ ReminderResult add_reminder_from_input(const ReminderInput *input)
 
   // Add to database
   int id = db_add_reminder(input->description, input->priority);
+
   if (id < 0)
   {
     result.status = REMINDER_DB_ERROR;
@@ -394,14 +383,11 @@ ReminderResult add_reminder_from_input(const ReminderInput *input)
   newReminder.description[sizeof(newReminder.description) - 1] = '\0';
   newReminder.priority = input->priority;
   reminders[reminderCount++] = newReminder;
-
   result.status = REMINDER_SUCCESS;
   result.reminder_id = id;
   result.error_msg[0] = '\0';
-
   SECURE_LOG("Reminder added via input struct: '%s', priority %d (ID: %d)\n",
              input->description, input->priority, id);
-
   return result;
 }
 
@@ -463,6 +449,7 @@ ReminderResult edit_reminder_from_input(const ReminderEditInput *input)
 
   // Find in memory
   int foundIndex = -1;
+
   for (int i = 0; i < reminderCount; i++)
   {
     if (reminders[i].id == input->id)
@@ -491,14 +478,11 @@ ReminderResult edit_reminder_from_input(const ReminderEditInput *input)
   strncpy(reminders[foundIndex].description, input->new_description, sizeof(reminders[foundIndex].description) - 1);
   reminders[foundIndex].description[sizeof(reminders[foundIndex].description) - 1] = '\0';
   reminders[foundIndex].priority = input->new_priority;
-
   result.status = REMINDER_SUCCESS;
   result.reminder_id = input->id;
   result.error_msg[0] = '\0';
-
   SECURE_LOG("Reminder %d edited via input struct: '%s', priority %d\n",
              input->id, input->new_description, input->new_priority);
-
   return result;
 }
 
@@ -530,6 +514,7 @@ ReminderResult delete_reminder_from_input(const ReminderDeleteInput *input)
 
   // First check if reminder exists in memory
   int foundIndex = -1;
+
   for (int i = 0; i < reminderCount; i++)
   {
     if (reminders[i].id == input->id)
@@ -560,15 +545,13 @@ ReminderResult delete_reminder_from_input(const ReminderDeleteInput *input)
   {
     reminders[j] = reminders[j + 1];
   }
+
   reminderCount--;
   secure_memzero(&reminders[reminderCount], sizeof(Reminder));
-
   result.status = REMINDER_SUCCESS;
   result.reminder_id = input->id;
   result.error_msg[0] = '\0';
-
   SECURE_LOG("Reminder %d deleted via input struct\n", input->id);
-
   return result;
 }
 

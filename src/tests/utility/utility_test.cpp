@@ -223,27 +223,22 @@ TEST_F(CodeObfuscationTest, DeobfuscateIntegerTest) {
   // Test with complexity 0 (early return - line 117-118)
   int result0 = deobfuscate_integer(42, 0);
   EXPECT_EQ(result0, 42) << "Complexity 0 should return unchanged value";
-  
   // Test with complexity 1 - lines 147-149
   int obf1 = obfuscate_integer(12345, 1);
   int deobf1 = deobfuscate_integer(obf1, 1);
   EXPECT_EQ(deobf1, 12345) << "Complexity 1 deobfuscation failed";
-  
   // Test with complexity 2 - lines 142-144
   int obf2 = obfuscate_integer(67890, 2);
   int deobf2 = deobfuscate_integer(obf2, 2);
   EXPECT_TRUE(true);  // Just ensure no crash
-  
   // Test with complexity 3 - lines 136-138
   int obf3 = obfuscate_integer(11111, 3);
   int deobf3 = deobfuscate_integer(obf3, 3);
   EXPECT_TRUE(true);
-  
   // Test with complexity 4 - lines 130-132
   int obf4 = obfuscate_integer(22222, 4);
   int deobf4 = deobfuscate_integer(obf4, 4);
   EXPECT_TRUE(true);
-  
   // Test with complexity 5 - lines 123-126
   int obf5 = obfuscate_integer(33333, 5);
   int deobf5 = deobfuscate_integer(obf5, 5);
@@ -258,15 +253,12 @@ TEST_F(CodeObfuscationTest, InsertJunkCodeTest) {
   // Test with positive iterations
   insert_junk_code(10);
   SUCCEED() << "insert_junk_code should execute without crash";
-  
   // Test with zero iterations (early return - line 158-159)
   insert_junk_code(0);
   SUCCEED() << "insert_junk_code(0) should return early";
-  
   // Test with negative iterations (early return - line 158-159)
   insert_junk_code(-5);
   SUCCEED() << "insert_junk_code(-5) should return early";
-  
   // Test with larger iterations
   insert_junk_code(100);
   SUCCEED() << "insert_junk_code with larger value should work";
@@ -279,15 +271,12 @@ TEST_F(CodeObfuscationTest, InsertJunkCodeTest) {
 TEST_F(CodeObfuscationTest, ObfuscatedMemcpyNullTest) {
   char dest[32] = {0};
   char src[] = "test data";
-  
   // Null dest - should return early (line 193-194)
   obfuscated_memcpy(nullptr, src, sizeof(src));
   SUCCEED() << "obfuscated_memcpy with null dest should not crash";
-  
   // Null src - should return early (line 193-194)
   obfuscated_memcpy(dest, nullptr, sizeof(src));
   SUCCEED() << "obfuscated_memcpy with null src should not crash";
-  
   // Zero size - should return early (line 193-194)
   obfuscated_memcpy(dest, src, 0);
   SUCCEED() << "obfuscated_memcpy with size 0 should not crash";
@@ -299,11 +288,9 @@ TEST_F(CodeObfuscationTest, ObfuscatedMemcpyNullTest) {
  */
 TEST_F(CodeObfuscationTest, ObfuscatedMemsetNullTest) {
   char buffer[32];
-  
   // Null pointer - should return early (line 214-215)
   obfuscated_memset(nullptr, 0, 32);
   SUCCEED() << "obfuscated_memset with null pointer should not crash";
-  
   // Zero size - should return early (line 214-215)
   obfuscated_memset(buffer, 0, 0);
   SUCCEED() << "obfuscated_memset with size 0 should not crash";
@@ -314,14 +301,11 @@ TEST_F(CodeObfuscationTest, ObfuscatedMemsetNullTest) {
  * Covers lines 229-231
  */
 TEST_F(CodeObfuscationTest, ObfuscatedStrcmpNullTest) {
-  const char* s = "test";
-  
+  const char *s = "test";
   // Null s1 - should return -1 (line 230-231)
   EXPECT_EQ(obfuscated_strcmp(nullptr, s), -1);
-  
   // Null s2 - should return -1 (line 230-231)
   EXPECT_EQ(obfuscated_strcmp(s, nullptr), -1);
-  
   // Both null
   EXPECT_EQ(obfuscated_strcmp(nullptr, nullptr), -1);
 }
@@ -332,7 +316,7 @@ TEST_F(CodeObfuscationTest, ObfuscatedStrcmpNullTest) {
  */
 TEST_F(CodeObfuscationTest, ObfuscatedMallocZeroTest) {
   // Size 0 - should return NULL (line 264-266)
-  void* ptr = obfuscated_malloc(0);
+  void *ptr = obfuscated_malloc(0);
   EXPECT_EQ(ptr, nullptr) << "obfuscated_malloc(0) should return NULL";
 }
 
@@ -344,9 +328,9 @@ TEST_F(CodeObfuscationTest, ObfuscatedFreeNullTest) {
   // Null pointer - should return early (line 294-295)
   obfuscated_free(nullptr, 0);
   SUCCEED() << "obfuscated_free with null pointer should not crash";
-  
   // Also test with size 0
-  void* ptr = obfuscated_malloc(32);
+  void *ptr = obfuscated_malloc(32);
+
   if (ptr) {
     obfuscated_free(ptr, 0);  // Size 0 but valid pointer
     SUCCEED();
@@ -368,14 +352,12 @@ TEST_F(CodeObfuscationTest, ObfuscatedStrlenNullTest) {
  */
 TEST_F(CodeObfuscationTest, ObfuscatedStrcpyNullTest) {
   char dest[32] = {0};
-  const char* src = "test";
-  
+  const char *src = "test";
   // Null dest - should return dest (nullptr) (line 353-354)
-  char* result1 = obfuscated_strcpy(nullptr, src);
+  char *result1 = obfuscated_strcpy(nullptr, src);
   EXPECT_EQ(result1, nullptr);
-  
   // Null src - should return dest (line 353-354)
-  char* result2 = obfuscated_strcpy(dest, nullptr);
+  char *result2 = obfuscated_strcpy(dest, nullptr);
   EXPECT_EQ(result2, dest);
 }
 
@@ -386,13 +368,10 @@ TEST_F(CodeObfuscationTest, ObfuscatedStrcpyNullTest) {
 TEST_F(CodeObfuscationTest, VerifyControlFlowTest) {
   // Equal states - should return true (line 391)
   EXPECT_TRUE(verify_control_flow(12345, 12345));
-  
   // Different states - should return false (line 391)
   EXPECT_FALSE(verify_control_flow(12345, 67890));
-  
   // Zero states
   EXPECT_TRUE(verify_control_flow(0, 0));
-  
   // Max values
   EXPECT_TRUE(verify_control_flow(0xFFFFFFFF, 0xFFFFFFFF));
   EXPECT_FALSE(verify_control_flow(0xFFFFFFFF, 0));
@@ -408,7 +387,6 @@ TEST_F(CodeObfuscationTest, ObfuscateStringNullEmptyTest) {
   // Null string - should return early (line 23-24)
   obfuscate_string_runtime(nullptr, 0x42, 10);
   SUCCEED() << "obfuscate_string_runtime with null should not crash";
-  
   // Zero length - should return early (line 23-24)
   char str[] = "test";
   obfuscate_string_runtime(str, 0x42, 0);
@@ -974,12 +952,10 @@ TEST_F(DeviceSecurityTest, CheckVersionCompatibilityNullTest) {
 TEST_F(DeviceSecurityTest, CheckVersionCompatibilityIncompatibleTest) {
   VersionInfo version_info;
   memset(&version_info, 0, sizeof(version_info));
-  
   // Different major version
   version_info.major = APP_VERSION_MAJOR + 1;  // Different major version
   version_info.minor = APP_VERSION_MINOR;
   version_info.patch = APP_VERSION_PATCH;
-  
   // Should return false for incompatible major version - line 256-257
   EXPECT_FALSE(check_version_compatibility(&version_info));
 }
@@ -1000,13 +976,11 @@ TEST_F(DeviceSecurityTest, CreateSecureSessionNullTest) {
 TEST_F(DeviceSecurityTest, ValidateSessionErrorsTest) {
   // Null session - line 373-374
   EXPECT_FALSE(validate_session(nullptr));
-  
   // Inactive session - line 377-378
   SessionInfo inactive_session;
   memset(&inactive_session, 0, sizeof(inactive_session));
   inactive_session.is_active = false;
   EXPECT_FALSE(validate_session(&inactive_session));
-  
   // Expired session - line 383-384
   SessionInfo expired_session;
   memset(&expired_session, 0, sizeof(expired_session));
@@ -1014,7 +988,6 @@ TEST_F(DeviceSecurityTest, ValidateSessionErrorsTest) {
   expired_session.session_expire_time = (uint64_t)time(nullptr) - 100;  // Expired
   strcpy(expired_session.session_id, "test_session_id");
   EXPECT_FALSE(validate_session(&expired_session));
-  
   // Empty session ID - line 387-388
   SessionInfo empty_id_session;
   memset(&empty_id_session, 0, sizeof(empty_id_session));
@@ -1031,7 +1004,6 @@ TEST_F(DeviceSecurityTest, ValidateSessionErrorsTest) {
 TEST_F(DeviceSecurityTest, RefreshSessionKeysErrorTest) {
   // Null session - line 398-399
   EXPECT_FALSE(refresh_session_keys(nullptr));
-  
   // Invalid session (not active)
   SessionInfo invalid_session;
   memset(&invalid_session, 0, sizeof(invalid_session));
@@ -1055,26 +1027,22 @@ TEST_F(DeviceSecurityTest, TerminateSessionNullTest) {
 TEST_F(DeviceSecurityTest, EncryptTransmissionPayloadErrorsTest) {
   SessionInfo session;
   EXPECT_TRUE(create_secure_session(&session));
-  
   uint8_t plaintext[] = "Test data for encryption";
   uint8_t ciphertext[256];
   size_t ciphertext_len = sizeof(ciphertext);
-  
   // Null params - line 437-438
   EXPECT_FALSE(encrypt_transmission_payload(nullptr, plaintext, sizeof(plaintext),
-                                            ciphertext, &ciphertext_len));
+               ciphertext, &ciphertext_len));
   EXPECT_FALSE(encrypt_transmission_payload(&session, nullptr, sizeof(plaintext),
-                                            ciphertext, &ciphertext_len));
+               ciphertext, &ciphertext_len));
   EXPECT_FALSE(encrypt_transmission_payload(&session, plaintext, sizeof(plaintext),
-                                            nullptr, &ciphertext_len));
+               nullptr, &ciphertext_len));
   EXPECT_FALSE(encrypt_transmission_payload(&session, plaintext, sizeof(plaintext),
-                                            ciphertext, nullptr));
-  
+               ciphertext, nullptr));
   // Buffer too small - line 442-443
   size_t small_len = 5;  // Too small for IV + data
   EXPECT_FALSE(encrypt_transmission_payload(&session, plaintext, sizeof(plaintext),
-                                            ciphertext, &small_len));
-  
+               ciphertext, &small_len));
   terminate_session(&session);
 }
 
@@ -1085,26 +1053,22 @@ TEST_F(DeviceSecurityTest, EncryptTransmissionPayloadErrorsTest) {
 TEST_F(DeviceSecurityTest, DecryptTransmissionPayloadErrorsTest) {
   SessionInfo session;
   EXPECT_TRUE(create_secure_session(&session));
-  
   uint8_t ciphertext[256] = {0};
   uint8_t plaintext[256];
   size_t plaintext_len = sizeof(plaintext);
-  
   // Null params - line 483-484
   EXPECT_FALSE(decrypt_transmission_payload(nullptr, ciphertext, sizeof(ciphertext),
-                                            plaintext, &plaintext_len));
+               plaintext, &plaintext_len));
   EXPECT_FALSE(decrypt_transmission_payload(&session, nullptr, sizeof(ciphertext),
-                                            plaintext, &plaintext_len));
+               plaintext, &plaintext_len));
   EXPECT_FALSE(decrypt_transmission_payload(&session, ciphertext, sizeof(ciphertext),
-                                            nullptr, &plaintext_len));
+               nullptr, &plaintext_len));
   EXPECT_FALSE(decrypt_transmission_payload(&session, ciphertext, sizeof(ciphertext),
-                                            plaintext, nullptr));
-  
+               plaintext, nullptr));
   // Ciphertext too small (less than IV size) - line 488-489
   size_t small_cipher_len = 8;  // Less than AES_BLOCK_SIZE (16)
   EXPECT_FALSE(decrypt_transmission_payload(&session, ciphertext, small_cipher_len,
-                                            plaintext, &plaintext_len));
-  
+               plaintext, &plaintext_len));
   terminate_session(&session);
 }
 
@@ -1115,20 +1079,15 @@ TEST_F(DeviceSecurityTest, DecryptTransmissionPayloadErrorsTest) {
 TEST_F(DeviceSecurityTest, GenerateTransmissionHMACNullTest) {
   uint8_t data[] = "test data";
   uint8_t hmac[SHA256_HASH_SIZE];
-  
   // Null session - line 523-525
   EXPECT_FALSE(generate_transmission_hmac(nullptr, data, sizeof(data), hmac));
-  
   // Create valid session for other tests
   SessionInfo session;
   EXPECT_TRUE(create_secure_session(&session));
-  
   // Null data
   EXPECT_FALSE(generate_transmission_hmac(&session, nullptr, sizeof(data), hmac));
-  
   // Null hmac output
   EXPECT_FALSE(generate_transmission_hmac(&session, data, sizeof(data), nullptr));
-  
   terminate_session(&session);
 }
 
@@ -1139,20 +1098,15 @@ TEST_F(DeviceSecurityTest, GenerateTransmissionHMACNullTest) {
 TEST_F(DeviceSecurityTest, VerifyTransmissionHMACNullTest) {
   uint8_t data[] = "test data";
   uint8_t hmac[SHA256_HASH_SIZE] = {0};
-  
   // Null session - line 564-566
   EXPECT_FALSE(verify_transmission_hmac(nullptr, data, sizeof(data), hmac));
-  
   // Create valid session for other tests
   SessionInfo session;
   EXPECT_TRUE(create_secure_session(&session));
-  
   // Null data
   EXPECT_FALSE(verify_transmission_hmac(&session, nullptr, sizeof(data), hmac));
-  
   // Null expected_hmac
   EXPECT_FALSE(verify_transmission_hmac(&session, data, sizeof(data), nullptr));
-  
   terminate_session(&session);
 }
 
@@ -1649,28 +1603,23 @@ TEST_F(StorageEncryptionTest, MultiLayerXORObfuscationTest) {
     0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
     0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f
   };
-  
   // Create context with XOR obfuscation layer enabled
   MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
                            standard_key,
                            LAYER_WHITEBOX_AES | LAYER_XOR_OBFUSCATION);
   ASSERT_NE(ctx, nullptr) << "Context with XOR obfuscation should be created";
-  
-  const char* plaintext = "XOR obfuscation test data";
+  const char *plaintext = "XOR obfuscation test data";
   size_t plaintext_len = strlen(plaintext);
-  
-  size_t encrypted_size = multi_layer_get_encrypted_size(plaintext_len, 
-                           LAYER_WHITEBOX_AES | LAYER_XOR_OBFUSCATION);
-  uint8_t* ciphertext = static_cast<uint8_t*>(malloc(encrypted_size));
-  uint8_t* decrypted = static_cast<uint8_t*>(malloc(encrypted_size));
-  
+  size_t encrypted_size = multi_layer_get_encrypted_size(plaintext_len,
+                          LAYER_WHITEBOX_AES | LAYER_XOR_OBFUSCATION);
+  uint8_t *ciphertext = static_cast<uint8_t *>(malloc(encrypted_size));
+  uint8_t *decrypted = static_cast<uint8_t *>(malloc(encrypted_size));
   size_t encrypted_len = multi_layer_encrypt(ctx,
-                         reinterpret_cast<const uint8_t*>(plaintext),
+                         reinterpret_cast<const uint8_t *>(plaintext),
                          plaintext_len,
                          ciphertext,
                          encrypted_size);
   EXPECT_GT(encrypted_len, 0) << "Encryption should succeed";
-  
   size_t decrypted_len = multi_layer_decrypt(ctx,
                          ciphertext,
                          encrypted_len,
@@ -1678,7 +1627,6 @@ TEST_F(StorageEncryptionTest, MultiLayerXORObfuscationTest) {
                          encrypted_size);
   EXPECT_EQ(decrypted_len, plaintext_len);
   EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0);
-  
   free(ciphertext);
   free(decrypted);
   multi_layer_destroy_context(ctx);
@@ -1699,53 +1647,48 @@ TEST_F(StorageEncryptionTest, MultiLayerFileEncryptionTest) {
     0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
     0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f
   };
-  
   // Create test file with sample data
-  const char* test_input = "test_multilayer_input.txt";
-  const char* test_encrypted = "test_multilayer_encrypted.bin";
-  const char* test_decrypted = "test_multilayer_decrypted.txt";
-  
+  const char *test_input = "test_multilayer_input.txt";
+  const char *test_encrypted = "test_multilayer_encrypted.bin";
+  const char *test_decrypted = "test_multilayer_decrypted.txt";
   // Write test data to input file
-  const char* file_content = "This is test content for file encryption testing with multi-layer encryption.";
+  const char *file_content = "This is test content for file encryption testing with multi-layer encryption.";
   FILE* fp = fopen(test_input, "wb");
+
   if (fp) {
     fwrite(file_content, 1, strlen(file_content), fp);
     fclose(fp);
   } else {
     FAIL() << "Could not create test input file";
   }
-  
+
   // Create multi-layer context
   MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
                            standard_key,
                            LAYER_WHITEBOX_AES | LAYER_STANDARD_AES | LAYER_BASE64);
   ASSERT_NE(ctx, nullptr);
-  
   // Encrypt file
   bool encrypt_result = multi_layer_encrypt_file(ctx, test_input, test_encrypted);
   EXPECT_TRUE(encrypt_result) << "File encryption should succeed";
-  
   // Decrypt file
   bool decrypt_result = multi_layer_decrypt_file(ctx, test_encrypted, test_decrypted);
   EXPECT_TRUE(decrypt_result) << "File decryption should succeed";
-  
   // Verify decrypted content matches original
   FILE* dec_fp = fopen(test_decrypted, "rb");
+
   if (dec_fp) {
     fseek(dec_fp, 0, SEEK_END);
     long file_size = ftell(dec_fp);
     fseek(dec_fp, 0, SEEK_SET);
-    
-    char* decrypted_content = static_cast<char*>(malloc(file_size + 1));
+    char *decrypted_content = static_cast<char *>(malloc(file_size + 1));
     fread(decrypted_content, 1, file_size, dec_fp);
     decrypted_content[file_size] = '\0';
     fclose(dec_fp);
-    
-    EXPECT_STREQ(file_content, decrypted_content) 
+    EXPECT_STREQ(file_content, decrypted_content)
         << "Decrypted content should match original";
     free(decrypted_content);
   }
-  
+
   // Cleanup
   remove(test_input);
   remove(test_encrypted);
@@ -1760,26 +1703,21 @@ TEST_F(StorageEncryptionTest, MultiLayerFileEncryptionTest) {
 TEST_F(StorageEncryptionTest, MultiLayerFileEncryptionNullParamsTest) {
   uint8_t whitebox_key[16] = {0};
   uint8_t standard_key[32] = {0};
-  
   MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
                            standard_key,
                            LAYER_WHITEBOX_AES);
   ASSERT_NE(ctx, nullptr);
-  
   // Test with null context
   EXPECT_FALSE(multi_layer_encrypt_file(nullptr, "input.txt", "output.bin"));
   EXPECT_FALSE(multi_layer_decrypt_file(nullptr, "input.bin", "output.txt"));
-  
   // Test with null paths
   EXPECT_FALSE(multi_layer_encrypt_file(ctx, nullptr, "output.bin"));
   EXPECT_FALSE(multi_layer_encrypt_file(ctx, "input.txt", nullptr));
   EXPECT_FALSE(multi_layer_decrypt_file(ctx, nullptr, "output.txt"));
   EXPECT_FALSE(multi_layer_decrypt_file(ctx, "input.bin", nullptr));
-  
   // Test with non-existent file
   EXPECT_FALSE(multi_layer_encrypt_file(ctx, "nonexistent_file.txt", "output.bin"));
   EXPECT_FALSE(multi_layer_decrypt_file(ctx, "nonexistent_file.bin", "output.txt"));
-  
   multi_layer_destroy_context(ctx);
 }
 
@@ -1807,33 +1745,26 @@ TEST_F(StorageEncryptionTest, MultiLayerAllLayersTest) {
     0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17,
     0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f
   };
-  
   // Create context with all possible layers
-  uint32_t all_layers = LAYER_WHITEBOX_AES | LAYER_WHITEBOX_DES | 
+  uint32_t all_layers = LAYER_WHITEBOX_AES | LAYER_WHITEBOX_DES |
                         LAYER_STANDARD_AES | LAYER_BASE64 | LAYER_XOR_OBFUSCATION;
-  
   MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
                            standard_key,
                            all_layers);
   ASSERT_NE(ctx, nullptr) << "Context with all layers should be created";
-  
-  const char* plaintext = "Testing all encryption layers at once";
+  const char *plaintext = "Testing all encryption layers at once";
   size_t plaintext_len = strlen(plaintext);
-  
   size_t encrypted_size = multi_layer_get_encrypted_size(plaintext_len, all_layers);
-  uint8_t* ciphertext = static_cast<uint8_t*>(malloc(encrypted_size));
-  uint8_t* decrypted = static_cast<uint8_t*>(malloc(encrypted_size));
-  
+  uint8_t *ciphertext = static_cast<uint8_t *>(malloc(encrypted_size));
+  uint8_t *decrypted = static_cast<uint8_t *>(malloc(encrypted_size));
   ASSERT_NE(ciphertext, nullptr);
   ASSERT_NE(decrypted, nullptr);
-  
   size_t encrypted_len = multi_layer_encrypt(ctx,
-                         reinterpret_cast<const uint8_t*>(plaintext),
+                         reinterpret_cast<const uint8_t *>(plaintext),
                          plaintext_len,
                          ciphertext,
                          encrypted_size);
   EXPECT_GT(encrypted_len, 0) << "Encryption with all layers should succeed";
-  
   size_t decrypted_len = multi_layer_decrypt(ctx,
                          ciphertext,
                          encrypted_len,
@@ -1841,7 +1772,6 @@ TEST_F(StorageEncryptionTest, MultiLayerAllLayersTest) {
                          encrypted_size);
   EXPECT_EQ(decrypted_len, plaintext_len);
   EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0);
-  
   free(ciphertext);
   free(decrypted);
   multi_layer_destroy_context(ctx);
@@ -1853,26 +1783,21 @@ TEST_F(StorageEncryptionTest, MultiLayerAllLayersTest) {
 TEST_F(StorageEncryptionTest, MultiLayerBase64OnlyTest) {
   uint8_t whitebox_key[16] = {0};
   uint8_t standard_key[32] = {0};
-  
   MultiLayerContext* ctx = multi_layer_create_context(whitebox_key,
                            standard_key,
                            LAYER_BASE64);
   ASSERT_NE(ctx, nullptr);
-  
-  const char* plaintext = "Base64 only encoding test";
+  const char *plaintext = "Base64 only encoding test";
   size_t plaintext_len = strlen(plaintext);
-  
   size_t encrypted_size = multi_layer_get_encrypted_size(plaintext_len, LAYER_BASE64);
-  uint8_t* ciphertext = static_cast<uint8_t*>(malloc(encrypted_size));
-  uint8_t* decrypted = static_cast<uint8_t*>(malloc(encrypted_size));
-  
+  uint8_t *ciphertext = static_cast<uint8_t *>(malloc(encrypted_size));
+  uint8_t *decrypted = static_cast<uint8_t *>(malloc(encrypted_size));
   size_t encrypted_len = multi_layer_encrypt(ctx,
-                         reinterpret_cast<const uint8_t*>(plaintext),
+                         reinterpret_cast<const uint8_t *>(plaintext),
                          plaintext_len,
                          ciphertext,
                          encrypted_size);
   EXPECT_GT(encrypted_len, 0);
-  
   size_t decrypted_len = multi_layer_decrypt(ctx,
                          ciphertext,
                          encrypted_len,
@@ -1880,7 +1805,6 @@ TEST_F(StorageEncryptionTest, MultiLayerBase64OnlyTest) {
                          encrypted_size);
   EXPECT_EQ(decrypted_len, plaintext_len);
   EXPECT_EQ(memcmp(plaintext, decrypted, plaintext_len), 0);
-  
   free(ciphertext);
   free(decrypted);
   multi_layer_destroy_context(ctx);
@@ -2028,16 +1952,14 @@ TEST_F(StaticAssetTest, ProtectionLevelsTest) {
  */
 TEST_F(StaticAssetTest, DecryptObfuscatedStringNullTest) {
   // Test with null ObfuscatedString pointer
-  char* result1 = decrypt_obfuscated_string(nullptr);
+  char *result1 = decrypt_obfuscated_string(nullptr);
   EXPECT_EQ(result1, nullptr) << "Should return nullptr for null ObfuscatedString";
-  
   // Test with ObfuscatedString that has null data
   ObfuscatedString obf_null_data;
   obf_null_data.data = nullptr;
   obf_null_data.length = 10;
   obf_null_data.key = 0x42;
-  
-  char* result2 = decrypt_obfuscated_string(&obf_null_data);
+  char *result2 = decrypt_obfuscated_string(&obf_null_data);
   EXPECT_EQ(result2, nullptr) << "Should return nullptr for null data pointer";
 }
 
@@ -2050,8 +1972,7 @@ TEST_F(StaticAssetTest, DecryptObfuscatedStringEmptyTest) {
   obf_empty.data = empty_data;
   obf_empty.length = 0;
   obf_empty.key = 0x42;
-  
-  char* result = decrypt_obfuscated_string(&obf_empty);
+  char *result = decrypt_obfuscated_string(&obf_empty);
   ASSERT_NE(result, nullptr) << "Should return non-null for empty string";
   EXPECT_EQ(strlen(result), 0) << "Decrypted empty string should have length 0";
   FREE_PROTECTED_STRING(result, 0);
@@ -2387,7 +2308,6 @@ TEST_F(DynamicAssetTest, AllAssetTypeNamesTest) {
 TEST_F(DynamicAssetTest, RefreshAssetExpirationTest) {
   const char *test_data = "Expiration Test Data";
   const char *asset_id = "REFRESH_EXP_TEST_001";
-  
   // Register asset with 1 hour expiration
   EXPECT_TRUE(register_dynamic_asset(
                 asset_id,
@@ -2397,18 +2317,14 @@ TEST_F(DynamicAssetTest, RefreshAssetExpirationTest) {
                 PROTECTION_BASIC,
                 1  // 1 hour expiration
               ));
-  
   // Asset should exist and not be expired
   EXPECT_TRUE(asset_exists(asset_id));
   EXPECT_FALSE(is_asset_expired(asset_id));
-  
   // Refresh expiration by adding 24 more hours
   EXPECT_TRUE(refresh_asset_expiration(asset_id, 24));
-  
   // Asset should still be active and not expired
   EXPECT_TRUE(asset_exists(asset_id));
   EXPECT_FALSE(is_asset_expired(asset_id));
-  
   // Test refreshing non-existent asset
   EXPECT_FALSE(refresh_asset_expiration("NON_EXISTENT_ASSET", 24));
 }
@@ -2419,7 +2335,6 @@ TEST_F(DynamicAssetTest, RefreshAssetExpirationTest) {
 TEST_F(DynamicAssetTest, RefreshAssetExpirationNoInitialExpirationTest) {
   const char *test_data = "No Expiration Test Data";
   const char *asset_id = "REFRESH_NO_EXP_TEST_001";
-  
   // Register asset with no expiration (0)
   EXPECT_TRUE(register_dynamic_asset(
                 asset_id,
@@ -2429,14 +2344,11 @@ TEST_F(DynamicAssetTest, RefreshAssetExpirationNoInitialExpirationTest) {
                 PROTECTION_BASIC,
                 0  // No expiration
               ));
-  
   // Asset should exist and not be expired
   EXPECT_TRUE(asset_exists(asset_id));
   EXPECT_FALSE(is_asset_expired(asset_id));
-  
   // Refresh expiration - should set an expiration from now
   EXPECT_TRUE(refresh_asset_expiration(asset_id, 1));
-  
   // Asset should still be active (not expired yet)
   EXPECT_TRUE(asset_exists(asset_id));
 }
@@ -2448,7 +2360,7 @@ TEST_F(DynamicAssetTest, CleanupAssetsByTypeTest) {
   // Register multiple assets of different types
   const char *session_data = "Session Data";
   const char *runtime_key_data = "Runtime Key Data";
-  
+
   // Register 3 SESSION_DATA assets
   for (int i = 0; i < 3; i++) {
     char asset_id[64];
@@ -2462,7 +2374,7 @@ TEST_F(DynamicAssetTest, CleanupAssetsByTypeTest) {
                   24
                 ));
   }
-  
+
   // Register 2 RUNTIME_KEY assets
   for (int i = 0; i < 2; i++) {
     char asset_id[64];
@@ -2476,24 +2388,20 @@ TEST_F(DynamicAssetTest, CleanupAssetsByTypeTest) {
                   24
                 ));
   }
-  
+
   // Cleanup all SESSION_DATA assets
   uint32_t cleaned = cleanup_assets_by_type(ASSET_SESSION_DATA);
   EXPECT_EQ(3, cleaned);
-  
   // Verify SESSION_DATA assets are removed
   EXPECT_FALSE(asset_exists("SESSION_DATA_000"));
   EXPECT_FALSE(asset_exists("SESSION_DATA_001"));
   EXPECT_FALSE(asset_exists("SESSION_DATA_002"));
-  
   // Verify RUNTIME_KEY assets still exist
   EXPECT_TRUE(asset_exists("RUNTIME_KEY_000"));
   EXPECT_TRUE(asset_exists("RUNTIME_KEY_001"));
-  
   // Cleanup RUNTIME_KEY assets as well
   cleaned = cleanup_assets_by_type(ASSET_RUNTIME_KEY);
   EXPECT_EQ(2, cleaned);
-  
   // Verify all are now gone
   EXPECT_FALSE(asset_exists("RUNTIME_KEY_000"));
   EXPECT_FALSE(asset_exists("RUNTIME_KEY_001"));
@@ -2513,7 +2421,6 @@ TEST_F(DynamicAssetTest, ExportImportAssetsTest) {
                 PROTECTION_BASIC,
                 24
               ));
-  
   // Test export_assets - currently not implemented, should return false
   uint8_t export_buffer[4096];
   size_t buffer_size = sizeof(export_buffer);
@@ -2521,7 +2428,6 @@ TEST_F(DynamicAssetTest, ExportImportAssetsTest) {
   // The function is not implemented, so it returns false
   EXPECT_FALSE(export_result);
   EXPECT_EQ(0, buffer_size);
-  
   // Test import_assets - currently not implemented, should return false
   uint8_t import_data[] = {0x01, 0x02, 0x03, 0x04};
   bool import_result = import_assets(import_data, sizeof(import_data));
@@ -2536,7 +2442,6 @@ TEST_F(DynamicAssetTest, SessionKeyAssetTest) {
   uint8_t session_key[32];
   memset(session_key, 0xCD, sizeof(session_key));
   const char *asset_id = "SESSION_KEY_001";
-  
   // Register session key asset
   EXPECT_TRUE(register_dynamic_asset(
                 asset_id,
@@ -2546,10 +2451,8 @@ TEST_F(DynamicAssetTest, SessionKeyAssetTest) {
                 PROTECTION_ENHANCED,
                 8  // 8 hours expiration
               ));
-  
   // Verify asset exists
   EXPECT_TRUE(asset_exists(asset_id));
-  
   // Retrieve and verify
   uint8_t retrieved_key[32] = {0};
   size_t retrieved_len = sizeof(retrieved_key);
@@ -2565,7 +2468,6 @@ TEST_F(DynamicAssetTest, HmacKeyAssetTest) {
   uint8_t hmac_key[32];
   memset(hmac_key, 0xEF, sizeof(hmac_key));
   const char *asset_id = "HMAC_KEY_001";
-  
   // Register HMAC key asset
   EXPECT_TRUE(register_dynamic_asset(
                 asset_id,
@@ -2575,13 +2477,10 @@ TEST_F(DynamicAssetTest, HmacKeyAssetTest) {
                 PROTECTION_MAXIMUM,
                 0  // Never expires
               ));
-  
   // Verify asset exists
   EXPECT_TRUE(asset_exists(asset_id));
-  
   // Verify integrity
   EXPECT_TRUE(verify_asset_integrity(asset_id));
-  
   // Retrieve and verify
   uint8_t retrieved_key[32] = {0};
   size_t retrieved_len = sizeof(retrieved_key);
@@ -2597,50 +2496,40 @@ TEST_F(DynamicAssetTest, HmacKeyAssetTest) {
  */
 TEST_F(DynamicAssetTest, NullParameterChecksTest) {
   // register_dynamic_asset with null asset_id - should return false
-  const char* test_data = "test";
+  const char *test_data = "test";
   EXPECT_FALSE(register_dynamic_asset(nullptr, ASSET_SESSION_TOKEN,
-                                       test_data, strlen(test_data), 
-                                       PROTECTION_BASIC, 24))
+                                      test_data, strlen(test_data),
+                                      PROTECTION_BASIC, 24))
       << "register_dynamic_asset with null asset_id should fail";
-  
   // register_dynamic_asset with null data - should return false
   EXPECT_FALSE(register_dynamic_asset("test_asset", ASSET_SESSION_TOKEN,
-                                       nullptr, 10, PROTECTION_BASIC, 24))
+                                      nullptr, 10, PROTECTION_BASIC, 24))
       << "register_dynamic_asset with null data should fail";
-  
   // register_dynamic_asset with zero data_len - should return false
   EXPECT_FALSE(register_dynamic_asset("test_asset", ASSET_SESSION_TOKEN,
-                                       test_data, 0, PROTECTION_BASIC, 24))
+                                      test_data, 0, PROTECTION_BASIC, 24))
       << "register_dynamic_asset with zero length should fail";
-  
   // retrieve_dynamic_asset with null asset_id
   char buffer[256];
   size_t len = sizeof(buffer);
   EXPECT_FALSE(retrieve_dynamic_asset(nullptr, buffer, &len))
       << "retrieve_dynamic_asset with null asset_id should fail";
-  
   // retrieve_dynamic_asset with null data buffer
   EXPECT_FALSE(retrieve_dynamic_asset("test_asset", nullptr, &len))
       << "retrieve_dynamic_asset with null data should fail";
-  
   // retrieve_dynamic_asset with null len pointer
   EXPECT_FALSE(retrieve_dynamic_asset("test_asset", buffer, nullptr))
       << "retrieve_dynamic_asset with null len should fail";
-  
   // update_dynamic_asset with null parameters
   EXPECT_FALSE(update_dynamic_asset(nullptr, test_data, strlen(test_data)))
       << "update_dynamic_asset with null asset_id should fail";
-  
   EXPECT_FALSE(update_dynamic_asset("test_asset", nullptr, 10))
       << "update_dynamic_asset with null data should fail";
-  
   EXPECT_FALSE(update_dynamic_asset("test_asset", test_data, 0))
       << "update_dynamic_asset with zero length should fail";
-  
   // remove_dynamic_asset with null
   EXPECT_FALSE(remove_dynamic_asset(nullptr))
       << "remove_dynamic_asset with null should fail";
-  
   // get_asset_metadata with null parameters
   DynamicAsset asset;
   memset(&asset, 0, sizeof(asset));
@@ -2648,7 +2537,6 @@ TEST_F(DynamicAssetTest, NullParameterChecksTest) {
       << "get_asset_metadata with null asset_id should fail";
   EXPECT_FALSE(get_asset_metadata("test_asset", nullptr))
       << "get_asset_metadata with null asset should fail";
-  
   // refresh_asset_expiration with null
   EXPECT_FALSE(refresh_asset_expiration(nullptr, 3600))
       << "refresh_asset_expiration with null should fail";
@@ -2663,22 +2551,18 @@ TEST_F(DynamicAssetTest, AssetNotFoundTest) {
   size_t len = sizeof(buffer);
   EXPECT_FALSE(retrieve_dynamic_asset("nonexistent_asset", buffer, &len))
       << "Retrieving non-existent asset should fail";
-  
   // Try to update non-existent asset
-  const char* data = "test";
+  const char *data = "test";
   EXPECT_FALSE(update_dynamic_asset("nonexistent_asset", data, strlen(data)))
       << "Updating non-existent asset should fail";
-  
   // Try to remove non-existent asset
   EXPECT_FALSE(remove_dynamic_asset("nonexistent_asset"))
       << "Removing non-existent asset should fail";
-  
   // Try to get metadata for non-existent asset
   DynamicAsset asset;
   memset(&asset, 0, sizeof(asset));
   EXPECT_FALSE(get_asset_metadata("nonexistent_asset", &asset))
       << "Getting metadata for non-existent asset should fail";
-  
   // Try to refresh expiration for non-existent asset
   EXPECT_FALSE(refresh_asset_expiration("nonexistent_asset", 3600))
       << "Refreshing expiration for non-existent asset should fail";
@@ -2688,19 +2572,16 @@ TEST_F(DynamicAssetTest, AssetNotFoundTest) {
  * @brief Test duplicate asset registration error
  */
 TEST_F(DynamicAssetTest, DuplicateAssetTest) {
-  const char* test_data = "test data";
-  
+  const char *test_data = "test data";
   // Register first time - should succeed
   EXPECT_TRUE(register_dynamic_asset("duplicate_test", ASSET_SESSION_TOKEN,
-                                      test_data, strlen(test_data),
-                                      PROTECTION_BASIC, 24));
-  
+                                     test_data, strlen(test_data),
+                                     PROTECTION_BASIC, 24));
   // Try to register same asset again - should fail
   EXPECT_FALSE(register_dynamic_asset("duplicate_test", ASSET_SESSION_TOKEN,
-                                       test_data, strlen(test_data),
-                                       PROTECTION_BASIC, 24))
+                                      test_data, strlen(test_data),
+                                      PROTECTION_BASIC, 24))
       << "Registering duplicate asset should fail";
-  
   // Cleanup
   remove_dynamic_asset("duplicate_test");
 }
@@ -2712,13 +2593,11 @@ TEST_F(DynamicAssetTest, DataSizeLimitTest) {
   // Try to register asset with data larger than MAX_ASSET_DATA_SIZE
   // MAX_ASSET_DATA_SIZE is typically 64KB or similar
   const size_t huge_size = 1024 * 1024;  // 1MB - should be over limit
-  char* huge_data = new char[huge_size];
+  char *huge_data = new char[huge_size];
   memset(huge_data, 0x42, huge_size);
-  
   EXPECT_FALSE(register_dynamic_asset("huge_asset", ASSET_SESSION_TOKEN,
-                                       huge_data, huge_size, PROTECTION_BASIC, 24))
+                                      huge_data, huge_size, PROTECTION_BASIC, 24))
       << "Registering asset with data over limit should fail";
-  
   delete[] huge_data;
 }
 
@@ -2730,24 +2609,20 @@ TEST_F(DynamicAssetTest, VerifyAssetIntegrityTest) {
   // Test with null - lines 637-638
   EXPECT_FALSE(verify_asset_integrity(nullptr))
       << "verify_asset_integrity with null should fail";
-  
   // Test with non-existent asset - lines 643-644
   EXPECT_FALSE(verify_asset_integrity("nonexistent_asset"))
       << "verify_asset_integrity with nonexistent asset should fail";
-  
   // Register asset with BASIC protection (no HMAC)
-  const char* data = "test data";
+  const char *data = "test data";
   EXPECT_TRUE(register_dynamic_asset("basic_asset", ASSET_SESSION_TOKEN,
-                                      data, strlen(data), PROTECTION_BASIC, 24));
+                                     data, strlen(data), PROTECTION_BASIC, 24));
   // Basic protection - should return true (no HMAC to verify) - line 650
   EXPECT_TRUE(verify_asset_integrity("basic_asset"));
-  
   // Register asset with ENHANCED protection (has HMAC)
   EXPECT_TRUE(register_dynamic_asset("enhanced_asset", ASSET_SESSION_TOKEN,
-                                      data, strlen(data), PROTECTION_ENHANCED, 24));
+                                     data, strlen(data), PROTECTION_ENHANCED, 24));
   // Enhanced protection - should verify HMAC - lines 653-654
   EXPECT_TRUE(verify_asset_integrity("enhanced_asset"));
-  
   // Cleanup
   remove_dynamic_asset("basic_asset");
   remove_dynamic_asset("enhanced_asset");
@@ -2762,21 +2637,17 @@ TEST_F(DynamicAssetTest, VerifyAllAssetsTest) {
   uint32_t corrupted_count = 99;
   EXPECT_TRUE(verify_all_assets(&corrupted_count));
   EXPECT_EQ(corrupted_count, 0u);
-  
   // Register some assets
-  const char* data = "test data";
+  const char *data = "test data";
   EXPECT_TRUE(register_dynamic_asset("asset1", ASSET_SESSION_TOKEN,
-                                      data, strlen(data), PROTECTION_ENHANCED, 24));
+                                     data, strlen(data), PROTECTION_ENHANCED, 24));
   EXPECT_TRUE(register_dynamic_asset("asset2", ASSET_RUNTIME_KEY,
-                                      data, strlen(data), PROTECTION_ENHANCED, 24));
-  
+                                     data, strlen(data), PROTECTION_ENHANCED, 24));
   // Verify all - should pass
   EXPECT_TRUE(verify_all_assets(&corrupted_count));
   EXPECT_EQ(corrupted_count, 0u);
-  
   // Test with null output pointer - should still work
   EXPECT_TRUE(verify_all_assets(nullptr));
-  
   // Cleanup
   remove_dynamic_asset("asset1");
   remove_dynamic_asset("asset2");
@@ -2790,22 +2661,17 @@ TEST_F(DynamicAssetTest, ExpireAssetTest) {
   // Test with null - lines 467-468
   EXPECT_FALSE(expire_asset(nullptr))
       << "expire_asset with null should fail";
-  
   // Test with non-existent asset - lines 473-474
   EXPECT_FALSE(expire_asset("nonexistent_asset"))
       << "expire_asset with nonexistent asset should fail";
-  
   // Register an asset
-  const char* data = "test data";
+  const char *data = "test data";
   EXPECT_TRUE(register_dynamic_asset("to_expire", ASSET_SESSION_TOKEN,
-                                      data, strlen(data), PROTECTION_BASIC, 24));
-  
+                                     data, strlen(data), PROTECTION_BASIC, 24));
   // Expire it
   EXPECT_TRUE(expire_asset("to_expire"));
-  
   // Should be expired now
   EXPECT_TRUE(is_asset_expired("to_expire"));
-  
   // Cleanup
   remove_dynamic_asset("to_expire");
 }
@@ -2818,24 +2684,20 @@ TEST_F(DynamicAssetTest, IsAssetExpiredTest) {
   // Test with null - lines 486-487
   EXPECT_FALSE(is_asset_expired(nullptr))
       << "is_asset_expired with null should fail";
-  
   // Test with non-existent asset - lines 492-493
   EXPECT_FALSE(is_asset_expired("nonexistent_asset"))
       << "is_asset_expired with nonexistent asset should fail";
-  
   // Register asset with no expiration
-  const char* data = "test data";
+  const char *data = "test data";
   EXPECT_TRUE(register_dynamic_asset("no_expire", ASSET_SESSION_TOKEN,
-                                      data, strlen(data), PROTECTION_BASIC, 0));
+                                     data, strlen(data), PROTECTION_BASIC, 0));
   // Never expires - line 498-499
   EXPECT_FALSE(is_asset_expired("no_expire"));
-  
   // Register asset with expiration
   EXPECT_TRUE(register_dynamic_asset("will_expire", ASSET_SESSION_TOKEN,
-                                      data, strlen(data), PROTECTION_BASIC, 1));
+                                     data, strlen(data), PROTECTION_BASIC, 1));
   // Not expired yet - line 502
   EXPECT_FALSE(is_asset_expired("will_expire"));
-  
   // Cleanup
   remove_dynamic_asset("no_expire");
   remove_dynamic_asset("will_expire");
@@ -2847,22 +2709,19 @@ TEST_F(DynamicAssetTest, IsAssetExpiredTest) {
  */
 TEST_F(DynamicAssetTest, ClearAllAssetsTest) {
   // Register several assets
-  const char* data = "test data";
+  const char *data = "test data";
   EXPECT_TRUE(register_dynamic_asset("clear1", ASSET_SESSION_TOKEN,
-                                      data, strlen(data), PROTECTION_BASIC, 24));
+                                     data, strlen(data), PROTECTION_BASIC, 24));
   EXPECT_TRUE(register_dynamic_asset("clear2", ASSET_RUNTIME_KEY,
-                                      data, strlen(data), PROTECTION_ENHANCED, 24));
+                                     data, strlen(data), PROTECTION_ENHANCED, 24));
   EXPECT_TRUE(register_dynamic_asset("clear3", ASSET_HMAC_KEY,
-                                      data, strlen(data), PROTECTION_MAXIMUM, 24));
-  
+                                     data, strlen(data), PROTECTION_MAXIMUM, 24));
   // Verify they exist
   EXPECT_TRUE(asset_exists("clear1"));
   EXPECT_TRUE(asset_exists("clear2"));
   EXPECT_TRUE(asset_exists("clear3"));
-  
   // Clear all
   clear_all_assets();
-  
   // Verify they no longer exist
   EXPECT_FALSE(asset_exists("clear1"));
   EXPECT_FALSE(asset_exists("clear2"));
@@ -3463,27 +3322,28 @@ TEST_F(CryptoTest, CryptoSelfTestComplete) {
 TEST_F(CryptoTest, HMACLongKeyTest) {
   // Create a key longer than SHA256_BLOCK_SIZE (64 bytes)
   uint8_t long_key[100];
+
   for (int i = 0; i < 100; i++) {
     long_key[i] = static_cast<uint8_t>(i * 3 + 7);
   }
-  
-  const char* message = "Test message for long key HMAC";
+
+  const char *message = "Test message for long key HMAC";
   uint8_t hmac[HMAC_SHA256_SIZE];
-  
   // This should trigger key hashing (key > 64 bytes)
   bool result = hmac_sha256(long_key, 100,
-                            reinterpret_cast<const uint8_t*>(message),
+                            reinterpret_cast<const uint8_t *>(message),
                             strlen(message), hmac);
   EXPECT_TRUE(result) << "HMAC with long key should succeed";
-  
   // Verify the result is non-zero
   bool all_zeros = true;
+
   for (int i = 0; i < HMAC_SHA256_SIZE; i++) {
     if (hmac[i] != 0) {
       all_zeros = false;
       break;
     }
   }
+
   EXPECT_FALSE(all_zeros) << "HMAC result should not be all zeros";
 }
 
@@ -3492,20 +3352,19 @@ TEST_F(CryptoTest, HMACLongKeyTest) {
  */
 TEST_F(CryptoTest, HMACLongKeyVerifyTest) {
   uint8_t long_key[80];
+
   for (int i = 0; i < 80; i++) {
     long_key[i] = static_cast<uint8_t>((i * 5 + 13) % 256);
   }
-  
-  const char* data = "Data for long key verification test";
+
+  const char *data = "Data for long key verification test";
   uint8_t hmac[HMAC_SHA256_SIZE];
-  
   EXPECT_TRUE(hmac_sha256(long_key, 80,
-                          reinterpret_cast<const uint8_t*>(data),
+                          reinterpret_cast<const uint8_t *>(data),
                           strlen(data), hmac));
-  
   // Verification should pass
   EXPECT_TRUE(hmac_sha256_verify(long_key, 80,
-                                 reinterpret_cast<const uint8_t*>(data),
+                                 reinterpret_cast<const uint8_t *>(data),
                                  strlen(data), hmac));
 }
 
@@ -3514,12 +3373,13 @@ TEST_F(CryptoTest, HMACLongKeyVerifyTest) {
  * This tests lines 499-501 in pbkdf2_derive_key
  */
 TEST_F(CryptoTest, PBKDF2ExtendedKeyLengthTest) {
-  const char* password = "TestPassword123";
+  const char *password = "TestPassword123";
   uint8_t salt[16];
+
   for (int i = 0; i < 16; i++) {
     salt[i] = static_cast<uint8_t>(i + 1);
   }
-  
+
   // Request derived key larger than SHA256_HASH_SIZE (32 bytes)
   uint8_t derived_key[48];  // 48 > 32
   bool result = pbkdf2_derive_key(password, strlen(password),
@@ -3528,15 +3388,16 @@ TEST_F(CryptoTest, PBKDF2ExtendedKeyLengthTest) {
                                   sizeof(derived_key),
                                   derived_key);
   EXPECT_TRUE(result) << "PBKDF2 with extended key length should succeed";
-  
   // Verify the extended bytes are not zeros (they should be filled from hash cycle)
   bool extended_all_zeros = true;
+
   for (size_t i = 32; i < 48; i++) {
     if (derived_key[i] != 0) {
       extended_all_zeros = false;
       break;
     }
   }
+
   // Note: The implementation fills extended bytes with hash[i % 32]
   // So they should not all be zero unless the hash is all zeros
 }
@@ -3550,7 +3411,6 @@ TEST_F(CryptoTest, Base64InvalidCharacterTest) {
   const uint8_t data[] = {0x00, 0x10, 0x20, 0x30};
   char encoded[32];
   EXPECT_TRUE(base64_encode(data, sizeof(data), encoded, sizeof(encoded)));
-  
   // Decode it back
   uint8_t decoded[32];
   size_t decoded_len;
@@ -3566,10 +3426,8 @@ TEST_F(CryptoTest, HexConversionEdgeCasesTest) {
   // Test with various data
   const uint8_t data[] = {0x00, 0xFF, 0x12, 0xAB, 0xCD, 0xEF};
   char hex_output[32];
-  
   EXPECT_TRUE(binary_to_hex(data, sizeof(data), hex_output, sizeof(hex_output)));
   EXPECT_STREQ(hex_output, "00ff12abcdef");
-  
   // Convert back
   uint8_t binary_output[16];
   size_t output_len;
@@ -3585,10 +3443,8 @@ TEST_F(CryptoTest, AESInvalidKeySizeTest) {
   // Invalid key sizes should fail
   AESContext* ctx1 = aes_context_create(15);  // Invalid
   EXPECT_EQ(ctx1, nullptr) << "Invalid key size should fail";
-  
   AESContext* ctx2 = aes_context_create(20);  // Invalid
   EXPECT_EQ(ctx2, nullptr) << "Invalid key size should fail";
-  
   AESContext* ctx3 = aes_context_create(48);  // Invalid
   EXPECT_EQ(ctx3, nullptr) << "Invalid key size should fail";
 }
@@ -3599,10 +3455,8 @@ TEST_F(CryptoTest, AESInvalidKeySizeTest) {
 TEST_F(CryptoTest, GenerateSaltTest) {
   uint8_t salt1[16];
   uint8_t salt2[16];
-  
   EXPECT_TRUE(generate_salt(salt1, sizeof(salt1)));
   EXPECT_TRUE(generate_salt(salt2, sizeof(salt2)));
-  
   // Two salts should be different (extremely unlikely to be same)
   EXPECT_NE(memcmp(salt1, salt2, sizeof(salt1)), 0)
       << "Two random salts should be different";
@@ -3614,26 +3468,23 @@ TEST_F(CryptoTest, GenerateSaltTest) {
 TEST_F(CryptoTest, HMACStreamingLongKeyTest) {
   // Key longer than block size
   uint8_t long_key[70];
+
   for (int i = 0; i < 70; i++) {
     long_key[i] = static_cast<uint8_t>(i * 2 + 1);
   }
-  
+
   HMACContext* ctx = hmac_sha256_create(long_key, sizeof(long_key));
   ASSERT_NE(ctx, nullptr) << "HMAC context creation should succeed with long key";
-  
-  const char* part1 = "First part of message";
-  const char* part2 = "Second part of message";
-  
+  const char *part1 = "First part of message";
+  const char *part2 = "Second part of message";
   EXPECT_TRUE(hmac_sha256_update(ctx,
-                                 reinterpret_cast<const uint8_t*>(part1),
+                                 reinterpret_cast<const uint8_t *>(part1),
                                  strlen(part1)));
   EXPECT_TRUE(hmac_sha256_update(ctx,
-                                 reinterpret_cast<const uint8_t*>(part2),
+                                 reinterpret_cast<const uint8_t *>(part2),
                                  strlen(part2)));
-  
   uint8_t hmac[HMAC_SHA256_SIZE];
   EXPECT_TRUE(hmac_sha256_final(ctx, hmac));
-  
   hmac_sha256_destroy(ctx);
 }
 
@@ -3646,18 +3497,15 @@ TEST_F(CryptoTest, HMACStreamingLongKeyTest) {
 TEST_F(CryptoTest, RSANullParameterChecksTest) {
   // rsa_generate_keypair with null
   EXPECT_FALSE(rsa_generate_keypair(nullptr, RSA_2048_KEY_SIZE));
-  
   // rsa_generate_keypair with invalid key size
   RSAKeyPair keypair;
   memset(&keypair, 0, sizeof(keypair));
   EXPECT_FALSE(rsa_generate_keypair(&keypair, 1024));  // Invalid size
   EXPECT_FALSE(rsa_generate_keypair(&keypair, 3072));  // Invalid size
-  
   // rsa_get_public_key with null
   RSAPublicKey pubkey;
   EXPECT_FALSE(rsa_get_public_key(nullptr, &pubkey));
   EXPECT_FALSE(rsa_get_public_key(&keypair, nullptr));
-  
   // Uninitialized keypair should fail
   keypair.is_initialized = false;
   EXPECT_FALSE(rsa_get_public_key(&keypair, &pubkey));
@@ -3669,21 +3517,17 @@ TEST_F(CryptoTest, RSANullParameterChecksTest) {
 TEST_F(CryptoTest, RSAEncryptDecryptNullParamsTest) {
   uint8_t data[64] = {0};
   uint8_t output[512] = {0};
-  
   // rsa_encrypt with null
   EXPECT_EQ(rsa_encrypt(nullptr, data, sizeof(data), output, sizeof(output)), 0);
-  
   // Uninitialized public key
   RSAPublicKey pubkey;
   memset(&pubkey, 0, sizeof(pubkey));
   pubkey.is_initialized = false;
   EXPECT_EQ(rsa_encrypt(&pubkey, data, sizeof(data), output, sizeof(output)), 0);
-  
   // rsa_decrypt with null
   RSAKeyPair keypair;
   memset(&keypair, 0, sizeof(keypair));
   EXPECT_EQ(rsa_decrypt(nullptr, data, sizeof(data), output, sizeof(output)), 0);
-  
   // Uninitialized keypair
   keypair.is_initialized = false;
   EXPECT_EQ(rsa_decrypt(&keypair, data, sizeof(data), output, sizeof(output)), 0);
@@ -3696,31 +3540,25 @@ TEST_F(CryptoTest, RSASignVerifyNullParamsTest) {
   uint8_t data[] = "Test data for signing";
   DigitalSignature sig;
   memset(&sig, 0, sizeof(sig));
-  
   // rsa_sign with null
   EXPECT_FALSE(rsa_sign(nullptr, data, sizeof(data), &sig));
-  
   RSAKeyPair keypair;
   memset(&keypair, 0, sizeof(keypair));
   EXPECT_FALSE(rsa_sign(&keypair, nullptr, sizeof(data), &sig));
   EXPECT_FALSE(rsa_sign(&keypair, data, sizeof(data), nullptr));
-  
   // Uninitialized keypair
   keypair.is_initialized = false;
   EXPECT_FALSE(rsa_sign(&keypair, data, sizeof(data), &sig));
-  
   // rsa_verify with null
   RSAPublicKey pubkey;
   memset(&pubkey, 0, sizeof(pubkey));
   EXPECT_FALSE(rsa_verify(nullptr, data, sizeof(data), &sig));
   EXPECT_FALSE(rsa_verify(&pubkey, nullptr, sizeof(data), &sig));
   EXPECT_FALSE(rsa_verify(&pubkey, data, sizeof(data), nullptr));
-  
   // Invalid signature
   sig.is_valid = false;
   pubkey.is_initialized = true;
   EXPECT_FALSE(rsa_verify(&pubkey, data, sizeof(data), &sig));
-  
   // Wrong algorithm
   sig.is_valid = true;
   sig.algorithm = SIGNATURE_ALG_HMAC_SHA256;  // Not RSA
@@ -3734,7 +3572,6 @@ TEST_F(CryptoTest, RSAKeypairDestroyTest) {
   // Should not crash with null
   rsa_keypair_destroy(nullptr);
   SUCCEED() << "rsa_keypair_destroy with null should not crash";
-  
   // Test with valid keypair
   RSAKeyPair keypair;
   memset(&keypair, 0xFF, sizeof(keypair));  // Fill with garbage
@@ -3750,24 +3587,19 @@ TEST_F(CryptoTest, RSAPEMNullParamsTest) {
   char pem_buffer[1024];
   RSAPublicKey pubkey;
   memset(&pubkey, 0, sizeof(pubkey));
-  
   // rsa_export_public_key_pem with null
   EXPECT_FALSE(rsa_export_public_key_pem(nullptr, pem_buffer, sizeof(pem_buffer)));
   EXPECT_FALSE(rsa_export_public_key_pem(&pubkey, nullptr, sizeof(pem_buffer)));
-  
   // Uninitialized key
   pubkey.is_initialized = false;
   EXPECT_FALSE(rsa_export_public_key_pem(&pubkey, pem_buffer, sizeof(pem_buffer)));
-  
   // Buffer too small
   pubkey.is_initialized = true;
   pubkey.modulus_bytes = 256;
   EXPECT_FALSE(rsa_export_public_key_pem(&pubkey, pem_buffer, 100));  // Too small
-  
   // rsa_import_public_key_pem with null
   EXPECT_FALSE(rsa_import_public_key_pem(nullptr, &pubkey));
   EXPECT_FALSE(rsa_import_public_key_pem("test", nullptr));
-  
   // Invalid PEM format
   EXPECT_FALSE(rsa_import_public_key_pem("not a valid pem", &pubkey));
   EXPECT_FALSE(rsa_import_public_key_pem("-----BEGIN", &pubkey));  // Missing newline
@@ -3782,7 +3614,6 @@ TEST_F(CryptoTest, DigitalSignVerifyHMACTest) {
   const uint8_t data[] = "Data to sign with HMAC";
   DigitalSignature sig;
   memset(&sig, 0, sizeof(sig));
-  
   // Sign with HMAC
   bool sign_result = digital_sign(SIGNATURE_ALG_HMAC_SHA256,
                                   hmac_key, sizeof(hmac_key) - 1,
@@ -3792,14 +3623,12 @@ TEST_F(CryptoTest, DigitalSignVerifyHMACTest) {
   EXPECT_EQ(sig.algorithm, SIGNATURE_ALG_HMAC_SHA256);
   EXPECT_EQ(sig.signature_len, HMAC_SHA256_SIZE);
   EXPECT_TRUE(sig.is_valid);
-  
   // Verify with HMAC
   bool verify_result = digital_verify(SIGNATURE_ALG_HMAC_SHA256,
                                       hmac_key, sizeof(hmac_key) - 1,
                                       data, sizeof(data) - 1,
                                       &sig);
   EXPECT_TRUE(verify_result) << "digital_verify with HMAC should succeed";
-  
   // Verify with wrong data should fail
   const uint8_t wrong_data[] = "Wrong data";
   bool wrong_verify = digital_verify(SIGNATURE_ALG_HMAC_SHA256,
@@ -3817,17 +3646,14 @@ TEST_F(CryptoTest, DigitalSignVerifyNullParamsTest) {
   const uint8_t data[] = "data";
   DigitalSignature sig;
   memset(&sig, 0, sizeof(sig));
-  
   // digital_sign with null
   EXPECT_FALSE(digital_sign(SIGNATURE_ALG_HMAC_SHA256, nullptr, 3, data, 4, &sig));
   EXPECT_FALSE(digital_sign(SIGNATURE_ALG_HMAC_SHA256, key, 3, nullptr, 4, &sig));
   EXPECT_FALSE(digital_sign(SIGNATURE_ALG_HMAC_SHA256, key, 3, data, 4, nullptr));
-  
   // digital_verify with null
   EXPECT_FALSE(digital_verify(SIGNATURE_ALG_HMAC_SHA256, nullptr, 3, data, 4, &sig));
   EXPECT_FALSE(digital_verify(SIGNATURE_ALG_HMAC_SHA256, key, 3, nullptr, 4, &sig));
   EXPECT_FALSE(digital_verify(SIGNATURE_ALG_HMAC_SHA256, key, 3, data, 4, nullptr));
-  
   // Invalid algorithm (default case)
   EXPECT_FALSE(digital_sign(static_cast<SignatureAlgorithm>(999), key, 3, data, 4, &sig));
   EXPECT_FALSE(digital_verify(static_cast<SignatureAlgorithm>(999), key, 3, data, 4, &sig));
@@ -3844,24 +3670,19 @@ TEST_F(CryptoTest, AESCBCNullAndBufferErrorsTest) {
   uint8_t iv[AES_BLOCK_SIZE] = {0};
   AESContext* ctx = aes_context_create_from_key(key, AES_256_KEY_SIZE, iv);
   ASSERT_NE(ctx, nullptr);
-  
   uint8_t data[64] = {0};
   uint8_t output[32] = {0};  // Too small for 64 bytes
-  
   // Test with null context - line 145-146
   EXPECT_EQ(aes_encrypt_cbc(nullptr, data, 64, output, 64), 0);
   EXPECT_EQ(aes_decrypt_cbc(nullptr, data, 64, output, 64), 0);
-  
   // Test with null plaintext/ciphertext - line 145-146, 174-175
   EXPECT_EQ(aes_encrypt_cbc(ctx, nullptr, 64, output, 64), 0);
   EXPECT_EQ(aes_encrypt_cbc(ctx, data, 64, nullptr, 64), 0);
   EXPECT_EQ(aes_decrypt_cbc(ctx, nullptr, 64, output, 64), 0);
   EXPECT_EQ(aes_decrypt_cbc(ctx, data, 64, nullptr, 64), 0);
-  
   // Test with buffer too small - line 149-150, 178-179
   EXPECT_EQ(aes_encrypt_cbc(ctx, data, 64, output, 32), 0);  // output too small
   EXPECT_EQ(aes_decrypt_cbc(ctx, data, 64, output, 32), 0);  // output too small
-  
   aes_context_destroy(ctx);
 }
 
@@ -3872,13 +3693,10 @@ TEST_F(CryptoTest, AESCBCNullAndBufferErrorsTest) {
 TEST_F(CryptoTest, AESContextFromKeyNullParamsTest) {
   uint8_t key[AES_256_KEY_SIZE] = {0};
   uint8_t iv[AES_BLOCK_SIZE] = {0};
-  
   // Null key - line 100-101
   EXPECT_EQ(aes_context_create_from_key(nullptr, AES_256_KEY_SIZE, iv), nullptr);
-  
-  // Null IV - line 100-101  
+  // Null IV - line 100-101
   EXPECT_EQ(aes_context_create_from_key(key, AES_256_KEY_SIZE, nullptr), nullptr);
-  
   // Invalid key size - line 104-105
   EXPECT_EQ(aes_context_create_from_key(key, 10, iv), nullptr);
   EXPECT_EQ(aes_context_create_from_key(key, 20, iv), nullptr);
@@ -3894,21 +3712,16 @@ TEST_F(CryptoTest, AESStringNullParamsTest) {
   uint8_t iv[AES_BLOCK_SIZE] = {0};
   AESContext* ctx = aes_context_create_from_key(key, AES_256_KEY_SIZE, iv);
   ASSERT_NE(ctx, nullptr);
-  
   char output[256];
-  
   // Null ctx - line 202-203
   EXPECT_FALSE(aes_encrypt_string(nullptr, "test", output, sizeof(output)));
   EXPECT_FALSE(aes_decrypt_string(nullptr, "dGVzdA==", output, sizeof(output)));
-  
   // Null plaintext/ciphertext
   EXPECT_FALSE(aes_encrypt_string(ctx, nullptr, output, sizeof(output)));
   EXPECT_FALSE(aes_decrypt_string(ctx, nullptr, output, sizeof(output)));
-  
   // Null output
   EXPECT_FALSE(aes_encrypt_string(ctx, "test", nullptr, sizeof(output)));
   EXPECT_FALSE(aes_decrypt_string(ctx, "dGVzdA==", nullptr, sizeof(output)));
-  
   aes_context_destroy(ctx);
 }
 
@@ -3919,34 +3732,26 @@ TEST_F(CryptoTest, AESStringNullParamsTest) {
 TEST_F(CryptoTest, HashContextNullAndFinalizedTest) {
   uint8_t data[] = "test data";
   uint8_t hash[SHA256_HASH_SIZE];
-  
   // hash_update with null - line 343-344
   EXPECT_FALSE(hash_update(nullptr, data, sizeof(data)));
-  
   // hash_finalize with null - line 369-370
   EXPECT_FALSE(hash_finalize(nullptr));
-  
   // hash_get_result with null - line 394-395
   EXPECT_FALSE(hash_get_result(nullptr, hash));
-  
   // Create context and finalize it
   HashContext* ctx = hash_context_create();
   ASSERT_NE(ctx, nullptr);
   EXPECT_TRUE(hash_update(ctx, data, sizeof(data)));
   EXPECT_TRUE(hash_finalize(ctx));
-  
   // Try to update after finalize - should fail (line 343)
   EXPECT_FALSE(hash_update(ctx, data, sizeof(data)));
-  
   // Try to finalize again - should fail (line 369)
   EXPECT_FALSE(hash_finalize(ctx));
-  
   // hash_get_result before finalize
   HashContext* ctx2 = hash_context_create();
   ASSERT_NE(ctx2, nullptr);
   ctx2->is_finalized = false;  // Not finalized
   EXPECT_FALSE(hash_get_result(ctx2, hash));  // Should fail - line 394
-  
   hash_context_destroy(ctx);
   hash_context_destroy(ctx2);
 }
@@ -3957,7 +3762,6 @@ TEST_F(CryptoTest, HashContextNullAndFinalizedTest) {
  */
 TEST_F(CryptoTest, SHA256HashStringNullTest) {
   uint8_t hash[SHA256_HASH_SIZE];
-  
   // Null string - line 444-445
   EXPECT_FALSE(sha256_hash_string(nullptr, hash));
 }
@@ -3969,13 +3773,10 @@ TEST_F(CryptoTest, SHA256HashStringNullTest) {
 TEST_F(CryptoTest, PBKDF2NullParamsTest) {
   uint8_t salt[16] = {0};
   uint8_t derived[32];
-  
   // Null password - line 468-469
   EXPECT_FALSE(pbkdf2_derive_key(nullptr, 10, salt, 16, 1000, 32, derived));
-  
   // Null salt
   EXPECT_FALSE(pbkdf2_derive_key("password", 8, nullptr, 16, 1000, 32, derived));
-  
   // Null derived_key
   EXPECT_FALSE(pbkdf2_derive_key("password", 8, salt, 16, 1000, 32, nullptr));
 }
@@ -3987,10 +3788,8 @@ TEST_F(CryptoTest, PBKDF2NullParamsTest) {
 TEST_F(CryptoTest, Base64EncodeBufferTooSmallTest) {
   uint8_t data[] = "This is a test string that will need a larger buffer";
   char output[10];  // Too small
-  
   // Buffer too small - line 535-536
   EXPECT_FALSE(base64_encode(data, sizeof(data), output, sizeof(output)));
-  
   // Null params - line 529-530
   EXPECT_FALSE(base64_encode(nullptr, sizeof(data), output, sizeof(output)));
   EXPECT_FALSE(base64_encode(data, sizeof(data), nullptr, sizeof(output)));
@@ -4003,19 +3802,15 @@ TEST_F(CryptoTest, Base64EncodeBufferTooSmallTest) {
 TEST_F(CryptoTest, Base64DecodeInvalidInputTest) {
   uint8_t output[256];
   size_t decoded_len;
-  
   // Null params - line 567-568
   EXPECT_FALSE(base64_decode(nullptr, output, sizeof(output), &decoded_len));
   EXPECT_FALSE(base64_decode("dGVzdA==", nullptr, sizeof(output), &decoded_len));
   EXPECT_FALSE(base64_decode("dGVzdA==", output, sizeof(output), nullptr));
-  
   // Invalid length (not multiple of 4) - line 573-574
   EXPECT_FALSE(base64_decode("abc", output, sizeof(output), &decoded_len));
   EXPECT_FALSE(base64_decode("abcde", output, sizeof(output), &decoded_len));
-  
   // Buffer too small - line 583-584
   EXPECT_FALSE(base64_decode("dGVzdCB0ZXN0IHRlc3Q=", output, 5, &decoded_len));
-  
   // Invalid character - line 598-599 (base64_char_to_index returns -1)
   EXPECT_FALSE(base64_decode("!!!!", output, sizeof(output), &decoded_len));
   EXPECT_FALSE(base64_decode("te@t", output, sizeof(output), &decoded_len));
@@ -4028,11 +3823,9 @@ TEST_F(CryptoTest, Base64DecodeInvalidInputTest) {
 TEST_F(CryptoTest, BinaryToHexBufferErrorsTest) {
   uint8_t data[] = {0x01, 0x02, 0x03, 0x04, 0x05};
   char output[5];  // Too small (need 11 for 5 bytes + null)
-  
   // Null params - line 626-627
   EXPECT_FALSE(binary_to_hex(nullptr, 5, output, sizeof(output)));
   EXPECT_FALSE(binary_to_hex(data, 5, nullptr, sizeof(output)));
-  
   // Buffer too small - line 630-631
   EXPECT_FALSE(binary_to_hex(data, 5, output, 5));  // Need at least 11
 }
@@ -4044,16 +3837,13 @@ TEST_F(CryptoTest, BinaryToHexBufferErrorsTest) {
 TEST_F(CryptoTest, HexToBinaryInvalidInputTest) {
   uint8_t output[32];
   size_t decoded_len;
-  
   // Null params - line 651-652
   EXPECT_FALSE(hex_to_binary(nullptr, output, sizeof(output), &decoded_len));
   EXPECT_FALSE(hex_to_binary("0102", nullptr, sizeof(output), &decoded_len));
   EXPECT_FALSE(hex_to_binary("0102", output, sizeof(output), nullptr));
-  
   // Odd length - line 657-658
   EXPECT_FALSE(hex_to_binary("012", output, sizeof(output), &decoded_len));
   EXPECT_FALSE(hex_to_binary("01234", output, sizeof(output), &decoded_len));
-  
   // Buffer too small - line 663-664
   EXPECT_FALSE(hex_to_binary("0102030405", output, 2, &decoded_len));  // Need 5 bytes
 }
@@ -4065,30 +3855,22 @@ TEST_F(CryptoTest, HexToBinaryInvalidInputTest) {
 TEST_F(CryptoTest, HMACNullParamsTest) {
   uint8_t data[] = "test";
   uint8_t hmac[HMAC_SHA256_SIZE];
-  
   // hmac_sha256_create with null key - line 691-692
   EXPECT_EQ(hmac_sha256_create(nullptr, 10), nullptr);
-  
   // hmac_sha256_update with null - line 747-748
   EXPECT_FALSE(hmac_sha256_update(nullptr, data, sizeof(data)));
-  
   // hmac_sha256_final with null - line 760-761
   EXPECT_FALSE(hmac_sha256_final(nullptr, hmac));
-  
   // Create context and test with uninitialized
   HMACContext* ctx = hmac_sha256_create(reinterpret_cast<const uint8_t*>("key"), 3);
   ASSERT_NE(ctx, nullptr);
-  
   // Consume the context
   EXPECT_TRUE(hmac_sha256_update(ctx, data, sizeof(data)));
   EXPECT_TRUE(hmac_sha256_final(ctx, hmac));
-  
   // After final, is_initialized is false - line 747-748
   EXPECT_FALSE(hmac_sha256_update(ctx, data, sizeof(data)));
-  
   // try final again - should fail
   EXPECT_FALSE(hmac_sha256_final(ctx, hmac));
-  
   hmac_sha256_destroy(ctx);
 }
 
@@ -4100,12 +3882,10 @@ TEST_F(CryptoTest, HMACSha256NullParamsTest) {
   uint8_t key[] = "key";
   uint8_t data[] = "data";
   uint8_t hmac[HMAC_SHA256_SIZE];
-  
   // hmac_sha256 with null - line 812-813
   EXPECT_FALSE(hmac_sha256(nullptr, 3, data, 4, hmac));
   EXPECT_FALSE(hmac_sha256(key, 3, nullptr, 4, hmac));
   EXPECT_FALSE(hmac_sha256(key, 3, data, 4, nullptr));
-  
   // hmac_sha256_verify with null - line 834-835
   EXPECT_FALSE(hmac_sha256_verify(nullptr, 3, data, 4, hmac));
   EXPECT_FALSE(hmac_sha256_verify(key, 3, nullptr, 4, hmac));
@@ -4123,24 +3903,20 @@ TEST_F(CryptoTest, HMACSha256NullParamsTest) {
 TEST_F(CryptoTest, RSAFullKeyGenerationTest) {
   RSAKeyPair keypair;
   memset(&keypair, 0, sizeof(keypair));
-  
   // Generate RSA-2048 keypair - this covers all BigNum functions
   // Lines 867-1146 (bignum_*) and lines 1151-1197 (rsa_generate_keypair internals)
   bool result = rsa_generate_keypair(&keypair, RSA_2048_KEY_SIZE);
-  
   // Key generation should succeed
   EXPECT_TRUE(result) << "RSA-2048 key generation should succeed";
   EXPECT_TRUE(keypair.is_initialized);
   EXPECT_TRUE(keypair.has_private_key);
   EXPECT_EQ(keypair.key_bits, RSA_2048_KEY_SIZE);
   EXPECT_EQ(keypair.modulus_bytes, (size_t)(RSA_2048_KEY_SIZE / 8));
-  
   // Extract public key - lines 1203-1214
   RSAPublicKey pubkey;
   EXPECT_TRUE(rsa_get_public_key(&keypair, &pubkey));
   EXPECT_TRUE(pubkey.is_initialized);
   EXPECT_EQ(pubkey.key_bits, keypair.key_bits);
-  
   // Clean up
   rsa_keypair_destroy(&keypair);
 }
@@ -4152,26 +3928,21 @@ TEST_F(CryptoTest, RSAFullKeyGenerationTest) {
 TEST_F(CryptoTest, DISABLED_RSAEncryptDecryptFullTest) {
   RSAKeyPair keypair;
   memset(&keypair, 0, sizeof(keypair));
-  
   // Generate keypair first
   ASSERT_TRUE(rsa_generate_keypair(&keypair, RSA_2048_KEY_SIZE));
-  
   RSAPublicKey pubkey;
   ASSERT_TRUE(rsa_get_public_key(&keypair, &pubkey));
-  
   // Test data to encrypt
-  const char* plaintext = "Hello RSA!";
+  const char *plaintext = "Hello RSA!";
   size_t plaintext_len = strlen(plaintext);
-  
   // Encrypt - lines 1220-1275
   uint8_t ciphertext[512] = {0};
   size_t encrypted_len = rsa_encrypt(&pubkey,
-                                     reinterpret_cast<const uint8_t*>(plaintext),
+                                     reinterpret_cast<const uint8_t *>(plaintext),
                                      plaintext_len,
                                      ciphertext, sizeof(ciphertext));
   EXPECT_GT(encrypted_len, 0u) << "RSA encryption should succeed";
   EXPECT_EQ(encrypted_len, pubkey.modulus_bytes);
-  
   // Decrypt - lines 1280-1337
   uint8_t decrypted[512] = {0};
   size_t decrypted_len = rsa_decrypt(&keypair,
@@ -4181,7 +3952,6 @@ TEST_F(CryptoTest, DISABLED_RSAEncryptDecryptFullTest) {
   EXPECT_EQ(decrypted_len, plaintext_len);
   EXPECT_EQ(memcmp(decrypted, plaintext, plaintext_len), 0)
       << "Decrypted data should match original";
-  
   rsa_keypair_destroy(&keypair);
 }
 
@@ -4192,44 +3962,37 @@ TEST_F(CryptoTest, DISABLED_RSAEncryptDecryptFullTest) {
 TEST_F(CryptoTest, DISABLED_RSASignVerifyFullTest) {
   RSAKeyPair keypair;
   memset(&keypair, 0, sizeof(keypair));
-  
   // Generate keypair first
   ASSERT_TRUE(rsa_generate_keypair(&keypair, RSA_2048_KEY_SIZE));
-  
   RSAPublicKey pubkey;
   ASSERT_TRUE(rsa_get_public_key(&keypair, &pubkey));
-  
   // Test data to sign
-  const char* message = "Message to be signed with RSA";
+  const char *message = "Message to be signed with RSA";
   size_t message_len = strlen(message);
-  
   // Sign - lines 1343-1392
   DigitalSignature sig;
   memset(&sig, 0, sizeof(sig));
   bool sign_result = rsa_sign(&keypair,
-                              reinterpret_cast<const uint8_t*>(message),
+                              reinterpret_cast<const uint8_t *>(message),
                               message_len,
                               &sig);
   EXPECT_TRUE(sign_result) << "RSA signing should succeed";
   EXPECT_TRUE(sig.is_valid);
   EXPECT_EQ(sig.algorithm, SIGNATURE_ALG_RSA_SHA256);
   EXPECT_EQ(sig.signature_len, keypair.modulus_bytes);
-  
   // Verify - lines 1398-1482
   bool verify_result = rsa_verify(&pubkey,
-                                  reinterpret_cast<const uint8_t*>(message),
+                                  reinterpret_cast<const uint8_t *>(message),
                                   message_len,
                                   &sig);
   EXPECT_TRUE(verify_result) << "RSA verification should succeed";
-  
   // Verify with wrong message should fail
-  const char* wrong_message = "Wrong message";
+  const char *wrong_message = "Wrong message";
   bool wrong_verify = rsa_verify(&pubkey,
-                                 reinterpret_cast<const uint8_t*>(wrong_message),
+                                 reinterpret_cast<const uint8_t *>(wrong_message),
                                  strlen(wrong_message),
                                  &sig);
   EXPECT_FALSE(wrong_verify) << "Verification with wrong message should fail";
-  
   rsa_keypair_destroy(&keypair);
 }
 
@@ -4240,29 +4003,23 @@ TEST_F(CryptoTest, DISABLED_RSASignVerifyFullTest) {
 TEST_F(CryptoTest, RSAPEMExportImportFullTest) {
   RSAKeyPair keypair;
   memset(&keypair, 0, sizeof(keypair));
-  
   // Generate keypair first
   ASSERT_TRUE(rsa_generate_keypair(&keypair, RSA_2048_KEY_SIZE));
-  
   RSAPublicKey pubkey;
   ASSERT_TRUE(rsa_get_public_key(&keypair, &pubkey));
-  
   // Export to PEM - lines 1496-1542
   char pem_buffer[4096];
   bool export_result = rsa_export_public_key_pem(&pubkey, pem_buffer, sizeof(pem_buffer));
   EXPECT_TRUE(export_result) << "PEM export should succeed";
-  
   // Verify PEM format
   EXPECT_TRUE(strstr(pem_buffer, "-----BEGIN RSA PUBLIC KEY-----") != nullptr);
   EXPECT_TRUE(strstr(pem_buffer, "-----END RSA PUBLIC KEY-----") != nullptr);
-  
   // Import from PEM - lines 1548-1602
   RSAPublicKey imported_pubkey;
   bool import_result = rsa_import_public_key_pem(pem_buffer, &imported_pubkey);
   EXPECT_TRUE(import_result) << "PEM import should succeed";
   EXPECT_TRUE(imported_pubkey.is_initialized);
   EXPECT_EQ(imported_pubkey.key_bits, pubkey.key_bits);
-  
   rsa_keypair_destroy(&keypair);
 }
 
@@ -4272,34 +4029,27 @@ TEST_F(CryptoTest, RSAPEMExportImportFullTest) {
 TEST_F(CryptoTest, DISABLED_RSAEdgeCasesTest) {
   RSAKeyPair keypair;
   memset(&keypair, 0, sizeof(keypair));
-  
   // Generate keypair
   ASSERT_TRUE(rsa_generate_keypair(&keypair, RSA_2048_KEY_SIZE));
-  
   RSAPublicKey pubkey;
   ASSERT_TRUE(rsa_get_public_key(&keypair, &pubkey));
-  
   // Test encryption with maximum allowed plaintext size
   // PKCS#1 v1.5: max = modulus_bytes - 11
   size_t max_plaintext = pubkey.modulus_bytes - 11;
-  uint8_t* max_data = new uint8_t[max_plaintext];
+  uint8_t *max_data = new uint8_t[max_plaintext];
   memset(max_data, 0x42, max_plaintext);
-  
   uint8_t ciphertext[512];
   size_t encrypted_len = rsa_encrypt(&pubkey, max_data, max_plaintext,
                                      ciphertext, sizeof(ciphertext));
   EXPECT_GT(encrypted_len, 0u) << "Max size encryption should succeed";
-  
   // Test encryption with too large plaintext - line 1229-1230
   size_t too_large = pubkey.modulus_bytes;  // > modulus_bytes - 11
   EXPECT_EQ(rsa_encrypt(&pubkey, max_data, too_large, ciphertext, sizeof(ciphertext)), 0u)
       << "Too large plaintext should fail";
-  
   // Test encryption with ciphertext buffer too small - line 1233-1234
   uint8_t small_buffer[10];
   EXPECT_EQ(rsa_encrypt(&pubkey, max_data, 5, small_buffer, sizeof(small_buffer)), 0u)
       << "Small buffer should fail";
-  
   // Test decryption with wrong ciphertext length - line 1288-1289
   uint8_t wrong_cipher[100];
   memset(wrong_cipher, 0, sizeof(wrong_cipher));
@@ -4307,7 +4057,6 @@ TEST_F(CryptoTest, DISABLED_RSAEdgeCasesTest) {
   EXPECT_EQ(rsa_decrypt(&keypair, wrong_cipher, sizeof(wrong_cipher),
                         decrypted, sizeof(decrypted)), 0u)
       << "Wrong ciphertext length should fail";
-  
   delete[] max_data;
   rsa_keypair_destroy(&keypair);
 }
@@ -4320,21 +4069,16 @@ TEST_F(CryptoTest, HashContextFullWorkflowTest) {
   // Test the complete workflow to ensure all paths work
   HashContext* ctx = hash_context_create();
   ASSERT_NE(ctx, nullptr);
-  
   // Update with data
-  const char* data = "Test data for hashing";
+  const char *data = "Test data for hashing";
   EXPECT_TRUE(hash_update(ctx, reinterpret_cast<const uint8_t*>(data), strlen(data)));
-  
   // Finalize
   EXPECT_TRUE(hash_finalize(ctx));
-  
   // Get result
   uint8_t hash[SHA256_HASH_SIZE];
   EXPECT_TRUE(hash_get_result(ctx, hash));
-  
   // Destroy
   hash_context_destroy(ctx);
-  
   // Compare with one-shot hash
   uint8_t hash2[SHA256_HASH_SIZE];
   EXPECT_TRUE(sha256_hash(reinterpret_cast<const uint8_t*>(data), strlen(data), hash2));
@@ -4405,33 +4149,30 @@ TEST_F(CryptoTest, RSAFakeKeypairCoverageTest) {
   fake_keypair.has_private_key = true;
   fake_keypair.key_bits = RSA_2048_KEY_SIZE;
   fake_keypair.modulus_bytes = RSA_2048_KEY_SIZE / 8;
-  
+
   // Fill with some data (garbage but valid for coverage)
   for (size_t i = 0; i < fake_keypair.modulus_bytes; i++) {
     fake_keypair.n[i] = (uint8_t)(i + 1);
     fake_keypair.d[i] = (uint8_t)(i + 2);
   }
+
   fake_keypair.e[0] = 0x01;
   fake_keypair.e[1] = 0x00;
   fake_keypair.e[2] = 0x01;  // 65537 in little endian
   fake_keypair.e[3] = 0x00;
-  
   // Test rsa_get_public_key with fake keypair - covers lines 1207-1214
   RSAPublicKey pubkey;
   bool get_key_result = rsa_get_public_key(&fake_keypair, &pubkey);
   EXPECT_TRUE(get_key_result) << "rsa_get_public_key should work with fake keypair";
   EXPECT_TRUE(pubkey.is_initialized);
-  
   // Test rsa_export_public_key_pem with the extracted public key - covers lines 1504-1542
   char pem_buffer[4096];
   bool export_result = rsa_export_public_key_pem(&pubkey, pem_buffer, sizeof(pem_buffer));
   EXPECT_TRUE(export_result) << "PEM export should succeed";
-  
   // Test rsa_import_public_key_pem - covers lines 1563-1601
   RSAPublicKey imported;
   bool import_result = rsa_import_public_key_pem(pem_buffer, &imported);
   EXPECT_TRUE(import_result) << "PEM import should succeed";
-  
   rsa_keypair_destroy(&fake_keypair);
 }
 
@@ -4445,21 +4186,21 @@ TEST_F(CryptoTest, DISABLED_RSAEncryptFakeCoverageTest) {
   fake_pubkey.is_initialized = true;
   fake_pubkey.key_bits = RSA_2048_KEY_SIZE;
   fake_pubkey.modulus_bytes = RSA_2048_KEY_SIZE / 8;
-  
+
   // Fill modulus with non-zero values
   for (size_t i = 0; i < fake_pubkey.modulus_bytes; i++) {
     fake_pubkey.n[i] = (uint8_t)((i % 255) + 1);
   }
+
   fake_pubkey.e[0] = 0x01;
   fake_pubkey.e[1] = 0x00;
   fake_pubkey.e[2] = 0x01;
   fake_pubkey.e[3] = 0x00;
-  
   // Test encryption - lines 1228-1274
-  const char* plaintext = "Test";
+  const char *plaintext = "Test";
   uint8_t ciphertext[512];
   size_t enc_result = rsa_encrypt(&fake_pubkey,
-                                  reinterpret_cast<const uint8_t*>(plaintext),
+                                  reinterpret_cast<const uint8_t *>(plaintext),
                                   strlen(plaintext),
                                   ciphertext, sizeof(ciphertext));
   // This may or may not succeed, but it covers the code paths
@@ -4477,16 +4218,15 @@ TEST_F(CryptoTest, DISABLED_RSADecryptFakeCoverageTest) {
   fake_keypair.has_private_key = true;
   fake_keypair.key_bits = RSA_2048_KEY_SIZE;
   fake_keypair.modulus_bytes = RSA_2048_KEY_SIZE / 8;
-  
+
   for (size_t i = 0; i < fake_keypair.modulus_bytes; i++) {
     fake_keypair.n[i] = (uint8_t)((i % 255) + 1);
     fake_keypair.d[i] = (uint8_t)((i % 255) + 2);
   }
-  
+
   // Create fake ciphertext of correct length
   uint8_t ciphertext[256];  // modulus_bytes size
   memset(ciphertext, 0x42, sizeof(ciphertext));
-  
   uint8_t plaintext[256];
   size_t dec_result = rsa_decrypt(&fake_keypair,
                                   ciphertext, fake_keypair.modulus_bytes,
@@ -4506,16 +4246,16 @@ TEST_F(CryptoTest, DISABLED_RSASignFakeCoverageTest) {
   fake_keypair.has_private_key = true;
   fake_keypair.key_bits = RSA_2048_KEY_SIZE;
   fake_keypair.modulus_bytes = RSA_2048_KEY_SIZE / 8;
-  
+
   for (size_t i = 0; i < fake_keypair.modulus_bytes; i++) {
     fake_keypair.n[i] = (uint8_t)((i % 255) + 1);
     fake_keypair.d[i] = (uint8_t)((i % 255) + 2);
   }
-  
-  const char* data = "Data to sign";
+
+  const char *data = "Data to sign";
   DigitalSignature sig;
   bool sign_result = rsa_sign(&fake_keypair,
-                              reinterpret_cast<const uint8_t*>(data),
+                              reinterpret_cast<const uint8_t *>(data),
                               strlen(data),
                               &sig);
   // May succeed or fail, but covers the code
@@ -4532,15 +4272,15 @@ TEST_F(CryptoTest, DISABLED_RSAVerifyFakeCoverageTest) {
   fake_pubkey.is_initialized = true;
   fake_pubkey.key_bits = RSA_2048_KEY_SIZE;
   fake_pubkey.modulus_bytes = RSA_2048_KEY_SIZE / 8;
-  
+
   for (size_t i = 0; i < fake_pubkey.modulus_bytes; i++) {
     fake_pubkey.n[i] = (uint8_t)((i % 255) + 1);
   }
+
   fake_pubkey.e[0] = 0x01;
   fake_pubkey.e[1] = 0x00;
   fake_pubkey.e[2] = 0x01;
   fake_pubkey.e[3] = 0x00;
-  
   // Create fake signature
   DigitalSignature fake_sig;
   memset(&fake_sig, 0, sizeof(fake_sig));
@@ -4548,10 +4288,9 @@ TEST_F(CryptoTest, DISABLED_RSAVerifyFakeCoverageTest) {
   fake_sig.algorithm = SIGNATURE_ALG_RSA_SHA256;
   fake_sig.signature_len = fake_pubkey.modulus_bytes;
   memset(fake_sig.signature, 0x42, sizeof(fake_sig.signature));
-  
-  const char* data = "Test data";
+  const char *data = "Test data";
   bool verify_result = rsa_verify(&fake_pubkey,
-                                  reinterpret_cast<const uint8_t*>(data),
+                                  reinterpret_cast<const uint8_t *>(data),
                                   strlen(data),
                                   &fake_sig);
   // Will likely fail but covers the code paths

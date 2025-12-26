@@ -39,8 +39,7 @@
 /**
  * @brief Input structure for service log operations
  */
-typedef struct
-{
+typedef struct {
   const char *date;     /**< Service date (YYYY-MM-DD format) */
   const char *type;     /**< Service type (e.g., "Oil Change") */
   const char *provider; /**< Service provider name */
@@ -50,8 +49,7 @@ typedef struct
 /**
  * @brief Output/Result structure for service operations
  */
-typedef struct
-{
+typedef struct {
   int status;          /**< Result status code (SERVICE_SUCCESS, etc.) */
   int service_id;      /**< Created/affected service ID (-1 if not applicable) */
   char error_msg[128]; /**< Error message if operation failed */
@@ -60,8 +58,7 @@ typedef struct
 /**
  * @brief Input structure for editing a service
  */
-typedef struct
-{
+typedef struct {
   int id;                   /**< Service ID to edit */
   const char *new_type;     /**< New service type */
   const char *new_provider; /**< New service provider */
@@ -71,8 +68,7 @@ typedef struct
 /**
  * @brief Input structure for deleting a service
  */
-typedef struct
-{
+typedef struct {
   int id; /**< Service ID to delete */
 } ServiceDeleteInput;
 
@@ -80,8 +76,7 @@ typedef struct
 /**
  * @brief Input structure for login operations
  */
-typedef struct
-{
+typedef struct {
   const char *username; /**< Username for login */
   const char *password; /**< Password for login */
 } LoginInput;
@@ -89,8 +84,7 @@ typedef struct
 /**
  * @brief Input structure for registration operations
  */
-typedef struct
-{
+typedef struct {
   const char *username; /**< Username for new account */
   const char *password; /**< Password for new account */
 } RegisterInput;
@@ -98,8 +92,7 @@ typedef struct
 /**
  * @brief Output/Result structure for authentication operations
  */
-typedef struct
-{
+typedef struct {
   int status;          /**< Result status code (LOGIN_SUCCESS, etc.) */
   int user_id;         /**< User ID if login successful (-1 otherwise) */
   char error_msg[128]; /**< Error message if operation failed */
@@ -108,8 +101,7 @@ typedef struct
 /**
  * @brief User data structure to store username, password, and occupancy status.
  */
-typedef struct
-{
+typedef struct {
   char username[30]; /**< Username of the user */
   char password[30]; /**< Password of the user */
   bool isOccupied;   /**< Occupancy status of the user slot */
@@ -187,8 +179,7 @@ void guest_mode();
 /**
  * @brief Structure to hold component status information.
  */
-typedef struct
-{
+typedef struct {
   int id;          /**< ID of the component */
   char name[50];   /**< Name of the component */
   char status[20]; /**< Status of the component */
@@ -279,8 +270,7 @@ AuthResult register_from_input(const RegisterInput *input);
 /**
  * @brief Input structure for adding a reminder
  */
-typedef struct
-{
+typedef struct {
   const char *description; /**< Reminder description */
   int priority;            /**< Priority level */
 } ReminderInput;
@@ -288,8 +278,7 @@ typedef struct
 /**
  * @brief Input structure for editing a reminder
  */
-typedef struct
-{
+typedef struct {
   int id;                      /**< Reminder ID to edit */
   const char *new_description; /**< New description */
   int new_priority;            /**< New priority */
@@ -298,16 +287,14 @@ typedef struct
 /**
  * @brief Input structure for deleting a reminder
  */
-typedef struct
-{
+typedef struct {
   int id; /**< Reminder ID to delete */
 } ReminderDeleteInput;
 
 /**
  * @brief Output/Result structure for reminder operations
  */
-typedef struct
-{
+typedef struct {
   int status;          /**< Result status code */
   int reminder_id;     /**< Created/affected reminder ID (-1 if N/A) */
   char error_msg[128]; /**< Error message if failed */

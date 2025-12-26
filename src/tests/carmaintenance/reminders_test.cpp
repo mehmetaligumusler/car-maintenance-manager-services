@@ -421,14 +421,12 @@ TEST_F(CarMaintenanceTest, EditReminderFromInput_NullDescription_ReturnsInvalidI
   ReminderInput add_input = {"Original", 5};
   ReminderResult add_result = add_reminder_from_input(&add_input);
   ASSERT_EQ(add_result.status, REMINDER_SUCCESS);
-  
   // Try to edit with NULL description
   ReminderEditInput edit_input = {add_result.reminder_id, NULL, 10};
   ReminderResult result = edit_reminder_from_input(&edit_input);
-  
   // Verify
   EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
-  EXPECT_TRUE(strstr(result.error_msg, "NULL") != NULL) 
+  EXPECT_TRUE(strstr(result.error_msg, "NULL") != NULL)
       << "Error message should mention NULL: " << result.error_msg;
 }
 
@@ -441,14 +439,12 @@ TEST_F(CarMaintenanceTest, EditReminderFromInput_EmptyDescription_ReturnsInvalid
   ReminderInput add_input = {"Original", 5};
   ReminderResult add_result = add_reminder_from_input(&add_input);
   ASSERT_EQ(add_result.status, REMINDER_SUCCESS);
-  
   // Try to edit with empty description
   ReminderEditInput edit_input = {add_result.reminder_id, "", 10};
   ReminderResult result = edit_reminder_from_input(&edit_input);
-  
   // Verify
   EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
-  EXPECT_TRUE(strstr(result.error_msg, "empty") != NULL) 
+  EXPECT_TRUE(strstr(result.error_msg, "empty") != NULL)
       << "Error message should mention empty: " << result.error_msg;
 }
 
@@ -461,15 +457,13 @@ TEST_F(CarMaintenanceTest, EditReminderFromInput_DescriptionTooLong_ReturnsInval
   ReminderInput add_input = {"Original", 5};
   ReminderResult add_result = add_reminder_from_input(&add_input);
   ASSERT_EQ(add_result.status, REMINDER_SUCCESS);
-  
   // Try to edit with too long description (50+ chars)
-  const char* longDesc = "This new description is way too long to fit in buffer max limit";
+  const char *longDesc = "This new description is way too long to fit in buffer max limit";
   ReminderEditInput edit_input = {add_result.reminder_id, longDesc, 10};
   ReminderResult result = edit_reminder_from_input(&edit_input);
-  
   // Verify
   EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
-  EXPECT_TRUE(strstr(result.error_msg, "long") != NULL) 
+  EXPECT_TRUE(strstr(result.error_msg, "long") != NULL)
       << "Error message should mention too long: " << result.error_msg;
 }
 
@@ -482,14 +476,12 @@ TEST_F(CarMaintenanceTest, EditReminderFromInput_NegativePriority_ReturnsInvalid
   ReminderInput add_input = {"Original", 5};
   ReminderResult add_result = add_reminder_from_input(&add_input);
   ASSERT_EQ(add_result.status, REMINDER_SUCCESS);
-  
   // Try to edit with negative priority
   ReminderEditInput edit_input = {add_result.reminder_id, "New Description", -5};
   ReminderResult result = edit_reminder_from_input(&edit_input);
-  
   // Verify
   EXPECT_EQ(result.status, REMINDER_INVALID_INPUT);
-  EXPECT_TRUE(strstr(result.error_msg, "negative") != NULL) 
+  EXPECT_TRUE(strstr(result.error_msg, "negative") != NULL)
       << "Error message should mention negative: " << result.error_msg;
 }
 
@@ -506,22 +498,17 @@ TEST_F(CarMaintenanceTest, DeleteReminderFromInput_FirstElement_ShiftsAll) {
   ReminderInput input2 = {"Second", 2};
   ReminderInput input3 = {"Third", 3};
   ReminderInput input4 = {"Fourth", 4};
-  
   ReminderResult r1 = add_reminder_from_input(&input1);
   ReminderResult r2 = add_reminder_from_input(&input2);
   ReminderResult r3 = add_reminder_from_input(&input3);
   ReminderResult r4 = add_reminder_from_input(&input4);
-  
   ASSERT_EQ(get_reminder_count(), 4);
-  
   // Delete first
   ReminderDeleteInput delete_input = {r1.reminder_id};
   ReminderResult result = delete_reminder_from_input(&delete_input);
-  
   // Verify
   EXPECT_EQ(result.status, REMINDER_SUCCESS);
   EXPECT_EQ(get_reminder_count(), 3);
-  
   // Verify remaining order: Second, Third, Fourth
   char desc[50];
   get_reminder_by_index(0, NULL, desc, sizeof(desc), NULL);
@@ -538,6 +525,7 @@ TEST_F(CarMaintenanceTest, DeleteReminderFromInput_FirstElement_ShiftsAll) {
 TEST_F(CarMaintenanceTest, DeleteReminderFromInput_AllElements_OneByOne) {
   // Add 5 reminders
   std::vector<int> ids;
+
   for (int i = 0; i < 5; i++) {
     char desc[50];
     snprintf(desc, sizeof(desc), "Reminder%d", i);
@@ -546,16 +534,16 @@ TEST_F(CarMaintenanceTest, DeleteReminderFromInput_AllElements_OneByOne) {
     ASSERT_EQ(result.status, REMINDER_SUCCESS);
     ids.push_back(result.reminder_id);
   }
-  
+
   ASSERT_EQ(get_reminder_count(), 5);
-  
+
   // Delete all in forward order (causes shifts each time)
   for (size_t i = 0; i < ids.size(); i++) {
     ReminderDeleteInput delete_input = {ids[i]};
     ReminderResult result = delete_reminder_from_input(&delete_input);
     EXPECT_EQ(result.status, REMINDER_SUCCESS) << "Delete failed for ID " << ids[i];
   }
-  
+
   // Verify all gone
   EXPECT_EQ(get_reminder_count(), 0);
 }
@@ -566,6 +554,7 @@ TEST_F(CarMaintenanceTest, DeleteReminderFromInput_AllElements_OneByOne) {
 TEST_F(CarMaintenanceTest, DeleteReminderFromInput_AlternatingElements_ShiftsCorrectly) {
   // Add 6 reminders
   std::vector<int> ids;
+
   for (int i = 0; i < 6; i++) {
     char desc[50];
     snprintf(desc, sizeof(desc), "Item%d", i);
@@ -574,19 +563,16 @@ TEST_F(CarMaintenanceTest, DeleteReminderFromInput_AlternatingElements_ShiftsCor
     ASSERT_EQ(result.status, REMINDER_SUCCESS);
     ids.push_back(result.reminder_id);
   }
-  
+
   // Delete even indices (0, 2, 4)
   ReminderDeleteInput del0 = {ids[0]};
   ReminderDeleteInput del2 = {ids[2]};
   ReminderDeleteInput del4 = {ids[4]};
-  
   delete_reminder_from_input(&del0);
   delete_reminder_from_input(&del2);
   delete_reminder_from_input(&del4);
-  
   // Verify 3 remain
   EXPECT_EQ(get_reminder_count(), 3);
-  
   // Verify remaining are 1, 3, 5
   char desc[50];
   get_reminder_by_index(0, NULL, desc, sizeof(desc), NULL);

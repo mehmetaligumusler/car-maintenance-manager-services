@@ -205,126 +205,126 @@ typedef uint32_t HSM_OBJECT_HANDLE;
  * @brief HSM library information
  */
 typedef struct {
-    uint8_t major;           ///< Major version
-    uint8_t minor;           ///< Minor version
-    char library_description[64];   ///< Library description
-    char manufacturer_id[32];       ///< Manufacturer ID
+  uint8_t major;           ///< Major version
+  uint8_t minor;           ///< Minor version
+  char library_description[64];   ///< Library description
+  char manufacturer_id[32];       ///< Manufacturer ID
 } HSMInfo;
 
 /**
  * @brief Token information
  */
 typedef struct {
-    char label[HSM_MAX_LABEL_LEN + 1];           ///< Token label
-    char manufacturer_id[32];                     ///< Manufacturer
-    char model[16];                               ///< Model name
-    char serial_number[16];                       ///< Serial number
-    HSM_FLAGS flags;                              ///< Token flags
-    uint32_t max_session_count;                   ///< Max sessions
-    uint32_t session_count;                       ///< Current sessions
-    uint32_t max_rw_session_count;               ///< Max R/W sessions
-    uint32_t rw_session_count;                    ///< Current R/W sessions
-    uint32_t max_pin_len;                         ///< Max PIN length
-    uint32_t min_pin_len;                         ///< Min PIN length
-    uint32_t total_public_memory;                 ///< Public memory
-    uint32_t free_public_memory;                  ///< Free public memory
-    uint32_t total_private_memory;                ///< Private memory
-    uint32_t free_private_memory;                 ///< Free private memory
-    uint8_t hardware_version_major;              ///< HW version major
-    uint8_t hardware_version_minor;              ///< HW version minor
-    uint8_t firmware_version_major;              ///< FW version major
-    uint8_t firmware_version_minor;              ///< FW version minor
+  char label[HSM_MAX_LABEL_LEN + 1];           ///< Token label
+  char manufacturer_id[32];                     ///< Manufacturer
+  char model[16];                               ///< Model name
+  char serial_number[16];                       ///< Serial number
+  HSM_FLAGS flags;                              ///< Token flags
+  uint32_t max_session_count;                   ///< Max sessions
+  uint32_t session_count;                       ///< Current sessions
+  uint32_t max_rw_session_count;               ///< Max R/W sessions
+  uint32_t rw_session_count;                    ///< Current R/W sessions
+  uint32_t max_pin_len;                         ///< Max PIN length
+  uint32_t min_pin_len;                         ///< Min PIN length
+  uint32_t total_public_memory;                 ///< Public memory
+  uint32_t free_public_memory;                  ///< Free public memory
+  uint32_t total_private_memory;                ///< Private memory
+  uint32_t free_private_memory;                 ///< Free private memory
+  uint8_t hardware_version_major;              ///< HW version major
+  uint8_t hardware_version_minor;              ///< HW version minor
+  uint8_t firmware_version_major;              ///< FW version major
+  uint8_t firmware_version_minor;              ///< FW version minor
 } HSMTokenInfo;
 
 /**
  * @brief Slot information
  */
 typedef struct {
-    char slot_description[64];     ///< Slot description
-    char manufacturer_id[32];      ///< Manufacturer
-    HSM_FLAGS flags;               ///< Slot flags
-    uint8_t hardware_version_major;
-    uint8_t hardware_version_minor;
-    uint8_t firmware_version_major;
-    uint8_t firmware_version_minor;
-    bool token_present;            ///< Token is present
+  char slot_description[64];     ///< Slot description
+  char manufacturer_id[32];      ///< Manufacturer
+  HSM_FLAGS flags;               ///< Slot flags
+  uint8_t hardware_version_major;
+  uint8_t hardware_version_minor;
+  uint8_t firmware_version_major;
+  uint8_t firmware_version_minor;
+  bool token_present;            ///< Token is present
 } HSMSlotInfo;
 
 /**
  * @brief Mechanism information
  */
 typedef struct {
-    HSM_MECHANISM_TYPE mechanism;  ///< Mechanism type
-    uint32_t min_key_size;         ///< Minimum key size
-    uint32_t max_key_size;         ///< Maximum key size
-    HSM_FLAGS flags;               ///< Mechanism flags
+  HSM_MECHANISM_TYPE mechanism;  ///< Mechanism type
+  uint32_t min_key_size;         ///< Minimum key size
+  uint32_t max_key_size;         ///< Maximum key size
+  HSM_FLAGS flags;               ///< Mechanism flags
 } HSMMechanismInfo;
 
 /**
  * @brief Session information
  */
 typedef struct {
-    HSM_SLOT_ID slot_id;           ///< Slot ID
-    HSM_FLAGS state;               ///< Session state
-    HSM_FLAGS flags;               ///< Session flags
-    uint32_t device_error;         ///< Device error code
+  HSM_SLOT_ID slot_id;           ///< Slot ID
+  HSM_FLAGS state;               ///< Session state
+  HSM_FLAGS flags;               ///< Session flags
+  uint32_t device_error;         ///< Device error code
 } HSMSessionInfo;
 
 /**
  * @brief Key attributes
  */
 typedef struct {
-    HSM_OBJECT_CLASS obj_class;    ///< Object class
-    HSM_KEY_TYPE key_type;         ///< Key type
-    char label[HSM_MAX_LABEL_LEN + 1];  ///< Key label
-    uint8_t id[HSM_MAX_KEY_ID_LEN];     ///< Key ID
-    size_t id_len;                      ///< Key ID length
-    uint32_t key_size_bits;        ///< Key size in bits
-    bool token;                    ///< Stored on token
-    bool private_obj;              ///< Private object
-    bool sensitive;                ///< Sensitive key
-    bool extractable;              ///< Can be extracted
-    bool encrypt;                  ///< Can encrypt
-    bool decrypt;                  ///< Can decrypt
-    bool sign;                     ///< Can sign
-    bool verify;                   ///< Can verify
-    bool wrap;                     ///< Can wrap keys
-    bool unwrap;                   ///< Can unwrap keys
-    bool derive;                   ///< Can derive keys
+  HSM_OBJECT_CLASS obj_class;    ///< Object class
+  HSM_KEY_TYPE key_type;         ///< Key type
+  char label[HSM_MAX_LABEL_LEN + 1];  ///< Key label
+  uint8_t id[HSM_MAX_KEY_ID_LEN];     ///< Key ID
+  size_t id_len;                      ///< Key ID length
+  uint32_t key_size_bits;        ///< Key size in bits
+  bool token;                    ///< Stored on token
+  bool private_obj;              ///< Private object
+  bool sensitive;                ///< Sensitive key
+  bool extractable;              ///< Can be extracted
+  bool encrypt;                  ///< Can encrypt
+  bool decrypt;                  ///< Can decrypt
+  bool sign;                     ///< Can sign
+  bool verify;                   ///< Can verify
+  bool wrap;                     ///< Can wrap keys
+  bool unwrap;                   ///< Can unwrap keys
+  bool derive;                   ///< Can derive keys
 } HSMKeyAttributes;
 
 /**
  * @brief AES-GCM parameters
  */
 typedef struct {
-    uint8_t* iv;                   ///< Initialization vector
-    size_t iv_len;                 ///< IV length
-    uint8_t* aad;                  ///< Additional authenticated data
-    size_t aad_len;                ///< AAD length
-    size_t tag_bits;               ///< Tag length in bits
+  uint8_t *iv;                   ///< Initialization vector
+  size_t iv_len;                 ///< IV length
+  uint8_t *aad;                  ///< Additional authenticated data
+  size_t aad_len;                ///< AAD length
+  size_t tag_bits;               ///< Tag length in bits
 } HSMAesGcmParams;
 
 /**
  * @brief RSA-OAEP parameters
  */
 typedef struct {
-    HSM_MECHANISM_TYPE hash_alg;   ///< Hash algorithm
-    HSM_MECHANISM_TYPE mgf;        ///< Mask generation function
-    uint8_t* source;               ///< Source data
-    size_t source_len;             ///< Source data length
+  HSM_MECHANISM_TYPE hash_alg;   ///< Hash algorithm
+  HSM_MECHANISM_TYPE mgf;        ///< Mask generation function
+  uint8_t *source;               ///< Source data
+  size_t source_len;             ///< Source data length
 } HSMRsaOaepParams;
 
 /**
  * @brief HSM context (main handle)
  */
 typedef struct {
-    bool initialized;              ///< Library initialized
-    HSM_SLOT_ID active_slot;       ///< Currently active slot
-    HSM_SESSION_HANDLE active_session;  ///< Active session
-    bool logged_in;                ///< User logged in
-    HSM_USER_TYPE user_type;       ///< Logged in user type
-    char library_path[256];        ///< Path to PKCS#11 library
-    void* library_handle;          ///< Loaded library handle
+  bool initialized;              ///< Library initialized
+  HSM_SLOT_ID active_slot;       ///< Currently active slot
+  HSM_SESSION_HANDLE active_session;  ///< Active session
+  bool logged_in;                ///< User logged in
+  HSM_USER_TYPE user_type;       ///< Logged in user type
+  char library_path[256];        ///< Path to PKCS#11 library
+  void *library_handle;          ///< Loaded library handle
 } HSMContext;
 
 /* ============================================================================
@@ -366,8 +366,8 @@ HSM_RV hsm_get_info(const HSMContext* ctx, HSMInfo* info);
  * @param token_present Only list slots with tokens present
  * @return HSM_OK on success, error code otherwise
  */
-HSM_RV hsm_get_slot_list(const HSMContext* ctx, HSM_SLOT_ID* slots, 
-                         uint32_t* count, bool token_present);
+HSM_RV hsm_get_slot_list(const HSMContext* ctx, HSM_SLOT_ID* slots,
+                         uint32_t *count, bool token_present);
 
 /**
  * @brief Get slot information
@@ -376,7 +376,7 @@ HSM_RV hsm_get_slot_list(const HSMContext* ctx, HSM_SLOT_ID* slots,
  * @param info Output slot info
  * @return HSM_OK on success, error code otherwise
  */
-HSM_RV hsm_get_slot_info(const HSMContext* ctx, HSM_SLOT_ID slot_id, 
+HSM_RV hsm_get_slot_info(const HSMContext* ctx, HSM_SLOT_ID slot_id,
                          HSMSlotInfo* info);
 
 /**
@@ -399,8 +399,8 @@ HSM_RV hsm_get_token_info(const HSMContext* ctx, HSM_SLOT_ID slot_id,
  * @return HSM_OK on success, error code otherwise
  */
 HSM_RV hsm_init_token(HSMContext* ctx, HSM_SLOT_ID slot_id,
-                      const char* so_pin, size_t so_pin_len,
-                      const char* label);
+                      const char *so_pin, size_t so_pin_len,
+                      const char *label);
 
 /**
  * @brief Initialize user PIN
@@ -421,7 +421,7 @@ HSM_RV hsm_init_pin(HSMContext* ctx, const char* user_pin, size_t user_pin_len);
  * @return HSM_OK on success, error code otherwise
  */
 HSM_RV hsm_set_pin(HSMContext* ctx, const char* old_pin, size_t old_pin_len,
-                   const char* new_pin, size_t new_pin_len);
+                   const char *new_pin, size_t new_pin_len);
 
 /* ============================================================================
  * SESSION MANAGEMENT
@@ -474,7 +474,7 @@ HSM_RV hsm_get_session_info(const HSMContext* ctx, HSM_SESSION_HANDLE session,
  * @return HSM_OK on success, error code otherwise
  */
 HSM_RV hsm_login(HSMContext* ctx, HSM_SESSION_HANDLE session,
-                 HSM_USER_TYPE user_type, const char* pin, size_t pin_len);
+                 HSM_USER_TYPE user_type, const char *pin, size_t pin_len);
 
 /**
  * @brief Logout from the token
@@ -509,9 +509,9 @@ HSM_RV hsm_generate_aes_key(HSMContext* ctx, HSM_SESSION_HANDLE session,
  * @return HSM_OK on success, error code otherwise
  */
 HSM_RV hsm_generate_rsa_keypair(HSMContext* ctx, HSM_SESSION_HANDLE session,
-                                 const HSMKeyAttributes* attrs,
-                                 HSM_OBJECT_HANDLE* public_key,
-                                 HSM_OBJECT_HANDLE* private_key);
+                                const HSMKeyAttributes* attrs,
+                                HSM_OBJECT_HANDLE* public_key,
+                                HSM_OBJECT_HANDLE* private_key);
 
 /**
  * @brief Generate an EC key pair
@@ -525,10 +525,10 @@ HSM_RV hsm_generate_rsa_keypair(HSMContext* ctx, HSM_SESSION_HANDLE session,
  * @return HSM_OK on success, error code otherwise
  */
 HSM_RV hsm_generate_ec_keypair(HSMContext* ctx, HSM_SESSION_HANDLE session,
-                                const HSMKeyAttributes* attrs,
-                                const uint8_t* curve_oid, size_t oid_len,
-                                HSM_OBJECT_HANDLE* public_key,
-                                HSM_OBJECT_HANDLE* private_key);
+                               const HSMKeyAttributes* attrs,
+                               const uint8_t *curve_oid, size_t oid_len,
+                               HSM_OBJECT_HANDLE* public_key,
+                               HSM_OBJECT_HANDLE* private_key);
 
 /**
  * @brief Find objects by attributes
@@ -543,7 +543,7 @@ HSM_RV hsm_generate_ec_keypair(HSMContext* ctx, HSM_SESSION_HANDLE session,
 HSM_RV hsm_find_objects(HSMContext* ctx, HSM_SESSION_HANDLE session,
                         const HSMKeyAttributes* attrs,
                         HSM_OBJECT_HANDLE* objects, uint32_t max_objects,
-                        uint32_t* found_count);
+                        uint32_t *found_count);
 
 /**
  * @brief Get object attributes
@@ -578,7 +578,7 @@ HSM_RV hsm_destroy_object(HSMContext* ctx, HSM_SESSION_HANDLE session,
  */
 HSM_RV hsm_import_secret_key(HSMContext* ctx, HSM_SESSION_HANDLE session,
                              const HSMKeyAttributes* attrs,
-                             const uint8_t* key_data, size_t key_len,
+                             const uint8_t *key_data, size_t key_len,
                              HSM_OBJECT_HANDLE* key);
 
 /* ============================================================================
@@ -601,9 +601,9 @@ HSM_RV hsm_import_secret_key(HSMContext* ctx, HSM_SESSION_HANDLE session,
  */
 HSM_RV hsm_encrypt_aes_gcm(HSMContext* ctx, HSM_SESSION_HANDLE session,
                            HSM_OBJECT_HANDLE key, const HSMAesGcmParams* params,
-                           const uint8_t* plaintext, size_t pt_len,
-                           uint8_t* ciphertext, size_t* ct_len,
-                           uint8_t* tag, size_t tag_len);
+                           const uint8_t *plaintext, size_t pt_len,
+                           uint8_t *ciphertext, size_t *ct_len,
+                           uint8_t *tag, size_t tag_len);
 
 /**
  * @brief Decrypt data using AES-GCM
@@ -621,9 +621,9 @@ HSM_RV hsm_encrypt_aes_gcm(HSMContext* ctx, HSM_SESSION_HANDLE session,
  */
 HSM_RV hsm_decrypt_aes_gcm(HSMContext* ctx, HSM_SESSION_HANDLE session,
                            HSM_OBJECT_HANDLE key, const HSMAesGcmParams* params,
-                           const uint8_t* ciphertext, size_t ct_len,
-                           const uint8_t* tag, size_t tag_len,
-                           uint8_t* plaintext, size_t* pt_len);
+                           const uint8_t *ciphertext, size_t ct_len,
+                           const uint8_t *tag, size_t tag_len,
+                           uint8_t *plaintext, size_t *pt_len);
 
 /**
  * @brief Encrypt data using RSA-OAEP
@@ -639,8 +639,8 @@ HSM_RV hsm_decrypt_aes_gcm(HSMContext* ctx, HSM_SESSION_HANDLE session,
  */
 HSM_RV hsm_encrypt_rsa_oaep(HSMContext* ctx, HSM_SESSION_HANDLE session,
                             HSM_OBJECT_HANDLE key, const HSMRsaOaepParams* params,
-                            const uint8_t* plaintext, size_t pt_len,
-                            uint8_t* ciphertext, size_t* ct_len);
+                            const uint8_t *plaintext, size_t pt_len,
+                            uint8_t *ciphertext, size_t *ct_len);
 
 /**
  * @brief Decrypt data using RSA-OAEP
@@ -656,8 +656,8 @@ HSM_RV hsm_encrypt_rsa_oaep(HSMContext* ctx, HSM_SESSION_HANDLE session,
  */
 HSM_RV hsm_decrypt_rsa_oaep(HSMContext* ctx, HSM_SESSION_HANDLE session,
                             HSM_OBJECT_HANDLE key, const HSMRsaOaepParams* params,
-                            const uint8_t* ciphertext, size_t ct_len,
-                            uint8_t* plaintext, size_t* pt_len);
+                            const uint8_t *ciphertext, size_t ct_len,
+                            uint8_t *plaintext, size_t *pt_len);
 
 /* ============================================================================
  * SIGNING/VERIFICATION
@@ -676,8 +676,8 @@ HSM_RV hsm_decrypt_rsa_oaep(HSMContext* ctx, HSM_SESSION_HANDLE session,
  */
 HSM_RV hsm_sign_rsa_sha256(HSMContext* ctx, HSM_SESSION_HANDLE session,
                            HSM_OBJECT_HANDLE key,
-                           const uint8_t* data, size_t data_len,
-                           uint8_t* signature, size_t* sig_len);
+                           const uint8_t *data, size_t data_len,
+                           uint8_t *signature, size_t *sig_len);
 
 /**
  * @brief Verify RSA-PKCS#1 v1.5 with SHA-256 signature
@@ -692,8 +692,8 @@ HSM_RV hsm_sign_rsa_sha256(HSMContext* ctx, HSM_SESSION_HANDLE session,
  */
 HSM_RV hsm_verify_rsa_sha256(HSMContext* ctx, HSM_SESSION_HANDLE session,
                              HSM_OBJECT_HANDLE key,
-                             const uint8_t* data, size_t data_len,
-                             const uint8_t* signature, size_t sig_len);
+                             const uint8_t *data, size_t data_len,
+                             const uint8_t *signature, size_t sig_len);
 
 /**
  * @brief Sign data using ECDSA with SHA-256
@@ -708,8 +708,8 @@ HSM_RV hsm_verify_rsa_sha256(HSMContext* ctx, HSM_SESSION_HANDLE session,
  */
 HSM_RV hsm_sign_ecdsa_sha256(HSMContext* ctx, HSM_SESSION_HANDLE session,
                              HSM_OBJECT_HANDLE key,
-                             const uint8_t* data, size_t data_len,
-                             uint8_t* signature, size_t* sig_len);
+                             const uint8_t *data, size_t data_len,
+                             uint8_t *signature, size_t *sig_len);
 
 /**
  * @brief Verify ECDSA with SHA-256 signature
@@ -724,8 +724,8 @@ HSM_RV hsm_sign_ecdsa_sha256(HSMContext* ctx, HSM_SESSION_HANDLE session,
  */
 HSM_RV hsm_verify_ecdsa_sha256(HSMContext* ctx, HSM_SESSION_HANDLE session,
                                HSM_OBJECT_HANDLE key,
-                               const uint8_t* data, size_t data_len,
-                               const uint8_t* signature, size_t sig_len);
+                               const uint8_t *data, size_t data_len,
+                               const uint8_t *signature, size_t sig_len);
 
 /* ============================================================================
  * DIGEST/HASHING
@@ -741,8 +741,8 @@ HSM_RV hsm_verify_ecdsa_sha256(HSMContext* ctx, HSM_SESSION_HANDLE session,
  * @return HSM_OK on success, error code otherwise
  */
 HSM_RV hsm_digest_sha256(HSMContext* ctx, HSM_SESSION_HANDLE session,
-                         const uint8_t* data, size_t data_len,
-                         uint8_t* digest);
+                         const uint8_t *data, size_t data_len,
+                         uint8_t *digest);
 
 /**
  * @brief Compute HMAC-SHA256
@@ -756,8 +756,8 @@ HSM_RV hsm_digest_sha256(HSMContext* ctx, HSM_SESSION_HANDLE session,
  */
 HSM_RV hsm_hmac_sha256(HSMContext* ctx, HSM_SESSION_HANDLE session,
                        HSM_OBJECT_HANDLE key,
-                       const uint8_t* data, size_t data_len,
-                       uint8_t* hmac);
+                       const uint8_t *data, size_t data_len,
+                       uint8_t *hmac);
 
 /* ============================================================================
  * KEY WRAPPING
@@ -777,7 +777,7 @@ HSM_RV hsm_hmac_sha256(HSMContext* ctx, HSM_SESSION_HANDLE session,
 HSM_RV hsm_wrap_key(HSMContext* ctx, HSM_SESSION_HANDLE session,
                     HSM_OBJECT_HANDLE wrapping_key, HSM_OBJECT_HANDLE key_to_wrap,
                     HSM_MECHANISM_TYPE mechanism,
-                    uint8_t* wrapped_key, size_t* wrapped_len);
+                    uint8_t *wrapped_key, size_t *wrapped_len);
 
 /**
  * @brief Unwrap (import) a wrapped key
@@ -793,7 +793,7 @@ HSM_RV hsm_wrap_key(HSMContext* ctx, HSM_SESSION_HANDLE session,
  */
 HSM_RV hsm_unwrap_key(HSMContext* ctx, HSM_SESSION_HANDLE session,
                       HSM_OBJECT_HANDLE unwrapping_key,
-                      const uint8_t* wrapped_key, size_t wrapped_len,
+                      const uint8_t *wrapped_key, size_t wrapped_len,
                       HSM_MECHANISM_TYPE mechanism,
                       const HSMKeyAttributes* attrs,
                       HSM_OBJECT_HANDLE* key);
@@ -811,7 +811,7 @@ HSM_RV hsm_unwrap_key(HSMContext* ctx, HSM_SESSION_HANDLE session,
  * @return HSM_OK on success, error code otherwise
  */
 HSM_RV hsm_generate_random(HSMContext* ctx, HSM_SESSION_HANDLE session,
-                           uint8_t* buffer, size_t len);
+                           uint8_t *buffer, size_t len);
 
 /* ============================================================================
  * UTILITY FUNCTIONS
@@ -822,21 +822,21 @@ HSM_RV hsm_generate_random(HSMContext* ctx, HSM_SESSION_HANDLE session,
  * @param rv Return value
  * @return Human-readable error message
  */
-const char* hsm_error_string(HSM_RV rv);
+const char *hsm_error_string(HSM_RV rv);
 
 /**
  * @brief Get mechanism name
  * @param mechanism Mechanism type
  * @return Mechanism name string
  */
-const char* hsm_mechanism_name(HSM_MECHANISM_TYPE mechanism);
+const char *hsm_mechanism_name(HSM_MECHANISM_TYPE mechanism);
 
 /**
  * @brief Get key type name
  * @param key_type Key type
  * @return Key type name string
  */
-const char* hsm_key_type_name(HSM_KEY_TYPE key_type);
+const char *hsm_key_type_name(HSM_KEY_TYPE key_type);
 
 /**
  * @brief Create default key attributes
@@ -853,6 +853,7 @@ HSM_RV hsm_self_test(HSMContext* ctx);
 
 #ifdef __cplusplus
 }
+
 #endif
 
 #endif // SOFT_HSM_H

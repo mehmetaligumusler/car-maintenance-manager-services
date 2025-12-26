@@ -24,8 +24,7 @@
 /**
  * @brief Structure for a maintenance reminder.
  */
-typedef struct
-{
+typedef struct {
   int id;               /**< Unique identifier */
   char description[50]; /**< Description of the reminder */
   int priority;         /**< Priority level (e.g., based on mileage or date) */
@@ -51,22 +50,18 @@ void load_reminders_from_file();
  *
  * Security: RASP check, obfuscated control flow
  */
-void add_reminder()
-{
+void add_reminder() {
   OBFUSCATED_FUNCTION_ENTRY();
   // RASP: Security check before adding reminder
-  OBFUSCATED_IF(rasp_is_active())
-  {
+  OBFUSCATED_IF(rasp_is_active()) {
     RaspStatus security_status = rasp_perform_security_check();
-    OBFUSCATED_IF(security_status != RASP_STATUS_OK)
-    {
+    OBFUSCATED_IF(security_status != RASP_STATUS_OK) {
       SECURE_LOG_ERROR("Security check failed during reminder add\n");
       rasp_respond_to_tamper(RASP_THREAT_LOW);
     }
   }
 
-  OBFUSCATED_IF(reminderCount >= MAX_REMINDERS)
-  {
+  OBFUSCATED_IF(reminderCount >= MAX_REMINDERS) {
     printf("Reminder list is full.\n");
     SECURE_LOG("Reminder list full (count: %d)\n", reminderCount);
     OBFUSCATED_FUNCTION_EXIT();
@@ -82,8 +77,7 @@ void add_reminder()
   FAKE_COMPUTATION(reminderCount);
   // Add to database
   int id = db_add_reminder(newReminder.description, newReminder.priority);
-  OBFUSCATED_IF(id < 0)
-  {
+  OBFUSCATED_IF(id < 0) {
     SECURE_LOG_ERROR("Failed to add reminder to database.\n");
     printf("Failed to add reminder to database.\n");
     OBFUSCATED_FUNCTION_EXIT();
@@ -103,19 +97,16 @@ void add_reminder()
  *
  * Security: Obfuscated loop for data display
  */
-void view_reminders()
-{
+void view_reminders() {
   OBFUSCATED_FUNCTION_ENTRY();
-  OBFUSCATED_IF(reminderCount == 0)
-  {
+  OBFUSCATED_IF(reminderCount == 0) {
     printf("No reminders available.\n");
     OBFUSCATED_FUNCTION_EXIT();
     return;
   }
 
   printf("\n--- Maintenance Reminders ---\n");
-  OBFUSCATED_LOOP(i, reminderCount)
-  {
+  OBFUSCATED_LOOP(i, reminderCount) {
     printf("ID: %d, Description: %s, Priority: %d\n", reminders[i].id, reminders[i].description, reminders[i].priority);
     FAKE_COMPUTATION(i);
   }
@@ -129,15 +120,12 @@ void view_reminders()
  *
  * Security: RASP check, obfuscated comparisons
  */
-void edit_reminder()
-{
+void edit_reminder() {
   OBFUSCATED_FUNCTION_ENTRY();
   // RASP: Verify code integrity before editing
-  OBFUSCATED_IF(rasp_is_active())
-  {
+  OBFUSCATED_IF(rasp_is_active()) {
     RaspStatus integrity = rasp_verify_code_integrity();
-    OBFUSCATED_IF(integrity != RASP_STATUS_OK)
-    {
+    OBFUSCATED_IF(integrity != RASP_STATUS_OK) {
       SECURE_LOG_ERROR("Code integrity check failed during reminder edit\n");
       rasp_respond_to_tamper(RASP_THREAT_MEDIUM);
     }
@@ -147,10 +135,8 @@ void edit_reminder()
   printf("Enter the ID of the reminder to edit: ");
   scanf("%d", &id);
   DUMMY_OPERATION(id);
-  OBFUSCATED_LOOP(i, reminderCount)
-  {
-    OBFUSCATED_IF(reminders[i].id == id)
-    {
+  OBFUSCATED_LOOP(i, reminderCount) {
+    OBFUSCATED_IF(reminders[i].id == id) {
       char description[50];
       memset(description, 0, sizeof(description));
       int priority;
@@ -159,8 +145,7 @@ void edit_reminder()
       printf("Enter new priority: ");
       scanf("%d", &priority);
       // Update in database
-      OBFUSCATED_IF(!db_update_reminder(id, description, priority))
-      {
+      OBFUSCATED_IF(!db_update_reminder(id, description, priority)) {
         SECURE_LOG_ERROR("Failed to update reminder in database.\n");
         printf("Failed to update reminder in database.\n");
         OBFUSCATED_FUNCTION_EXIT();
@@ -188,14 +173,11 @@ void edit_reminder()
  *
  * Security: RASP check, secure memory clearing
  */
-void delete_reminder()
-{
+void delete_reminder() {
   OBFUSCATED_FUNCTION_ENTRY();
   // RASP: Check for debugger before deletion
-  OBFUSCATED_IF(rasp_is_active())
-  {
-    OBFUSCATED_IF(rasp_detect_debugger())
-    {
+  OBFUSCATED_IF(rasp_is_active()) {
+    OBFUSCATED_IF(rasp_detect_debugger()) {
       SECURE_LOG_ERROR("Debugger detected during reminder delete\n");
       rasp_respond_to_tamper(RASP_THREAT_MEDIUM);
     }
@@ -206,8 +188,7 @@ void delete_reminder()
   scanf("%d", &id);
   FAKE_COMPUTATION(id);
   // Delete from database
-  OBFUSCATED_IF(!db_delete_reminder(id))
-  {
+  OBFUSCATED_IF(!db_delete_reminder(id)) {
     SECURE_LOG("Reminder %d not found or failed to delete.\n", id);
     printf("Reminder not found or failed to delete.\n");
     OBFUSCATED_FUNCTION_EXIT();
@@ -215,13 +196,10 @@ void delete_reminder()
   }
 
   // Also delete from memory
-  OBFUSCATED_LOOP(i, reminderCount)
-  {
-    OBFUSCATED_IF(reminders[i].id == id)
-    {
+  OBFUSCATED_LOOP(i, reminderCount) {
+    OBFUSCATED_IF(reminders[i].id == id) {
       // Shift all elements after this one to the left
-      for (int j = i; j < reminderCount - 1; j++)
-      {
+      for (int j = i; j < reminderCount - 1; j++) {
         reminders[j] = reminders[j + 1];
       }
 
@@ -245,8 +223,7 @@ void delete_reminder()
  *
  * Security: Function kept for backward compatibility only
  */
-void save_reminders_to_file()
-{
+void save_reminders_to_file() {
   OBFUSCATED_FUNCTION_ENTRY();
   // No longer using binary files, SQLite saves automatically
   // This function kept for backward compatibility
@@ -259,14 +236,11 @@ void save_reminders_to_file()
  *
  * Security: RASP check before loading data
  */
-void load_reminders_from_file()
-{
+void load_reminders_from_file() {
   OBFUSCATED_FUNCTION_ENTRY();
   // RASP: Security check before loading reminder data
-  OBFUSCATED_IF(rasp_is_active())
-  {
-    OBFUSCATED_IF(rasp_detect_emulator())
-    {
+  OBFUSCATED_IF(rasp_is_active()) {
+    OBFUSCATED_IF(rasp_detect_emulator()) {
       SECURE_LOG_ERROR("Emulator detected during reminder load\n");
       rasp_respond_to_tamper(RASP_THREAT_LOW);
     }
@@ -276,13 +250,10 @@ void load_reminders_from_file()
   reminderCount = db_load_reminders(reminders, MAX_REMINDERS);
   SECURE_LOG("Loaded %d reminders from database\n", reminderCount);
   // Set currentReminderID to one more than the last ID
-  OBFUSCATED_IF(reminderCount > 0)
-  {
+  OBFUSCATED_IF(reminderCount > 0) {
     int maxId = OBFUSCATE_CONST(0);
-    OBFUSCATED_LOOP(i, reminderCount)
-    {
-      OBFUSCATED_IF(reminders[i].id > maxId)
-      {
+    OBFUSCATED_LOOP(i, reminderCount) {
+      OBFUSCATED_IF(reminders[i].id > maxId) {
         maxId = reminders[i].id;
       }
 
@@ -301,8 +272,7 @@ void load_reminders_from_file()
  * This function is used by tests to ensure clean state between test cases.
  * It zeros out the reminders array and resets counter.
  */
-void secure_clear_reminders()
-{
+void secure_clear_reminders() {
   secure_memzero(reminders, sizeof(reminders));
   reminderCount = 0;
   currentReminderID = 1;
@@ -316,51 +286,44 @@ void secure_clear_reminders()
  * @param input Pointer to ReminderInput structure
  * @return ReminderResult with status, reminder_id, and error_msg
  */
-ReminderResult add_reminder_from_input(const ReminderInput *input)
-{
+ReminderResult add_reminder_from_input(const ReminderInput *input) {
   ReminderResult result = {REMINDER_FAILED, -1, ""};
 
   // NULL input check
-  if (input == NULL)
-  {
+  if (input == NULL) {
     result.status = REMINDER_INVALID_INPUT;
     snprintf(result.error_msg, sizeof(result.error_msg), "Input is NULL");
     return result;
   }
 
   // Validate description
-  if (input->description == NULL)
-  {
+  if (input->description == NULL) {
     result.status = REMINDER_INVALID_INPUT;
     snprintf(result.error_msg, sizeof(result.error_msg), "Description is NULL");
     return result;
   }
 
-  if (strlen(input->description) == 0)
-  {
+  if (strlen(input->description) == 0) {
     result.status = REMINDER_INVALID_INPUT;
     snprintf(result.error_msg, sizeof(result.error_msg), "Description is empty");
     return result;
   }
 
-  if (strlen(input->description) >= 50)
-  {
+  if (strlen(input->description) >= 50) {
     result.status = REMINDER_INVALID_INPUT;
     snprintf(result.error_msg, sizeof(result.error_msg), "Description too long (max 49 chars)");
     return result;
   }
 
   // Validate priority
-  if (input->priority < 0)
-  {
+  if (input->priority < 0) {
     result.status = REMINDER_INVALID_INPUT;
     snprintf(result.error_msg, sizeof(result.error_msg), "Priority cannot be negative");
     return result;
   }
 
   // Check capacity
-  if (reminderCount >= MAX_REMINDERS)
-  {
+  if (reminderCount >= MAX_REMINDERS) {
     result.status = REMINDER_FULL;
     snprintf(result.error_msg, sizeof(result.error_msg), "Reminder list is full (max %d)", MAX_REMINDERS);
     return result;
@@ -369,8 +332,7 @@ ReminderResult add_reminder_from_input(const ReminderInput *input)
   // Add to database
   int id = db_add_reminder(input->description, input->priority);
 
-  if (id < 0)
-  {
+  if (id < 0) {
     result.status = REMINDER_DB_ERROR;
     snprintf(result.error_msg, sizeof(result.error_msg), "Database error when adding reminder");
     return result;
@@ -397,51 +359,44 @@ ReminderResult add_reminder_from_input(const ReminderInput *input)
  * @param input Pointer to ReminderEditInput structure
  * @return ReminderResult with status and error_msg
  */
-ReminderResult edit_reminder_from_input(const ReminderEditInput *input)
-{
+ReminderResult edit_reminder_from_input(const ReminderEditInput *input) {
   ReminderResult result = {REMINDER_FAILED, -1, ""};
 
   // NULL input check
-  if (input == NULL)
-  {
+  if (input == NULL) {
     result.status = REMINDER_INVALID_INPUT;
     snprintf(result.error_msg, sizeof(result.error_msg), "Input is NULL");
     return result;
   }
 
   // Validate ID
-  if (input->id <= 0)
-  {
+  if (input->id <= 0) {
     result.status = REMINDER_INVALID_INPUT;
     snprintf(result.error_msg, sizeof(result.error_msg), "Invalid reminder ID");
     return result;
   }
 
   // Validate description
-  if (input->new_description == NULL)
-  {
+  if (input->new_description == NULL) {
     result.status = REMINDER_INVALID_INPUT;
     snprintf(result.error_msg, sizeof(result.error_msg), "New description is NULL");
     return result;
   }
 
-  if (strlen(input->new_description) == 0)
-  {
+  if (strlen(input->new_description) == 0) {
     result.status = REMINDER_INVALID_INPUT;
     snprintf(result.error_msg, sizeof(result.error_msg), "New description is empty");
     return result;
   }
 
-  if (strlen(input->new_description) >= 50)
-  {
+  if (strlen(input->new_description) >= 50) {
     result.status = REMINDER_INVALID_INPUT;
     snprintf(result.error_msg, sizeof(result.error_msg), "New description too long (max 49 chars)");
     return result;
   }
 
   // Validate priority
-  if (input->new_priority < 0)
-  {
+  if (input->new_priority < 0) {
     result.status = REMINDER_INVALID_INPUT;
     snprintf(result.error_msg, sizeof(result.error_msg), "Priority cannot be negative");
     return result;
@@ -450,25 +405,21 @@ ReminderResult edit_reminder_from_input(const ReminderEditInput *input)
   // Find in memory
   int foundIndex = -1;
 
-  for (int i = 0; i < reminderCount; i++)
-  {
-    if (reminders[i].id == input->id)
-    {
+  for (int i = 0; i < reminderCount; i++) {
+    if (reminders[i].id == input->id) {
       foundIndex = i;
       break;
     }
   }
 
-  if (foundIndex < 0)
-  {
+  if (foundIndex < 0) {
     result.status = REMINDER_NOT_FOUND;
     snprintf(result.error_msg, sizeof(result.error_msg), "Reminder with ID %d not found", input->id);
     return result;
   }
 
   // Update in database
-  if (!db_update_reminder(input->id, input->new_description, input->new_priority))
-  {
+  if (!db_update_reminder(input->id, input->new_description, input->new_priority)) {
     result.status = REMINDER_DB_ERROR;
     snprintf(result.error_msg, sizeof(result.error_msg), "Database error when updating reminder");
     return result;
@@ -492,21 +443,18 @@ ReminderResult edit_reminder_from_input(const ReminderEditInput *input)
  * @param input Pointer to ReminderDeleteInput structure
  * @return ReminderResult with status and error_msg
  */
-ReminderResult delete_reminder_from_input(const ReminderDeleteInput *input)
-{
+ReminderResult delete_reminder_from_input(const ReminderDeleteInput *input) {
   ReminderResult result = {REMINDER_FAILED, -1, ""};
 
   // NULL input check
-  if (input == NULL)
-  {
+  if (input == NULL) {
     result.status = REMINDER_INVALID_INPUT;
     snprintf(result.error_msg, sizeof(result.error_msg), "Input is NULL");
     return result;
   }
 
   // Validate ID
-  if (input->id <= 0)
-  {
+  if (input->id <= 0) {
     result.status = REMINDER_INVALID_INPUT;
     snprintf(result.error_msg, sizeof(result.error_msg), "Invalid reminder ID");
     return result;
@@ -515,25 +463,21 @@ ReminderResult delete_reminder_from_input(const ReminderDeleteInput *input)
   // First check if reminder exists in memory
   int foundIndex = -1;
 
-  for (int i = 0; i < reminderCount; i++)
-  {
-    if (reminders[i].id == input->id)
-    {
+  for (int i = 0; i < reminderCount; i++) {
+    if (reminders[i].id == input->id) {
       foundIndex = i;
       break;
     }
   }
 
-  if (foundIndex < 0)
-  {
+  if (foundIndex < 0) {
     result.status = REMINDER_NOT_FOUND;
     snprintf(result.error_msg, sizeof(result.error_msg), "Reminder with ID %d not found", input->id);
     return result;
   }
 
   // Delete from database
-  if (!db_delete_reminder(input->id))
-  {
+  if (!db_delete_reminder(input->id)) {
     result.status = REMINDER_DB_ERROR;
     snprintf(result.error_msg, sizeof(result.error_msg), "Database error when deleting reminder");
     return result;
@@ -541,8 +485,7 @@ ReminderResult delete_reminder_from_input(const ReminderDeleteInput *input)
 
   // Remove from memory
   // Shift elements
-  for (int j = foundIndex; j < reminderCount - 1; j++)
-  {
+  for (int j = foundIndex; j < reminderCount - 1; j++) {
     reminders[j] = reminders[j + 1];
   }
 
@@ -560,8 +503,7 @@ ReminderResult delete_reminder_from_input(const ReminderDeleteInput *input)
  *
  * @return Number of reminders in memory
  */
-int get_reminder_count()
-{
+int get_reminder_count() {
   return reminderCount;
 }
 
@@ -575,26 +517,21 @@ int get_reminder_count()
  * @param out_priority Output for priority
  * @return REMINDER_SUCCESS if found, REMINDER_NOT_FOUND otherwise
  */
-int get_reminder_by_index(int index, int *out_id, char *out_description, size_t desc_size, int *out_priority)
-{
-  if (index < 0 || index >= reminderCount)
-  {
+int get_reminder_by_index(int index, int *out_id, char *out_description, size_t desc_size, int *out_priority) {
+  if (index < 0 || index >= reminderCount) {
     return REMINDER_NOT_FOUND;
   }
 
-  if (out_id != NULL)
-  {
+  if (out_id != NULL) {
     *out_id = reminders[index].id;
   }
 
-  if (out_description != NULL && desc_size > 0)
-  {
+  if (out_description != NULL && desc_size > 0) {
     strncpy(out_description, reminders[index].description, desc_size - 1);
     out_description[desc_size - 1] = '\0';
   }
 
-  if (out_priority != NULL)
-  {
+  if (out_priority != NULL) {
     *out_priority = reminders[index].priority;
   }
 

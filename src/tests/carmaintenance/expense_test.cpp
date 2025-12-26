@@ -1,21 +1,21 @@
 ﻿/**
  * @file expense_test.cpp
  * @brief Unit tests for expense logging
- * 
+ *
  * Test Coverage:
  * - Add expense
  * - Load expenses
  * - View expenses
  * - Generate expense report
  * - Database operations
- * 
+ *
  * TEST ISOLATION RULES:
  * 1. Each test is completely INDEPENDENT
  * 2. No test depends on another test's output
  * 3. Each test has its own database (via fixture)
  * 4. Global state is reset before/after each test
  * 5. Tests can run in ANY order
- * 
+ *
  * Target: 20+ comprehensive tests
  */
 
@@ -118,6 +118,7 @@ TEST_F(CarMaintenanceTest, Expense_Load_EmptyDatabase_ReturnsZero) {
     char date[15];
     double amount;
   };
+
   MockExpense expenses[10];
   // Act
   int count = db_load_expenses(expenses, 10);
@@ -141,6 +142,7 @@ TEST_F(CarMaintenanceTest, Expense_Load_AfterAdding_ReturnsCorrectCount) {
     char date[15];
     double amount;
   };
+
   MockExpense expenses[10];
   // Act
   int count = db_load_expenses(expenses, 10);
@@ -157,15 +159,19 @@ TEST_F(CarMaintenanceTest, Expense_Load_SmallBuffer_NoOverflow) {
   for (int i = 1; i <= 10; i++) {
     db_add_expense("Category", "2024-01", 50.0);
   }
+
   struct MockExpense {
     int id;
     char category[30];
     char date[15];
     double amount;
   };
+
   MockExpense expenses[3]; // Only 3 slots
+
   // Act
   int count = db_load_expenses(expenses, 3);
+
   // Assert
   EXPECT_LE(count, 3) << "Should not exceed buffer size";
 }
@@ -363,6 +369,7 @@ TEST_F(CarMaintenanceTest, Expense_LoadVerifyFields_Correct) {
     char date[15];
     double amount;
   };
+
   MockExpense expenses[10];
   // Act
   int count = db_load_expenses(expenses, 10);
@@ -390,13 +397,16 @@ TEST_F(CarMaintenanceTest, Expense_CalculateTotal_Correct) {
     char date[15];
     double amount;
   };
+
   MockExpense expenses[10];
   int count = db_load_expenses(expenses, 10);
   // Act
   double total = 0.0;
+
   for (int i = 0; i < count; i++) {
     total += expenses[i].amount;
   }
+
   // Assert
   EXPECT_DOUBLE_EQ(total, 100.00) << "Total should be 100.00";
 }
@@ -416,13 +426,16 @@ TEST_F(CarMaintenanceTest, Expense_CalculateAverage_Correct) {
     char date[15];
     double amount;
   };
+
   MockExpense expenses[10];
   int count = db_load_expenses(expenses, 10);
   // Act
   double total = 0.0;
+
   for (int i = 0; i < count; i++) {
     total += expenses[i].amount;
   }
+
   double average = total / count;
   // Assert
   EXPECT_DOUBLE_EQ(average, 200.00) << "Average should be 200.00";
@@ -441,6 +454,7 @@ TEST_F(CarMaintenanceTest, Expense_FractionalCents_Preserved) {
     char date[15];
     double amount;
   };
+
   MockExpense expenses[10];
   // Act
   int count = db_load_expenses(expenses, 10);
@@ -464,11 +478,13 @@ TEST_F(CarMaintenanceTest, Expense_GroupByCategory_SumsCorrect) {
     char date[15];
     double amount;
   };
+
   MockExpense expenses[10];
   int count = db_load_expenses(expenses, 10);
   // Act
   double fuel_total = 0.0;
   double repair_total = 0.0;
+
   for (int i = 0; i < count; i++) {
     if (strcmp(expenses[i].category, "Fuel") == 0) {
       fuel_total += expenses[i].amount;
@@ -476,6 +492,7 @@ TEST_F(CarMaintenanceTest, Expense_GroupByCategory_SumsCorrect) {
       repair_total += expenses[i].amount;
     }
   }
+
   // Assert
   EXPECT_DOUBLE_EQ(fuel_total, 110.00) << "Fuel total should be 110.00";
   EXPECT_DOUBLE_EQ(repair_total, 100.00) << "Repair total should be 100.00";
@@ -496,11 +513,13 @@ TEST_F(CarMaintenanceTest, Expense_GroupByMonth_SumsCorrect) {
     char date[15];
     double amount;
   };
+
   MockExpense expenses[10];
   int count = db_load_expenses(expenses, 10);
   // Act
   double jan_total = 0.0;
   double feb_total = 0.0;
+
   for (int i = 0; i < count; i++) {
     if (strcmp(expenses[i].date, "2024-01") == 0) {
       jan_total += expenses[i].amount;
@@ -508,6 +527,7 @@ TEST_F(CarMaintenanceTest, Expense_GroupByMonth_SumsCorrect) {
       feb_total += expenses[i].amount;
     }
   }
+
   // Assert
   EXPECT_DOUBLE_EQ(jan_total, 80.00) << "January total should be 80.00";
   EXPECT_DOUBLE_EQ(feb_total, 60.00) << "February total should be 60.00";
@@ -528,15 +548,18 @@ TEST_F(CarMaintenanceTest, Expense_FindMaximum_Correct) {
     char date[15];
     double amount;
   };
+
   MockExpense expenses[10];
   int count = db_load_expenses(expenses, 10);
   // Act
   double max_amount = 0.0;
+
   for (int i = 0; i < count; i++) {
     if (expenses[i].amount > max_amount) {
       max_amount = expenses[i].amount;
     }
   }
+
   // Assert
   EXPECT_DOUBLE_EQ(max_amount, 500.00) << "Maximum should be 500.00";
 }
@@ -556,15 +579,18 @@ TEST_F(CarMaintenanceTest, Expense_FindMinimum_Correct) {
     char date[15];
     double amount;
   };
+
   MockExpense expenses[10];
   int count = db_load_expenses(expenses, 10);
   // Act
   double min_amount = expenses[0].amount;
+
   for (int i = 1; i < count; i++) {
     if (expenses[i].amount < min_amount) {
       min_amount = expenses[i].amount;
     }
   }
+
   // Assert
   EXPECT_DOUBLE_EQ(min_amount, 5.00) << "Minimum should be 5.00";
 }
@@ -599,15 +625,18 @@ TEST_F(CarMaintenanceTest, Expense_CountByCategory_Correct) {
     char date[15];
     double amount;
   };
+
   MockExpense expenses[10];
   int count = db_load_expenses(expenses, 10);
   // Act
   int fuel_count = 0;
   int repair_count = 0;
+
   for (int i = 0; i < count; i++) {
     if (strcmp(expenses[i].category, "Fuel") == 0) fuel_count++;
     else if (strcmp(expenses[i].category, "Repair") == 0) repair_count++;
   }
+
   // Assert
   EXPECT_EQ(fuel_count, 3) << "Should have 3 fuel expenses";
   EXPECT_EQ(repair_count, 1) << "Should have 1 repair expense";
@@ -688,12 +717,11 @@ TEST_F(CarMaintenanceTest, Expense_ViewExpenses_DisplaysCorrectly) {
   db_add_expense("Fuel", "2024-01", 50.00);
   db_add_expense("Oil", "2024-02", 30.00);
   load_expenses_from_file();
-  
   // Act - capture output
   std::string output = captureOutput([]() {
     view_expenses();
   });
-  
+
   // Assert
   EXPECT_TRUE(output.find("Expense") != std::string::npos ||
               output.find("expense") != std::string::npos ||
@@ -708,12 +736,11 @@ TEST_F(CarMaintenanceTest, Expense_ViewExpenses_DisplaysCorrectly) {
 TEST_F(CarMaintenanceTest, Expense_ViewExpenses_EmptyList_HandlesGracefully) {
   // Arrange - ensure empty
   secure_clear_expenses();
-  
   // Act - capture output
   std::string output = captureOutput([]() {
     view_expenses();
   });
-  
+
   // Assert
   EXPECT_TRUE(output.find("No") != std::string::npos ||
               output.find("available") != std::string::npos ||
@@ -731,12 +758,11 @@ TEST_F(CarMaintenanceTest, Expense_GenerateReport_Succeeds) {
   db_add_expense("Repair", "2024-02", 100.00);
   db_add_expense("Insurance", "2024-03", 200.00);
   load_expenses_from_file();
-  
   // Act - capture output
   std::string output = captureOutput([]() {
     generate_expense_report();
   });
-  
+
   // Assert
   EXPECT_TRUE(output.find("Report") != std::string::npos ||
               output.find("Total") != std::string::npos ||
@@ -751,12 +777,11 @@ TEST_F(CarMaintenanceTest, Expense_GenerateReport_Succeeds) {
 TEST_F(CarMaintenanceTest, Expense_GenerateReport_EmptyList_HandlesGracefully) {
   // Arrange - ensure empty
   secure_clear_expenses();
-  
   // Act - capture output
   std::string output = captureOutput([]() {
     generate_expense_report();
   });
-  
+
   // Assert
   EXPECT_TRUE(output.find("No") != std::string::npos ||
               output.find("report") != std::string::npos ||

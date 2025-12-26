@@ -30,43 +30,43 @@ extern "C" {
 /// @enum ChangeState
 /// @brief States for change request lifecycle
 typedef enum {
-    CHANGE_STATE_REQUESTED = 0,     ///< Initial request submitted
-    CHANGE_STATE_ANALYZING = 1,     ///< Impact analysis in progress
-    CHANGE_STATE_APPROVED = 2,      ///< Change approved
-    CHANGE_STATE_REJECTED = 3,      ///< Change rejected
-    CHANGE_STATE_IMPLEMENTING = 4,  ///< Implementation in progress
-    CHANGE_STATE_TESTING = 5,       ///< Testing in progress
-    CHANGE_STATE_RELEASED = 6,      ///< Released to production
-    CHANGE_STATE_ROLLBACK = 7       ///< Rollback initiated
+  CHANGE_STATE_REQUESTED = 0,     ///< Initial request submitted
+  CHANGE_STATE_ANALYZING = 1,     ///< Impact analysis in progress
+  CHANGE_STATE_APPROVED = 2,      ///< Change approved
+  CHANGE_STATE_REJECTED = 3,      ///< Change rejected
+  CHANGE_STATE_IMPLEMENTING = 4,  ///< Implementation in progress
+  CHANGE_STATE_TESTING = 5,       ///< Testing in progress
+  CHANGE_STATE_RELEASED = 6,      ///< Released to production
+  CHANGE_STATE_ROLLBACK = 7       ///< Rollback initiated
 } ChangeState;
 
 /// @enum CodeFreezeStatus
 /// @brief Code freeze status levels
 typedef enum {
-    FREEZE_NONE = 0,          ///< No freeze, development allowed
-    FREEZE_SOFT = 1,          ///< Soft freeze, only bug fixes allowed
-    FREEZE_HARD = 2,          ///< Hard freeze, no changes allowed
-    FREEZE_EMERGENCY_ONLY = 3 ///< Emergency patches only
+  FREEZE_NONE = 0,          ///< No freeze, development allowed
+  FREEZE_SOFT = 1,          ///< Soft freeze, only bug fixes allowed
+  FREEZE_HARD = 2,          ///< Hard freeze, no changes allowed
+  FREEZE_EMERGENCY_ONLY = 3 ///< Emergency patches only
 } CodeFreezeStatus;
 
 /// @enum ChangeImpactLevel
 /// @brief Impact level of a change
 typedef enum {
-    IMPACT_LOW = 0,      ///< Low impact, minimal testing required
-    IMPACT_MEDIUM = 1,   ///< Medium impact, standard testing
-    IMPACT_HIGH = 2,     ///< High impact, extensive testing
-    IMPACT_CRITICAL = 3  ///< Critical impact, full regression
+  IMPACT_LOW = 0,      ///< Low impact, minimal testing required
+  IMPACT_MEDIUM = 1,   ///< Medium impact, standard testing
+  IMPACT_HIGH = 2,     ///< High impact, extensive testing
+  IMPACT_CRITICAL = 3  ///< Critical impact, full regression
 } ChangeImpactLevel;
 
 /// @enum ChangeCategory
 /// @brief Category of the change
 typedef enum {
-    CATEGORY_FEATURE = 0,       ///< New feature
-    CATEGORY_BUGFIX = 1,        ///< Bug fix
-    CATEGORY_SECURITY = 2,      ///< Security patch
-    CATEGORY_PERFORMANCE = 3,   ///< Performance optimization
-    CATEGORY_REFACTOR = 4,      ///< Code refactoring
-    CATEGORY_DOCUMENTATION = 5  ///< Documentation update
+  CATEGORY_FEATURE = 0,       ///< New feature
+  CATEGORY_BUGFIX = 1,        ///< Bug fix
+  CATEGORY_SECURITY = 2,      ///< Security patch
+  CATEGORY_PERFORMANCE = 3,   ///< Performance optimization
+  CATEGORY_REFACTOR = 4,      ///< Code refactoring
+  CATEGORY_DOCUMENTATION = 5  ///< Documentation update
 } ChangeCategory;
 
 // ==================== Data Structures ====================
@@ -94,43 +94,43 @@ typedef enum {
 /// @struct ChangeRequest
 /// @brief Represents a change request in the system
 typedef struct {
-    char id[MAX_CHANGE_ID_LEN];                 ///< Unique change ID
-    char description[MAX_DESCRIPTION_LEN];       ///< Change description
-    char author[MAX_AUTHOR_LEN];                 ///< Author of the change
-    ChangeState state;                           ///< Current state
-    ChangeCategory category;                     ///< Change category
-    ChangeImpactLevel impact;                    ///< Impact level
-    time_t created_at;                           ///< Creation timestamp
-    time_t updated_at;                           ///< Last update timestamp
-    time_t approved_at;                          ///< Approval timestamp (if approved)
-    time_t released_at;                          ///< Release timestamp (if released)
-    uint32_t affected_file_count;                ///< Number of affected files
-    char affected_files[MAX_AFFECTED_FILES][MAX_FILE_PATH_LEN]; ///< List of affected files
-    bool requires_security_review;               ///< Security review required flag
-    bool testing_passed;                         ///< Testing verification flag
-    uint32_t checksum;                           ///< Integrity checksum
+  char id[MAX_CHANGE_ID_LEN];                 ///< Unique change ID
+  char description[MAX_DESCRIPTION_LEN];       ///< Change description
+  char author[MAX_AUTHOR_LEN];                 ///< Author of the change
+  ChangeState state;                           ///< Current state
+  ChangeCategory category;                     ///< Change category
+  ChangeImpactLevel impact;                    ///< Impact level
+  time_t created_at;                           ///< Creation timestamp
+  time_t updated_at;                           ///< Last update timestamp
+  time_t approved_at;                          ///< Approval timestamp (if approved)
+  time_t released_at;                          ///< Release timestamp (if released)
+  uint32_t affected_file_count;                ///< Number of affected files
+  char affected_files[MAX_AFFECTED_FILES][MAX_FILE_PATH_LEN]; ///< List of affected files
+  bool requires_security_review;               ///< Security review required flag
+  bool testing_passed;                         ///< Testing verification flag
+  uint32_t checksum;                           ///< Integrity checksum
 } ChangeRequest;
 
 /// @struct CodeFreezeRecord
 /// @brief Represents a code freeze period
 typedef struct {
-    CodeFreezeStatus status;       ///< Current freeze status
-    time_t started_at;             ///< Freeze start time
-    time_t ends_at;                ///< Freeze end time
-    char reason[MAX_DESCRIPTION_LEN]; ///< Reason for freeze
-    bool allow_security_patches;   ///< Allow security patches during freeze
-    uint32_t checksum;             ///< Integrity checksum
+  CodeFreezeStatus status;       ///< Current freeze status
+  time_t started_at;             ///< Freeze start time
+  time_t ends_at;                ///< Freeze end time
+  char reason[MAX_DESCRIPTION_LEN]; ///< Reason for freeze
+  bool allow_security_patches;   ///< Allow security patches during freeze
+  uint32_t checksum;             ///< Integrity checksum
 } CodeFreezeRecord;
 
 /// @struct ChangeManagementConfig
 /// @brief Configuration for change management system
 typedef struct {
-    bool enabled;                           ///< System enabled flag
-    bool require_approval_for_all;          ///< Require approval for all changes
-    bool require_security_review_for_critical; ///< Security review for critical changes
-    uint32_t min_testing_duration_hours;    ///< Minimum testing duration
-    uint32_t max_changes_per_release;       ///< Maximum changes per release
-    CodeFreezeStatus current_freeze;        ///< Current freeze status
+  bool enabled;                           ///< System enabled flag
+  bool require_approval_for_all;          ///< Require approval for all changes
+  bool require_security_review_for_critical; ///< Security review for critical changes
+  uint32_t min_testing_duration_hours;    ///< Minimum testing duration
+  uint32_t max_changes_per_release;       ///< Maximum changes per release
+  CodeFreezeStatus current_freeze;        ///< Current freeze status
 } ChangeManagementConfig;
 
 // ==================== Process Functions ====================
@@ -156,11 +156,11 @@ void change_mgmt_shutdown(void);
  * @return True if successful, false on error
  */
 bool change_mgmt_create_request(
-    const char* description,
-    const char* author,
-    ChangeCategory category,
-    ChangeImpactLevel impact,
-    ChangeRequest* out_request
+  const char *description,
+  const char *author,
+  ChangeCategory category,
+  ChangeImpactLevel impact,
+  ChangeRequest* out_request
 );
 
 /**
@@ -172,10 +172,10 @@ bool change_mgmt_create_request(
  * @return True if analysis completed, false on error
  */
 bool change_mgmt_analyze_impact(
-    const char* request_id,
-    const char** affected_files,
-    size_t file_count,
-    bool requires_security_review
+  const char *request_id,
+  const char **affected_files,
+  size_t file_count,
+  bool requires_security_review
 );
 
 /**
@@ -186,9 +186,9 @@ bool change_mgmt_analyze_impact(
  * @return True if successful, false on error
  */
 bool change_mgmt_approve(
-    const char* request_id,
-    bool approved,
-    const char* reviewer
+  const char *request_id,
+  bool approved,
+  const char *reviewer
 );
 
 /**
@@ -206,9 +206,9 @@ bool change_mgmt_is_change_allowed(ChangeCategory category);
  * @return True if successful, false on error
  */
 bool change_mgmt_set_freeze_status(
-    CodeFreezeStatus status,
-    const char* reason,
-    uint32_t duration_hours
+  CodeFreezeStatus status,
+  const char *reason,
+  uint32_t duration_hours
 );
 
 /**
@@ -226,9 +226,9 @@ bool change_mgmt_start_implementation(const char* request_id);
  * @return True if successful, false on error
  */
 bool change_mgmt_verify_testing(
-    const char* request_id,
-    bool test_passed,
-    const char* test_report_path
+  const char *request_id,
+  bool test_passed,
+  const char *test_report_path
 );
 
 /**
@@ -238,8 +238,8 @@ bool change_mgmt_verify_testing(
  * @return True if successful, false on error
  */
 bool change_mgmt_release(
-    const char* request_id,
-    const char* release_notes
+  const char *request_id,
+  const char *release_notes
 );
 
 /**
@@ -249,8 +249,8 @@ bool change_mgmt_release(
  * @return True if successful, false on error
  */
 bool change_mgmt_rollback(
-    const char* request_id,
-    const char* reason
+  const char *request_id,
+  const char *reason
 );
 
 // ==================== Query Functions ====================
@@ -262,8 +262,8 @@ bool change_mgmt_rollback(
  * @return True if found, false otherwise
  */
 bool change_mgmt_get_request(
-    const char* request_id,
-    ChangeRequest* out_request
+  const char *request_id,
+  ChangeRequest* out_request
 );
 
 /**
@@ -305,7 +305,7 @@ bool change_mgmt_import_log(const char* input_path);
 
 #ifdef __cplusplus
 }
+
 #endif
 
 #endif // CHANGE_MANAGEMENT_H
-

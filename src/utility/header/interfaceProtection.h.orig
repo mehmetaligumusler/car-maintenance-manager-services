@@ -49,11 +49,11 @@ extern "C" {
  * @brief Access levels for interface protection
  */
 typedef enum {
-    ACCESS_LEVEL_PUBLIC = 0,      ///< Public access, no restrictions
-    ACCESS_LEVEL_AUTHENTICATED,   ///< Requires authentication
-    ACCESS_LEVEL_AUTHORIZED,      ///< Requires specific authorization
-    ACCESS_LEVEL_PRIVILEGED,      ///< Requires elevated privileges
-    ACCESS_LEVEL_INTERNAL         ///< Internal use only
+  ACCESS_LEVEL_PUBLIC = 0,      ///< Public access, no restrictions
+  ACCESS_LEVEL_AUTHENTICATED,   ///< Requires authentication
+  ACCESS_LEVEL_AUTHORIZED,      ///< Requires specific authorization
+  ACCESS_LEVEL_PRIVILEGED,      ///< Requires elevated privileges
+  ACCESS_LEVEL_INTERNAL         ///< Internal use only
 } AccessLevel;
 
 /**
@@ -61,14 +61,14 @@ typedef enum {
  * @brief Result of gatekeeper check
  */
 typedef enum {
-    GATE_ALLOW = 0,               ///< Access allowed
-    GATE_DENY_UNAUTHORIZED,       ///< Denied - not authorized
-    GATE_DENY_UNAUTHENTICATED,    ///< Denied - not authenticated
-    GATE_DENY_RATE_LIMITED,       ///< Denied - rate limit exceeded
-    GATE_DENY_INVALID_INPUT,      ///< Denied - invalid input
-    GATE_DENY_CALLER_BLOCKED,     ///< Denied - caller is blocked
-    GATE_DENY_TAMPER_DETECTED,    ///< Denied - tampering detected
-    GATE_DENY_INTERNAL_ERROR      ///< Denied - internal error
+  GATE_ALLOW = 0,               ///< Access allowed
+  GATE_DENY_UNAUTHORIZED,       ///< Denied - not authorized
+  GATE_DENY_UNAUTHENTICATED,    ///< Denied - not authenticated
+  GATE_DENY_RATE_LIMITED,       ///< Denied - rate limit exceeded
+  GATE_DENY_INVALID_INPUT,      ///< Denied - invalid input
+  GATE_DENY_CALLER_BLOCKED,     ///< Denied - caller is blocked
+  GATE_DENY_TAMPER_DETECTED,    ///< Denied - tampering detected
+  GATE_DENY_INTERNAL_ERROR      ///< Denied - internal error
 } GatekeeperResult;
 
 /**
@@ -76,13 +76,13 @@ typedef enum {
  * @brief Types of input validation
  */
 typedef enum {
-    VALIDATE_NONE = 0,            ///< No validation
-    VALIDATE_NOT_NULL,            ///< Check not null
-    VALIDATE_LENGTH,              ///< Check length limits
-    VALIDATE_RANGE,               ///< Check numeric range
-    VALIDATE_FORMAT,              ///< Check format (regex)
-    VALIDATE_SANITIZE,            ///< Sanitize input
-    VALIDATE_ALL                  ///< All validations
+  VALIDATE_NONE = 0,            ///< No validation
+  VALIDATE_NOT_NULL,            ///< Check not null
+  VALIDATE_LENGTH,              ///< Check length limits
+  VALIDATE_RANGE,               ///< Check numeric range
+  VALIDATE_FORMAT,              ///< Check format (regex)
+  VALIDATE_SANITIZE,            ///< Sanitize input
+  VALIDATE_ALL                  ///< All validations
 } InputValidationType;
 
 // ==================== Data Structures ====================
@@ -92,14 +92,14 @@ typedef enum {
  * @brief Rule for input validation
  */
 typedef struct {
-    const char* param_name;        ///< Parameter name
-    InputValidationType type;      ///< Validation type
-    size_t min_length;             ///< Minimum length
-    size_t max_length;             ///< Maximum length
-    int64_t min_value;             ///< Minimum numeric value
-    int64_t max_value;             ///< Maximum numeric value
-    const char* format_pattern;    ///< Format pattern (regex)
-    bool is_required;              ///< Parameter is required
+  const char *param_name;        ///< Parameter name
+  InputValidationType type;      ///< Validation type
+  size_t min_length;             ///< Minimum length
+  size_t max_length;             ///< Maximum length
+  int64_t min_value;             ///< Minimum numeric value
+  int64_t max_value;             ///< Maximum numeric value
+  const char *format_pattern;    ///< Format pattern (regex)
+  bool is_required;              ///< Parameter is required
 } InputValidationRule;
 
 /**
@@ -107,12 +107,12 @@ typedef struct {
  * @brief Rate limiting configuration
  */
 typedef struct {
-    uint32_t max_calls_per_window;   ///< Maximum calls per time window
-    uint32_t window_seconds;          ///< Time window in seconds
-    uint32_t burst_limit;             ///< Maximum burst size
-    bool per_caller;                  ///< Apply limit per caller
-    bool block_on_exceed;             ///< Block caller on exceed
-    uint32_t block_duration_seconds;  ///< Block duration
+  uint32_t max_calls_per_window;   ///< Maximum calls per time window
+  uint32_t window_seconds;          ///< Time window in seconds
+  uint32_t burst_limit;             ///< Maximum burst size
+  bool per_caller;                  ///< Apply limit per caller
+  bool block_on_exceed;             ///< Block caller on exceed
+  uint32_t block_duration_seconds;  ///< Block duration
 } RateLimitConfig;
 
 /**
@@ -120,15 +120,15 @@ typedef struct {
  * @brief Information about the caller
  */
 typedef struct {
-    char caller_id[MAX_CALLER_ID_LEN];  ///< Caller identifier
-    AccessLevel access_level;            ///< Caller's access level
-    uint32_t call_count;                 ///< Calls in current window
-    time_t window_start;                 ///< Current window start time
-    time_t last_call_time;               ///< Last call timestamp
-    time_t blocked_until;                ///< Blocked until (0 = not blocked)
-    bool is_authenticated;               ///< Authentication status
-    bool is_blocked;                     ///< Block status
-    uint32_t violation_count;            ///< Number of violations
+  char caller_id[MAX_CALLER_ID_LEN];  ///< Caller identifier
+  AccessLevel access_level;            ///< Caller's access level
+  uint32_t call_count;                 ///< Calls in current window
+  time_t window_start;                 ///< Current window start time
+  time_t last_call_time;               ///< Last call timestamp
+  time_t blocked_until;                ///< Blocked until (0 = not blocked)
+  bool is_authenticated;               ///< Authentication status
+  bool is_blocked;                     ///< Block status
+  uint32_t violation_count;            ///< Number of violations
 } CallerInfo;
 
 /**
@@ -136,16 +136,16 @@ typedef struct {
  * @brief Definition of a protected interface
  */
 typedef struct {
-    char function_name[MAX_FUNCTION_NAME_LEN]; ///< Function name
-    void* function_ptr;                         ///< Actual function pointer
-    AccessLevel required_level;                 ///< Required access level
-    RateLimitConfig rate_limit;                 ///< Rate limiting config
-    InputValidationRule* validation_rules;      ///< Input validation rules
-    size_t rule_count;                          ///< Number of validation rules
-    bool audit_logging;                         ///< Enable audit logging
-    bool is_active;                             ///< Interface is active
-    uint64_t total_calls;                       ///< Total call count
-    uint64_t denied_calls;                      ///< Denied call count
+  char function_name[MAX_FUNCTION_NAME_LEN]; ///< Function name
+  void *function_ptr;                         ///< Actual function pointer
+  AccessLevel required_level;                 ///< Required access level
+  RateLimitConfig rate_limit;                 ///< Rate limiting config
+  InputValidationRule *validation_rules;      ///< Input validation rules
+  size_t rule_count;                          ///< Number of validation rules
+  bool audit_logging;                         ///< Enable audit logging
+  bool is_active;                             ///< Interface is active
+  uint64_t total_calls;                       ///< Total call count
+  uint64_t denied_calls;                      ///< Denied call count
 } ProtectedInterface;
 
 /**
@@ -153,15 +153,15 @@ typedef struct {
  * @brief Main gatekeeper context
  */
 typedef struct {
-    ProtectedInterface interfaces[MAX_PROTECTED_INTERFACES]; ///< Protected interfaces
-    size_t interface_count;               ///< Number of interfaces
-    CallerInfo* callers;                  ///< Known callers
-    size_t caller_count;                  ///< Number of callers
-    size_t max_callers;                   ///< Maximum callers
-    bool global_audit_enabled;            ///< Global audit logging
-    bool strict_mode;                     ///< Strict security mode
-    uint32_t default_rate_limit;          ///< Default rate limit
-    bool is_initialized;                  ///< Initialization status
+  ProtectedInterface interfaces[MAX_PROTECTED_INTERFACES]; ///< Protected interfaces
+  size_t interface_count;               ///< Number of interfaces
+  CallerInfo *callers;                  ///< Known callers
+  size_t caller_count;                  ///< Number of callers
+  size_t max_callers;                   ///< Maximum callers
+  bool global_audit_enabled;            ///< Global audit logging
+  bool strict_mode;                     ///< Strict security mode
+  uint32_t default_rate_limit;          ///< Default rate limit
+  bool is_initialized;                  ///< Initialization status
 } GatekeeperContext;
 
 /**
@@ -169,12 +169,12 @@ typedef struct {
  * @brief Audit log entry for interface access
  */
 typedef struct {
-    time_t timestamp;                          ///< Entry timestamp
-    char function_name[MAX_FUNCTION_NAME_LEN]; ///< Called function
-    char caller_id[MAX_CALLER_ID_LEN];         ///< Caller ID
-    GatekeeperResult result;                   ///< Access result
-    const char* denial_reason;                 ///< Denial reason (if denied)
-    uint32_t response_time_ms;                 ///< Response time
+  time_t timestamp;                          ///< Entry timestamp
+  char function_name[MAX_FUNCTION_NAME_LEN]; ///< Called function
+  char caller_id[MAX_CALLER_ID_LEN];         ///< Caller ID
+  GatekeeperResult result;                   ///< Access result
+  const char *denial_reason;                 ///< Denial reason (if denied)
+  uint32_t response_time_ms;                 ///< Response time
 } AuditLogEntry;
 
 // ==================== Initialization ====================
@@ -218,9 +218,9 @@ void gatekeeper_enable_audit(GatekeeperContext* ctx, bool enabled);
  * @return True if registered successfully
  */
 bool gatekeeper_register_interface(GatekeeperContext* ctx,
-                                    const char* function_name,
-                                    void* function_ptr,
-                                    AccessLevel required_level);
+                                   const char *function_name,
+                                   void *function_ptr,
+                                   AccessLevel required_level);
 
 /**
  * @brief Configure rate limiting for an interface
@@ -230,8 +230,8 @@ bool gatekeeper_register_interface(GatekeeperContext* ctx,
  * @return True if configured successfully
  */
 bool gatekeeper_configure_rate_limit(GatekeeperContext* ctx,
-                                      const char* function_name,
-                                      const RateLimitConfig* config);
+                                     const char *function_name,
+                                     const RateLimitConfig* config);
 
 /**
  * @brief Add input validation rules to an interface
@@ -242,9 +242,9 @@ bool gatekeeper_configure_rate_limit(GatekeeperContext* ctx,
  * @return True if added successfully
  */
 bool gatekeeper_add_validation_rules(GatekeeperContext* ctx,
-                                      const char* function_name,
-                                      const InputValidationRule* rules,
-                                      size_t rule_count);
+                                     const char *function_name,
+                                     const InputValidationRule* rules,
+                                     size_t rule_count);
 
 /**
  * @brief Unregister a protected interface
@@ -253,7 +253,7 @@ bool gatekeeper_add_validation_rules(GatekeeperContext* ctx,
  * @return True if unregistered successfully
  */
 bool gatekeeper_unregister_interface(GatekeeperContext* ctx,
-                                      const char* function_name);
+                                     const char *function_name);
 
 // ==================== Access Control ====================
 
@@ -265,8 +265,8 @@ bool gatekeeper_unregister_interface(GatekeeperContext* ctx,
  * @return Access result
  */
 GatekeeperResult gatekeeper_check_access(GatekeeperContext* ctx,
-                                          const char* function_name,
-                                          const char* caller_id);
+    const char *function_name,
+    const char *caller_id);
 
 /**
  * @brief Validate input parameters
@@ -277,9 +277,9 @@ GatekeeperResult gatekeeper_check_access(GatekeeperContext* ctx,
  * @return GATE_ALLOW if valid, GATE_DENY_INVALID_INPUT otherwise
  */
 GatekeeperResult gatekeeper_validate_input(const GatekeeperContext* ctx,
-                                            const char* function_name,
-                                            const void** params,
-                                            size_t param_count);
+    const char *function_name,
+    const void **params,
+    size_t param_count);
 
 /**
  * @brief Execute protected function through gatekeeper
@@ -292,11 +292,11 @@ GatekeeperResult gatekeeper_validate_input(const GatekeeperContext* ctx,
  * @return Gatekeeper result
  */
 GatekeeperResult gatekeeper_execute(GatekeeperContext* ctx,
-                                     const char* function_name,
-                                     const char* caller_id,
-                                     void** params,
-                                     size_t param_count,
-                                     void* result);
+                                    const char *function_name,
+                                    const char *caller_id,
+                                    void **params,
+                                    size_t param_count,
+                                    void *result);
 
 // ==================== Caller Management ====================
 
@@ -308,8 +308,8 @@ GatekeeperResult gatekeeper_execute(GatekeeperContext* ctx,
  * @return True if registered successfully
  */
 bool gatekeeper_register_caller(GatekeeperContext* ctx,
-                                 const char* caller_id,
-                                 AccessLevel access_level);
+                                const char *caller_id,
+                                AccessLevel access_level);
 
 /**
  * @brief Authenticate a caller
@@ -320,9 +320,9 @@ bool gatekeeper_register_caller(GatekeeperContext* ctx,
  * @return True if authenticated
  */
 bool gatekeeper_authenticate_caller(GatekeeperContext* ctx,
-                                     const char* caller_id,
-                                     const uint8_t* credentials,
-                                     size_t cred_len);
+                                    const char *caller_id,
+                                    const uint8_t *credentials,
+                                    size_t cred_len);
 
 /**
  * @brief Block a caller
@@ -332,8 +332,8 @@ bool gatekeeper_authenticate_caller(GatekeeperContext* ctx,
  * @return True if blocked successfully
  */
 bool gatekeeper_block_caller(GatekeeperContext* ctx,
-                              const char* caller_id,
-                              uint32_t duration_seconds);
+                             const char *caller_id,
+                             uint32_t duration_seconds);
 
 /**
  * @brief Unblock a caller
@@ -342,7 +342,7 @@ bool gatekeeper_block_caller(GatekeeperContext* ctx,
  * @return True if unblocked successfully
  */
 bool gatekeeper_unblock_caller(GatekeeperContext* ctx,
-                                const char* caller_id);
+                               const char *caller_id);
 
 /**
  * @brief Get caller information
@@ -352,8 +352,8 @@ bool gatekeeper_unblock_caller(GatekeeperContext* ctx,
  * @return True if found
  */
 bool gatekeeper_get_caller_info(const GatekeeperContext* ctx,
-                                 const char* caller_id,
-                                 CallerInfo* info);
+                                const char *caller_id,
+                                CallerInfo* info);
 
 // ==================== Statistics and Auditing ====================
 
@@ -366,9 +366,9 @@ bool gatekeeper_get_caller_info(const GatekeeperContext* ctx,
  * @return True if found
  */
 bool gatekeeper_get_stats(const GatekeeperContext* ctx,
-                           const char* function_name,
-                           uint64_t* total_calls,
-                           uint64_t* denied_calls);
+                          const char *function_name,
+                          uint64_t *total_calls,
+                          uint64_t *denied_calls);
 
 /**
  * @brief Export audit log
@@ -378,8 +378,8 @@ bool gatekeeper_get_stats(const GatekeeperContext* ctx,
  * @return True if successful
  */
 bool gatekeeper_export_audit_log(const GatekeeperContext* ctx,
-                                  const char* output_path,
-                                  size_t max_entries);
+                                 const char *output_path,
+                                 size_t max_entries);
 
 /**
  * @brief Clear audit log
@@ -394,14 +394,14 @@ void gatekeeper_clear_audit_log(GatekeeperContext* ctx);
  * @param result Gatekeeper result
  * @return Result description string
  */
-const char* gatekeeper_result_string(GatekeeperResult result);
+const char *gatekeeper_result_string(GatekeeperResult result);
 
 /**
  * @brief Get access level name
  * @param level Access level
  * @return Level name string
  */
-const char* gatekeeper_access_level_string(AccessLevel level);
+const char *gatekeeper_access_level_string(AccessLevel level);
 
 /**
  * @brief Reset rate limit counters
@@ -409,7 +409,7 @@ const char* gatekeeper_access_level_string(AccessLevel level);
  * @param caller_id Caller to reset (NULL = all callers)
  */
 void gatekeeper_reset_rate_limits(GatekeeperContext* ctx,
-                                   const char* caller_id);
+                                  const char *caller_id);
 
 // ==================== Macro Helpers ====================
 
@@ -418,18 +418,18 @@ void gatekeeper_reset_rate_limits(GatekeeperContext* ctx,
  * Usage: PROTECTED_CALL(ctx, "my_function", caller_id, result, my_function(arg1, arg2))
  */
 #define PROTECTED_CALL(ctx, func_name, caller_id, out_result, call) \
-    do { \
-        GatekeeperResult _gate_result = gatekeeper_check_access(ctx, func_name, caller_id); \
-        if (_gate_result == GATE_ALLOW) { \
-            out_result = call; \
-        } else { \
-            out_result = (typeof(out_result))0; \
-        } \
-    } while(0)
+  do { \
+    GatekeeperResult _gate_result = gatekeeper_check_access(ctx, func_name, caller_id); \
+    if (_gate_result == GATE_ALLOW) { \
+      out_result = call; \
+    } else { \
+      out_result = (typeof(out_result))0; \
+    } \
+  } while(0)
 
 #ifdef __cplusplus
 }
+
 #endif
 
 #endif // INTERFACE_PROTECTION_H
-

@@ -1,20 +1,20 @@
 ﻿/**
  * @file diagnostic_test.cpp
  * @brief Unit tests for diagnostic tools
- * 
+ *
  * Test Coverage:
  * - Database operations for diagnostics
  * - Diagnostic data loading
  * - Diagnostic clearing
  * - Security features
- * 
+ *
  * TEST ISOLATION RULES:
  * 1. Each test is completely INDEPENDENT
  * 2. No test depends on another test's output
  * 3. Each test has its own database (via fixture)
  * 4. Global state is reset before/after each test
  * 5. Tests can run in ANY order
- * 
+ *
  * Target: 20+ comprehensive tests
  */
 
@@ -134,6 +134,7 @@ TEST_F(CarMaintenanceTest, Diagnostic_LoadFromEmpty_ReturnsZero) {
     int errorCount;
     int enginePerformance;
   };
+
   MockDiagnostic diagnostics[10];
   // Act
   int count = db_load_diagnostics(diagnostics, 10);
@@ -157,6 +158,7 @@ TEST_F(CarMaintenanceTest, Diagnostic_LoadAfterAdd_ReturnsCorrectCount) {
     int errorCount;
     int enginePerformance;
   };
+
   MockDiagnostic diagnostics[10];
   // Act
   int count = db_load_diagnostics(diagnostics, 10);
@@ -197,6 +199,7 @@ TEST_F(CarMaintenanceTest, Diagnostic_LoadWithErrors_IncludesErrorCount) {
     int errorCount;
     int enginePerformance;
   };
+
   MockDiagnostic diagnostics[10];
   // Act
   int count = db_load_diagnostics(diagnostics, 10);
@@ -344,6 +347,7 @@ TEST_F(CarMaintenanceTest, Diagnostic_LoadWithSmallBuffer_ReturnsLimitedCount) {
   for (int i = 1; i <= 10; i++) {
     db_add_diagnostic(i, "Component", 80);
   }
+
   struct MockDiagnostic {
     int id;
     char name[50];
@@ -351,9 +355,12 @@ TEST_F(CarMaintenanceTest, Diagnostic_LoadWithSmallBuffer_ReturnsLimitedCount) {
     int errorCount;
     int enginePerformance;
   };
+
   MockDiagnostic diagnostics[3]; // Only buffer for 3
+
   // Act
   int count = db_load_diagnostics(diagnostics, 3);
+
   // Assert
   EXPECT_LE(count, 3) << "Should not exceed buffer size";
 }
@@ -395,6 +402,7 @@ TEST_F(CarMaintenanceTest, Diagnostic_LoadMixedPerformance_Succeeds) {
     int errorCount;
     int enginePerformance;
   };
+
   MockDiagnostic diagnostics[10];
   // Act
   int count = db_load_diagnostics(diagnostics, 10);
@@ -413,6 +421,7 @@ TEST_F(CarMaintenanceTest, Diagnostic_AddMaxErrorLogs_AllSucceed) {
   // Arrange
   int id = 10;
   db_add_diagnostic(id, "FullErrors", 60);
+
   // Act & Assert
   for (int i = 0; i < 10; i++) {
     char error[50];
@@ -431,11 +440,13 @@ TEST_F(CarMaintenanceTest, Diagnostic_LoadVerifyErrorCounts_Correct) {
   db_add_diagnostic(1, "One", 80);
   db_add_diagnostic_error(1, "E1");
   db_add_diagnostic(2, "Five", 75);
+
   for (int i = 0; i < 5; i++) {
     char error[50];
     sprintf(error, "E%d", i);
     db_add_diagnostic_error(2, error);
   }
+
   struct MockDiagnostic {
     int id;
     char name[50];
@@ -443,12 +454,17 @@ TEST_F(CarMaintenanceTest, Diagnostic_LoadVerifyErrorCounts_Correct) {
     int errorCount;
     int enginePerformance;
   };
+
   MockDiagnostic diagnostics[10];
+
   // Act
   int count = db_load_diagnostics(diagnostics, 10);
+
   // Assert
   ASSERT_EQ(count, 2);
+
   EXPECT_EQ(diagnostics[0].errorCount, 1) << "First diagnostic has 1 error";
+
   EXPECT_EQ(diagnostics[1].errorCount, 5) << "Second diagnostic has 5 errors";
 }
 
@@ -482,6 +498,7 @@ TEST_F(CarMaintenanceTest, Diagnostic_LoadAfterClear_ErrorsCleared) {
     int errorCount;
     int enginePerformance;
   };
+
   MockDiagnostic diagnostics[10];
   // Act
   int count = db_load_diagnostics(diagnostics, 10);
@@ -515,6 +532,7 @@ TEST_F(CarMaintenanceTest, Diagnostic_LoadPreservesOrder_Consistent) {
     sprintf(name, "Diag%d", i);
     db_add_diagnostic(i, name, 80 + i);
   }
+
   struct MockDiagnostic {
     int id;
     char name[50];
@@ -522,11 +540,15 @@ TEST_F(CarMaintenanceTest, Diagnostic_LoadPreservesOrder_Consistent) {
     int errorCount;
     int enginePerformance;
   };
+
   MockDiagnostic diagnostics[10];
+
   // Act
   int count = db_load_diagnostics(diagnostics, 10);
+
   // Assert
   ASSERT_EQ(count, 5);
+
   for (int i = 0; i < 5; i++) {
     EXPECT_EQ(diagnostics[i].id, i + 1) << "Order preserved for index " << i;
   }
@@ -570,6 +592,7 @@ TEST_F(CarMaintenanceTest, Diagnostic_LoadLargeDataset_AllLoaded) {
     sprintf(name, "Diag%d", i);
     db_add_diagnostic(i, name, 50 + i % 50);
   }
+
   struct MockDiagnostic {
     int id;
     char name[50];
@@ -577,9 +600,12 @@ TEST_F(CarMaintenanceTest, Diagnostic_LoadLargeDataset_AllLoaded) {
     int errorCount;
     int enginePerformance;
   };
+
   MockDiagnostic diagnostics[100];
+
   // Act
   int count = db_load_diagnostics(diagnostics, 100);
+
   // Assert
   EXPECT_EQ(count, 50) << "All 50 diagnostics should load";
 }
@@ -661,13 +687,10 @@ TEST_F(CarMaintenanceTest, Diagnostic_ClearLogTheCarFunction_ClearsAllErrors) {
   db_add_diagnostic_error(1, "Error2");
   db_add_diagnostic(2, "Transmission", 75);
   db_add_diagnostic_error(2, "Error3");
-  
   // Important: First load data into memory so clear_log_the_car can iterate
   load_diagnostic_data();
-  
   // Act
   clear_log_the_car();
-  
   // Assert - Verify errors are cleared by loading and checking
   struct MockDiagnostic {
     int id;
@@ -676,6 +699,7 @@ TEST_F(CarMaintenanceTest, Diagnostic_ClearLogTheCarFunction_ClearsAllErrors) {
     int errorCount;
     int enginePerformance;
   };
+
   MockDiagnostic diagnostics[10];
   int count = db_load_diagnostics(diagnostics, 10);
   ASSERT_EQ(count, 2) << "Diagnostics should still exist";
@@ -746,25 +770,25 @@ TEST_F(CarMaintenanceTest, Diagnostic_ShowErrorTheCarEmpty_HandlesGracefully) {
 TEST_F(CarMaintenanceTest, Diagnostic_ClearLogWithMultipleErrors_InnerLoopRuns) {
   // Arrange - Add diagnostic with many errors
   db_add_diagnostic(1, "Engine", 80);
+
   for (int i = 0; i < 5; i++) {
     char error[50];
     snprintf(error, sizeof(error), "Error%d", i);
     db_add_diagnostic_error(1, error);
   }
-  
+
   db_add_diagnostic(2, "Transmission", 75);
+
   for (int i = 0; i < 3; i++) {
     char error[50];
     snprintf(error, sizeof(error), "TransError%d", i);
     db_add_diagnostic_error(2, error);
   }
-  
+
   // Load data into memory first - this is critical for inner loop to run
   load_diagnostic_data();
-  
   // Act - This should iterate through all 8 errors (5+3)
   clear_log_the_car();
-  
   // Assert - Verify all errors cleared
   struct MockDiagnostic {
     int id;
@@ -773,6 +797,7 @@ TEST_F(CarMaintenanceTest, Diagnostic_ClearLogWithMultipleErrors_InnerLoopRuns) 
     int errorCount;
     int enginePerformance;
   };
+
   MockDiagnostic diagnostics[10];
   int count = db_load_diagnostics(diagnostics, 10);
   ASSERT_EQ(count, 2);
@@ -787,18 +812,17 @@ TEST_F(CarMaintenanceTest, Diagnostic_ClearLogWithMultipleErrors_InnerLoopRuns) 
 TEST_F(CarMaintenanceTest, Diagnostic_ClearLogMaxErrors_InnerLoopHandlesAll) {
   // Arrange - Add diagnostic with maximum (10) errors
   db_add_diagnostic(1, "FullErrors", 70);
+
   for (int i = 0; i < 10; i++) {
     char error[50];
     snprintf(error, sizeof(error), "MaxError%d", i);
     db_add_diagnostic_error(1, error);
   }
-  
+
   // Load into memory
   load_diagnostic_data();
-  
   // Act
   clear_log_the_car();
-  
   // Assert
   struct MockDiagnostic {
     int id;
@@ -807,6 +831,7 @@ TEST_F(CarMaintenanceTest, Diagnostic_ClearLogMaxErrors_InnerLoopHandlesAll) {
     int errorCount;
     int enginePerformance;
   };
+
   MockDiagnostic diagnostics[10];
   int count = db_load_diagnostics(diagnostics, 10);
   ASSERT_EQ(count, 1);
@@ -823,21 +848,19 @@ TEST_F(CarMaintenanceTest, Diagnostic_ClearLogVaryingErrorCounts_AllCleared) {
     char name[50];
     snprintf(name, sizeof(name), "Diag%d", d);
     db_add_diagnostic(d, name, 80);
-    
     int errorCount = d * 2 - 1;  // 1, 3, 5, 7, 9
+
     for (int e = 0; e < errorCount; e++) {
       char error[50];
       snprintf(error, sizeof(error), "D%dE%d", d, e);
       db_add_diagnostic_error(d, error);
     }
   }
-  
+
   // Load into memory (25 total errors: 1+3+5+7+9)
   load_diagnostic_data();
-  
   // Act
   clear_log_the_car();
-  
   // Assert - All errors cleared
   struct MockDiagnostic {
     int id;
@@ -846,11 +869,13 @@ TEST_F(CarMaintenanceTest, Diagnostic_ClearLogVaryingErrorCounts_AllCleared) {
     int errorCount;
     int enginePerformance;
   };
+
   MockDiagnostic diagnostics[10];
   int count = db_load_diagnostics(diagnostics, 10);
   ASSERT_EQ(count, 5);
+
   for (int i = 0; i < count; i++) {
-    EXPECT_EQ(diagnostics[i].errorCount, 0) 
+    EXPECT_EQ(diagnostics[i].errorCount, 0)
         << "Diagnostic " << i << " should have 0 errors";
   }
 }

@@ -53,9 +53,20 @@ void load_expenses_from_file();
 void log_expense() {
   OBFUSCATED_FUNCTION_ENTRY();
   // RASP: Security check before logging financial data
-  OBFUSCATED_IF(rasp_is_active()) { RaspStatus security_status = rasp_perform_security_check(); OBFUSCATED_IF(security_status != RASP_STATUS_OK) { SECURE_LOG_ERROR("Security check failed during expense logging\n"); rasp_respond_to_tamper(RASP_THREAT_MEDIUM); } }
+  OBFUSCATED_IF(rasp_is_active()) {
+    RaspStatus security_status = rasp_perform_security_check();
+    OBFUSCATED_IF(security_status != RASP_STATUS_OK) {
+      SECURE_LOG_ERROR("Security check failed during expense logging\n");
+      rasp_respond_to_tamper(RASP_THREAT_MEDIUM);
+    }
+  }
 
-  OBFUSCATED_IF(expenseCount >= MAX_EXPENSES) { printf("Expense list is full.\n"); SECURE_LOG("Expense list full (count: %d)\n", expenseCount); OBFUSCATED_FUNCTION_EXIT(); return; }
+  OBFUSCATED_IF(expenseCount >= MAX_EXPENSES) {
+    printf("Expense list is full.\n");
+    SECURE_LOG("Expense list full (count: %d)\n", expenseCount);
+    OBFUSCATED_FUNCTION_EXIT();
+    return;
+  }
 
   Expense newExpense;
   printf("Enter expense category (e.g., Fuel, Repair, Insurance): ");
@@ -67,7 +78,12 @@ void log_expense() {
   FAKE_COMPUTATION(expenseCount);
   // Add to database
   int id = db_add_expense(newExpense.category, newExpense.date, newExpense.amount);
-  OBFUSCATED_IF(id < 0) { SECURE_LOG_ERROR("Failed to add expense to database.\n"); printf("Failed to add expense to database.\n"); OBFUSCATED_FUNCTION_EXIT(); return; }
+  OBFUSCATED_IF(id < 0) {
+    SECURE_LOG_ERROR("Failed to add expense to database.\n");
+    printf("Failed to add expense to database.\n");
+    OBFUSCATED_FUNCTION_EXIT();
+    return;
+  }
 
   newExpense.id = id;
   expenses[expenseCount++] = newExpense;
@@ -109,7 +125,13 @@ void view_expenses() {
 void generate_expense_report() {
   OBFUSCATED_FUNCTION_ENTRY();
   // RASP: Verify code integrity before generating financial report
-  OBFUSCATED_IF(rasp_is_active()) { RaspStatus integrity = rasp_verify_code_integrity(); OBFUSCATED_IF(integrity != RASP_STATUS_OK) { SECURE_LOG_ERROR("Code integrity check failed during report generation\n"); rasp_respond_to_tamper(RASP_THREAT_HIGH); } }
+  OBFUSCATED_IF(rasp_is_active()) {
+    RaspStatus integrity = rasp_verify_code_integrity();
+    OBFUSCATED_IF(integrity != RASP_STATUS_OK) {
+      SECURE_LOG_ERROR("Code integrity check failed during report generation\n");
+      rasp_respond_to_tamper(RASP_THREAT_HIGH);
+    }
+  }
 
   OBFUSCATED_IF(expenseCount == 0) {
     printf("No expenses to report.\n");
@@ -151,7 +173,12 @@ void save_expenses_to_file() {
 void load_expenses_from_file() {
   OBFUSCATED_FUNCTION_ENTRY();
   // RASP: Security check before loading financial data
-  OBFUSCATED_IF(rasp_is_active()) { OBFUSCATED_IF(rasp_detect_emulator()) { SECURE_LOG_ERROR("Emulator detected during expense load\n"); rasp_respond_to_tamper(RASP_THREAT_LOW); } }
+  OBFUSCATED_IF(rasp_is_active()) {
+    OBFUSCATED_IF(rasp_detect_emulator()) {
+      SECURE_LOG_ERROR("Emulator detected during expense load\n");
+      rasp_respond_to_tamper(RASP_THREAT_LOW);
+    }
+  }
 
   // Load expenses from database
   expenseCount = db_load_expenses(expenses, MAX_EXPENSES);

@@ -56,7 +56,6 @@ int log_service_with_data(const char *date, const char *type, const char *provid
   input.type = type;
   input.provider = provider;
   input.cost = cost;
-
   ServiceResult result = log_service_from_input(&input);
   return result.status;
 }
@@ -71,7 +70,6 @@ int log_service_with_data(const char *date, const char *type, const char *provid
 void log_service()
 {
   OBFUSCATED_FUNCTION_ENTRY();
-
   // RASP: Security check before logging service
   OBFUSCATED_IF(rasp_is_active())
   {
@@ -93,10 +91,8 @@ void log_service()
 
   ServiceEntry newEntry;
   secure_memzero(&newEntry, sizeof(newEntry));
-
   char buffer[64];
   secure_memzero(buffer, sizeof(buffer));
-
   printf("Enter service date: ");
   OBFUSCATED_IF(!fgets(buffer, sizeof(buffer), stdin))
   {
@@ -104,6 +100,7 @@ void log_service()
     OBFUSCATED_FUNCTION_EXIT();
     return;
   }
+
   buffer[strcspn(buffer, "\r\n")] = '\0';
   OBFUSCATED_IF(buffer[0] == '\0')
   {
@@ -111,11 +108,15 @@ void log_service()
     OBFUSCATED_FUNCTION_EXIT();
     return;
   }
-  obfuscated_memcpy(newEntry.date, buffer, strlen(buffer) + 1);
-  newEntry.date[sizeof(newEntry.date) - 1] = '\0';
 
+  size_t date_len = strlen(buffer);
+  if (date_len >= sizeof(newEntry.date))
+  {
+    date_len = sizeof(newEntry.date) - 1;
+  }
+  obfuscated_memcpy(newEntry.date, buffer, date_len);
+  newEntry.date[date_len] = '\0';
   FAKE_COMPUTATION(serviceCount);
-
   printf("Enter service type: ");
   OBFUSCATED_IF(!fgets(buffer, sizeof(buffer), stdin))
   {
@@ -123,6 +124,7 @@ void log_service()
     OBFUSCATED_FUNCTION_EXIT();
     return;
   }
+
   buffer[strcspn(buffer, "\r\n")] = '\0';
   OBFUSCATED_IF(buffer[0] == '\0')
   {
@@ -130,9 +132,14 @@ void log_service()
     OBFUSCATED_FUNCTION_EXIT();
     return;
   }
-  obfuscated_memcpy(newEntry.type, buffer, strlen(buffer) + 1);
-  newEntry.type[sizeof(newEntry.type) - 1] = '\0';
 
+  size_t type_len = strlen(buffer);
+  if (type_len >= sizeof(newEntry.type))
+  {
+    type_len = sizeof(newEntry.type) - 1;
+  }
+  obfuscated_memcpy(newEntry.type, buffer, type_len);
+  newEntry.type[type_len] = '\0';
   printf("Enter service provider: ");
   OBFUSCATED_IF(!fgets(buffer, sizeof(buffer), stdin))
   {
@@ -140,6 +147,7 @@ void log_service()
     OBFUSCATED_FUNCTION_EXIT();
     return;
   }
+
   buffer[strcspn(buffer, "\r\n")] = '\0';
   OBFUSCATED_IF(buffer[0] == '\0')
   {
@@ -147,9 +155,14 @@ void log_service()
     OBFUSCATED_FUNCTION_EXIT();
     return;
   }
-  obfuscated_memcpy(newEntry.provider, buffer, strlen(buffer) + 1);
-  newEntry.provider[sizeof(newEntry.provider) - 1] = '\0';
 
+  size_t provider_len = strlen(buffer);
+  if (provider_len >= sizeof(newEntry.provider))
+  {
+    provider_len = sizeof(newEntry.provider) - 1;
+  }
+  obfuscated_memcpy(newEntry.provider, buffer, provider_len);
+  newEntry.provider[provider_len] = '\0';
   printf("Enter service cost: ");
   OBFUSCATED_IF(!fgets(buffer, sizeof(buffer), stdin))
   {
@@ -157,6 +170,7 @@ void log_service()
     OBFUSCATED_FUNCTION_EXIT();
     return;
   }
+
   buffer[strcspn(buffer, "\r\n")] = '\0';
   OBFUSCATED_IF(buffer[0] == '\0')
   {
@@ -176,7 +190,6 @@ void log_service()
 
   // Secure clear buffer after use
   secure_memzero(buffer, sizeof(buffer));
-
   // Add to database
   int id = db_add_service(newEntry.date, newEntry.type, newEntry.provider, newEntry.cost);
   OBFUSCATED_IF(id < 0)
@@ -191,9 +204,9 @@ void log_service()
   serviceHistory[serviceCount++] = newEntry;
   SECURE_LOG("Service logged: '%s', cost %.2f (ID: %d)\n", newEntry.type, newEntry.cost, id);
   printf("Service logged successfully.\n");
-
   OBFUSCATED_FUNCTION_EXIT();
 }
+
 // LCOV_EXCL_STOP
 
 /**
@@ -215,7 +228,6 @@ int edit_service_with_data(int id, const char *newType, const char *newProvider,
   input.new_type = newType;
   input.new_provider = newProvider;
   input.new_cost = newCost;
-
   ServiceResult result = edit_service_from_input(&input);
   return result.status;
 }
@@ -230,7 +242,6 @@ int edit_service_with_data(int id, const char *newType, const char *newProvider,
 void edit_service_entry()
 {
   OBFUSCATED_FUNCTION_ENTRY();
-
   // RASP: Verify code integrity before editing
   OBFUSCATED_IF(rasp_is_active())
   {
@@ -245,22 +256,21 @@ void edit_service_entry()
   int id;
   printf("Enter the ID of the service to edit: ");
   scanf("%d", &id);
-
   DUMMY_OPERATION(id);
-
   OBFUSCATED_LOOP(i, serviceCount)
   {
     OBFUSCATED_IF(serviceHistory[i].id == id)
     {
       char type[20], provider[20];
+      memset(type, 0, sizeof(type));
+      memset(provider, 0, sizeof(provider));
       double cost;
       printf("Enter new service type: ");
-      scanf("%s", type);
+      scanf("%19s", type);
       printf("Enter new service provider: ");
-      scanf("%s", provider);
+      scanf("%19s", provider);
       printf("Enter new service cost: ");
       scanf("%lf", &cost);
-
       // Update in database
       OBFUSCATED_IF(!db_update_service(id, type, provider, cost))
       {
@@ -279,12 +289,14 @@ void edit_service_entry()
       OBFUSCATED_FUNCTION_EXIT();
       return;
     }
+
     FAKE_BRANCH(break);
   }
 
   printf("Service entry not found.\n");
   OBFUSCATED_FUNCTION_EXIT();
 }
+
 // LCOV_EXCL_STOP
 
 /**
@@ -300,7 +312,6 @@ int delete_service_by_id(int id)
 {
   ServiceDeleteInput input;
   input.id = id;
-
   ServiceResult result = delete_service_from_input(&input);
   return result.status;
 }
@@ -315,7 +326,6 @@ int delete_service_by_id(int id)
 void delete_service_entry()
 {
   OBFUSCATED_FUNCTION_ENTRY();
-
   // RASP: Check for debugger before deletion
   OBFUSCATED_IF(rasp_is_active())
   {
@@ -329,9 +339,7 @@ void delete_service_entry()
   int id;
   printf("Enter the ID of the service to delete: ");
   scanf("%d", &id);
-
   FAKE_COMPUTATION(id);
-
   // Delete from database
   OBFUSCATED_IF(!db_delete_service(id))
   {
@@ -353,20 +361,20 @@ void delete_service_entry()
       }
 
       serviceCount--;
-
       // Securely clear the last element
       secure_memzero(&serviceHistory[serviceCount], sizeof(ServiceEntry));
-
       SECURE_LOG("Service %d deleted successfully.\n", id);
       printf("Service entry deleted successfully.\n");
       OBFUSCATED_FUNCTION_EXIT();
       return;
     }
+
     FAKE_BRANCH(break);
   }
 
   OBFUSCATED_FUNCTION_EXIT();
 }
+
 // LCOV_EXCL_STOP
 
 /**
@@ -377,7 +385,6 @@ void delete_service_entry()
 void view_service_history()
 {
   OBFUSCATED_FUNCTION_ENTRY();
-
   OBFUSCATED_IF(serviceCount == 0)
   {
     printf("No service history available.\n");
@@ -386,7 +393,6 @@ void view_service_history()
   }
 
   printf("\n--- Service History ---\n");
-
   OBFUSCATED_LOOP(i, serviceCount)
   {
     printf("ID: %d, Date: %s, Type: %s, Provider: %s, Cost: %.2f\n",
@@ -418,7 +424,6 @@ void save_service_history()
 void load_service_history()
 {
   OBFUSCATED_FUNCTION_ENTRY();
-
   // RASP: Security check during data load
   OBFUSCATED_IF(rasp_is_active())
   {
@@ -431,7 +436,6 @@ void load_service_history()
 
   // Load services from database
   serviceCount = db_load_services(serviceHistory, MAX_SERVICES);
-
   // Set currentID to one more than the last ID using obfuscated loop
   OBFUSCATED_IF(serviceCount > 0)
   {
@@ -442,8 +446,10 @@ void load_service_history()
       {
         maxId = serviceHistory[i].id;
       }
+
       FAKE_COMPUTATION(i);
     }
+
     currentID = MBA_ADD(maxId, 1);
   }
 
@@ -483,7 +489,6 @@ ServiceResult log_service_from_input(const ServiceInput *input)
   result.service_id = -1;
   result.status = SERVICE_SUCCESS;
   secure_memzero(result.error_msg, sizeof(result.error_msg));
-
   OBFUSCATED_FUNCTION_ENTRY();
 
   // Validate input pointer
@@ -546,21 +551,15 @@ ServiceResult log_service_from_input(const ServiceInput *input)
   // Create service entry
   ServiceEntry newEntry;
   secure_memzero(&newEntry, sizeof(newEntry));
-
   // Copy data safely with truncation
   strncpy(newEntry.date, input->date, sizeof(newEntry.date) - 1);
   newEntry.date[sizeof(newEntry.date) - 1] = '\0';
-
   strncpy(newEntry.type, input->type, sizeof(newEntry.type) - 1);
   newEntry.type[sizeof(newEntry.type) - 1] = '\0';
-
   strncpy(newEntry.provider, input->provider, sizeof(newEntry.provider) - 1);
   newEntry.provider[sizeof(newEntry.provider) - 1] = '\0';
-
   newEntry.cost = input->cost;
-
   FAKE_COMPUTATION(serviceCount);
-
   // Add to database
   int id = db_add_service(newEntry.date, newEntry.type, newEntry.provider, newEntry.cost);
   OBFUSCATED_IF(id < 0)
@@ -575,11 +574,9 @@ ServiceResult log_service_from_input(const ServiceInput *input)
   // Add to memory
   newEntry.id = id;
   serviceHistory[serviceCount++] = newEntry;
-
   result.status = SERVICE_SUCCESS;
   result.service_id = id;
   SECURE_LOG("Service logged: '%s', cost %.2f (ID: %d)\n", newEntry.type, newEntry.cost, id);
-
   OBFUSCATED_FUNCTION_EXIT();
   return result;
 }
@@ -596,7 +593,6 @@ ServiceResult edit_service_from_input(const ServiceEditInput *input)
   result.service_id = -1;
   result.status = SERVICE_SUCCESS;
   secure_memzero(result.error_msg, sizeof(result.error_msg));
-
   OBFUSCATED_FUNCTION_ENTRY();
 
   // Validate input pointer
@@ -637,7 +633,6 @@ ServiceResult edit_service_from_input(const ServiceEditInput *input)
   }
 
   DUMMY_OPERATION(input->id);
-
   // Find service in memory
   int found = 0;
   OBFUSCATED_LOOP(i, serviceCount)
@@ -645,7 +640,6 @@ ServiceResult edit_service_from_input(const ServiceEditInput *input)
     OBFUSCATED_IF(serviceHistory[i].id == input->id)
     {
       found = 1;
-
       // Update in database first
       OBFUSCATED_IF(!db_update_service(input->id, input->new_type, input->new_provider, input->new_cost))
       {
@@ -659,18 +653,16 @@ ServiceResult edit_service_from_input(const ServiceEditInput *input)
       // Update in memory
       strncpy(serviceHistory[i].type, input->new_type, sizeof(serviceHistory[i].type) - 1);
       serviceHistory[i].type[sizeof(serviceHistory[i].type) - 1] = '\0';
-
       strncpy(serviceHistory[i].provider, input->new_provider, sizeof(serviceHistory[i].provider) - 1);
       serviceHistory[i].provider[sizeof(serviceHistory[i].provider) - 1] = '\0';
-
       serviceHistory[i].cost = input->new_cost;
-
       result.status = SERVICE_SUCCESS;
       result.service_id = input->id;
       SECURE_LOG("Service %d updated: type='%s', cost=%.2f\n", input->id, input->new_type, input->new_cost);
       OBFUSCATED_FUNCTION_EXIT();
       return result;
     }
+
     FAKE_BRANCH(break);
   }
 
@@ -696,7 +688,6 @@ ServiceResult delete_service_from_input(const ServiceDeleteInput *input)
   result.service_id = -1;
   result.status = SERVICE_SUCCESS;
   secure_memzero(result.error_msg, sizeof(result.error_msg));
-
   OBFUSCATED_FUNCTION_ENTRY();
 
   // Validate input pointer
@@ -719,7 +710,6 @@ ServiceResult delete_service_from_input(const ServiceDeleteInput *input)
   }
 
   FAKE_COMPUTATION(input->id);
-
   // First check if ID exists in memory
   int found = 0;
   int foundIndex = -1;
@@ -731,6 +721,7 @@ ServiceResult delete_service_from_input(const ServiceDeleteInput *input)
       foundIndex = i;
       break;
     }
+
     FAKE_BRANCH(continue);
   }
 
@@ -760,14 +751,11 @@ ServiceResult delete_service_from_input(const ServiceDeleteInput *input)
   }
 
   serviceCount--;
-
   // Securely clear the last element
   secure_memzero(&serviceHistory[serviceCount], sizeof(ServiceEntry));
-
   result.status = SERVICE_SUCCESS;
   result.service_id = input->id;
   SECURE_LOG("Service %d deleted successfully.\n", input->id);
-
   OBFUSCATED_FUNCTION_EXIT();
   return result;
 }

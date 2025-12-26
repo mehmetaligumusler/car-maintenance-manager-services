@@ -32,12 +32,19 @@ static bool init_master_encryption(void) {
   uint8_t derived_iv[16];
 
   // Hash the seed to get key
-  if (!sha256_hash_string(DYNAMIC_ASSET_MASTER_SEED, derived_key)) { fprintf(stderr, "Failed to derive dynamic asset master key\n"); return false; }
+  if (!sha256_hash_string(DYNAMIC_ASSET_MASTER_SEED, derived_key)) {
+    fprintf(stderr, "Failed to derive dynamic asset master key\n");
+    return false;
+  }
 
   // Hash a variation for IV
   const char *iv_seed = "CarMaintenance_DynamicAsset_IV_v1.0.0";
 
-  if (!sha256_hash_string(iv_seed, iv_hash)) { fprintf(stderr, "Failed to derive dynamic asset IV\n"); secure_memzero(derived_key, sizeof(derived_key)); return false; }
+  if (!sha256_hash_string(iv_seed, iv_hash)) {
+    fprintf(stderr, "Failed to derive dynamic asset IV\n");
+    secure_memzero(derived_key, sizeof(derived_key));
+    return false;
+  }
 
   // Use first 16 bytes of hash as IV
   memcpy(derived_iv, iv_hash, 16);
@@ -48,7 +55,10 @@ static bool init_master_encryption(void) {
   secure_memzero(iv_hash, sizeof(iv_hash));
   secure_memzero(derived_iv, sizeof(derived_iv));
 
-  if (!master_asset_ctx) { fprintf(stderr, "Failed to create dynamic asset encryption context\n"); return false; }
+  if (!master_asset_ctx) {
+    fprintf(stderr, "Failed to create dynamic asset encryption context\n");
+    return false;
+  }
 
   return true;
 }
@@ -75,21 +85,32 @@ static int find_asset_index(const char* asset_id) {
 static bool encrypt_asset_data(const void* plaintext, size_t plaintext_len,
                                uint8_t **ciphertext, size_t *ciphertext_len,
                                AssetProtectionLevel protection_level) {
-  if (!plaintext || plaintext_len == 0 || !ciphertext || !ciphertext_len) { return false; }
+  if (!plaintext || plaintext_len == 0 || !ciphertext || !ciphertext_len) {
+    return false;
+  }
 
-  if (!master_asset_ctx) { fprintf(stderr, "Master encryption context not initialized\n"); return false; }
+  if (!master_asset_ctx) {
+    fprintf(stderr, "Master encryption context not initialized\n");
+    return false;
+  }
 
   // Allocate buffer for ciphertext (plaintext + padding + AES block size for CBC)
   size_t max_ciphertext_len = plaintext_len + AES_BLOCK_SIZE + 16;
   *ciphertext = (uint8_t*)secure_malloc(max_ciphertext_len);
 
-  if (!*ciphertext) { return false; }
+  if (!*ciphertext) {
+    return false;
+  }
 
   // Encrypt the data using AES-CBC
   size_t actual_len = aes_encrypt_cbc(master_asset_ctx, (const uint8_t*)plaintext,
                                       plaintext_len, *ciphertext, max_ciphertext_len);
 
-  if (actual_len == 0) { secure_free(*ciphertext, max_ciphertext_len); *ciphertext = NULL; return false; }
+  if (actual_len == 0) {
+    secure_free(*ciphertext, max_ciphertext_len);
+    *ciphertext = NULL;
+    return false;
+  }
 
   *ciphertext_len = actual_len;
   registry_stats.encryption_operations++;
@@ -102,15 +123,22 @@ static bool encrypt_asset_data(const void* plaintext, size_t plaintext_len,
  */
 static bool decrypt_asset_data(const uint8_t* ciphertext, size_t ciphertext_len,
                                void *plaintext, size_t *plaintext_len) {
-  if (!ciphertext || ciphertext_len == 0 || !plaintext || !plaintext_len) { return false; }
+  if (!ciphertext || ciphertext_len == 0 || !plaintext || !plaintext_len) {
+    return false;
+  }
 
-  if (!master_asset_ctx) { fprintf(stderr, "Master encryption context not initialized\n"); return false; }
+  if (!master_asset_ctx) {
+    fprintf(stderr, "Master encryption context not initialized\n");
+    return false;
+  }
 
   // Decrypt the data using AES-CBC
   size_t actual_len = aes_decrypt_cbc(master_asset_ctx, ciphertext, ciphertext_len,
                                       (uint8_t*)plaintext, *plaintext_len);
 
-  if (actual_len == 0) { return false; }
+  if (actual_len == 0) {
+    return false;
+  }
 
   *plaintext_len = actual_len;
   registry_stats.decryption_operations++;
@@ -123,16 +151,26 @@ static bool decrypt_asset_data(const uint8_t* ciphertext, size_t ciphertext_len,
  */
 static bool generate_asset_hmac(const uint8_t* data, size_t data_len,
                                 uint8_t *hmac) {
-  if (!data || data_len == 0 || !hmac) { return false; }
+  if (!data || data_len == 0 || !hmac) {
+    return false;
+  }
 
   // Use SHA256 hash for HMAC (simplified - proper HMAC would use keyed hash)
   HashContext* hash_ctx = hash_context_create();
 
-  if (!hash_ctx) { return false; }
+  if (!hash_ctx) {
+    return false;
+  }
 
-  if (!hash_update(hash_ctx, data, data_len) || !hash_finalize(hash_ctx)) { hash_context_destroy(hash_ctx); return false; }
+  if (!hash_update(hash_ctx, data, data_len) || !hash_finalize(hash_ctx)) {
+    hash_context_destroy(hash_ctx);
+    return false;
+  }
 
-  if (!hash_get_result(hash_ctx, hmac)) { hash_context_destroy(hash_ctx); return false; }
+  if (!hash_get_result(hash_ctx, hmac)) {
+    hash_context_destroy(hash_ctx);
+    return false;
+  }
 
   hash_context_destroy(hash_ctx);
   return true;
@@ -145,7 +183,9 @@ static bool verify_asset_hmac(const uint8_t* data, size_t data_len,
                               const uint8_t *expected_hmac) {
   uint8_t calculated_hmac[32];
 
-  if (!generate_asset_hmac(data, data_len, calculated_hmac)) { return false; }
+  if (!generate_asset_hmac(data, data_len, calculated_hmac)) {
+    return false;
+  }
 
   bool match = (memcmp(calculated_hmac, expected_hmac, 32) == 0);
   secure_memzero(calculated_hmac, sizeof(calculated_hmac));
@@ -153,13 +193,17 @@ static bool verify_asset_hmac(const uint8_t* data, size_t data_len,
 }
 
 bool dynamic_assets_init(void) {
-  if (is_initialized) { return true; }
+  if (is_initialized) {
+    return true;
+  }
 
   // Note: Secure memory subsystem is initialized globally,
   // no need to call secure_memory_init() here
 
   // Initialize master encryption
-  if (!init_master_encryption()) { return false; }
+  if (!init_master_encryption()) {
+    return false;
+  }
 
   // Clear registry
   memset(asset_registry, 0, sizeof(asset_registry));
@@ -192,7 +236,10 @@ bool register_dynamic_asset(const char* asset_id,
                             size_t data_len,
                             AssetProtectionLevel protection_level,
                             uint32_t expiration_hours) {
-  if (!is_initialized) { fprintf(stderr, "Dynamic assets system not initialized\n"); return false; }
+  if (!is_initialized) {
+    fprintf(stderr, "Dynamic assets system not initialized\n");
+    return false;
+  }
 
   if (!asset_id || !data || data_len == 0 || data_len > MAX_ASSET_DATA_SIZE) {
     return false;
@@ -205,12 +252,17 @@ bool register_dynamic_asset(const char* asset_id,
   }
 
   // Check registry capacity
-  if (asset_count >= MAX_DYNAMIC_ASSETS) { fprintf(stderr, "Asset registry full\n"); return false; }
+  if (asset_count >= MAX_DYNAMIC_ASSETS) {
+    fprintf(stderr, "Asset registry full\n");
+    return false;
+  }
 
   // Allocate new asset
   DynamicAsset* asset = (DynamicAsset*)secure_malloc(sizeof(DynamicAsset));
 
-  if (!asset) { return false; }
+  if (!asset) {
+    return false;
+  }
 
   memset(asset, 0, sizeof(DynamicAsset));
   // Copy asset ID
@@ -233,11 +285,18 @@ bool register_dynamic_asset(const char* asset_id,
   }
 
   // Encrypt asset data
-  if (!encrypt_asset_data(data, data_len, &asset->encrypted_data, &asset->encrypted_len, protection_level)) { secure_free(asset, sizeof(DynamicAsset)); return false; }
+  if (!encrypt_asset_data(data, data_len, &asset->encrypted_data, &asset->encrypted_len, protection_level)) {
+    secure_free(asset, sizeof(DynamicAsset));
+    return false;
+  }
 
   // Generate HMAC for integrity (if enhanced or maximum protection)
   if (protection_level >= PROTECTION_ENHANCED) {
-    if (!generate_asset_hmac(asset->encrypted_data, asset->encrypted_len, asset->hmac)) { secure_free(asset->encrypted_data, asset->encrypted_len); secure_free(asset, sizeof(DynamicAsset)); return false; }
+    if (!generate_asset_hmac(asset->encrypted_data, asset->encrypted_len, asset->hmac)) {
+      secure_free(asset->encrypted_data, asset->encrypted_len);
+      secure_free(asset, sizeof(DynamicAsset));
+      return false;
+    }
   }
 
   // Add to registry

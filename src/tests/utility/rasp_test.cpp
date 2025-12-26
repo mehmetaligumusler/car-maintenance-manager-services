@@ -13,18 +13,15 @@
  * @class RaspTest
  * @brief Test fixture for RASP tests
  */
-class RaspTest : public ::testing::Test
-{
-protected:
-  void SetUp() override
-  {
+class RaspTest : public ::testing::Test {
+ protected:
+  void SetUp() override {
     // Initialize RASP before each test
     RaspStatus status = rasp_initialize();
     ASSERT_EQ(RASP_STATUS_OK, status) << "RASP initialization failed";
   }
 
-  void TearDown() override
-  {
+  void TearDown() override {
     // Shutdown RASP after each test
     rasp_shutdown();
   }
@@ -35,16 +32,14 @@ protected:
 /**
  * @brief Test RASP initialization
  */
-TEST_F(RaspTest, InitializationSuccess)
-{
+TEST_F(RaspTest, InitializationSuccess) {
   EXPECT_TRUE(rasp_is_active());
 }
 
 /**
  * @brief Test double initialization (should be safe)
  */
-TEST_F(RaspTest, DoubleInitialization)
-{
+TEST_F(RaspTest, DoubleInitialization) {
   RaspStatus status = rasp_initialize();
   EXPECT_EQ(RASP_STATUS_OK, status);
   EXPECT_TRUE(rasp_is_active());
@@ -53,8 +48,7 @@ TEST_F(RaspTest, DoubleInitialization)
 /**
  * @brief Test shutdown
  */
-TEST_F(RaspTest, Shutdown)
-{
+TEST_F(RaspTest, Shutdown) {
   rasp_shutdown();
   // After manual shutdown, should not be active
   // Note: TearDown will call shutdown again, but it should be safe
@@ -65,8 +59,7 @@ TEST_F(RaspTest, Shutdown)
 /**
  * @brief Test checksum calculation
  */
-TEST_F(RaspTest, ChecksumCalculation)
-{
+TEST_F(RaspTest, ChecksumCalculation) {
   const char *data = "Test data for checksum";
   size_t len = strlen(data);
   uint32_t checksum1 = rasp_calculate_checksum(data, len);
@@ -82,8 +75,7 @@ TEST_F(RaspTest, ChecksumCalculation)
 /**
  * @brief Test checksum with empty data
  */
-TEST_F(RaspTest, ChecksumEmptyData)
-{
+TEST_F(RaspTest, ChecksumEmptyData) {
   uint32_t checksum = rasp_calculate_checksum(nullptr, 0);
   EXPECT_EQ(0, checksum);
 }
@@ -91,8 +83,7 @@ TEST_F(RaspTest, ChecksumEmptyData)
 /**
  * @brief Test checksum verification - positive case
  */
-TEST_F(RaspTest, ChecksumVerificationSuccess)
-{
+TEST_F(RaspTest, ChecksumVerificationSuccess) {
   const char *data = "Verify this data";
   size_t len = strlen(data);
   uint32_t expected = rasp_calculate_checksum(data, len);
@@ -103,8 +94,7 @@ TEST_F(RaspTest, ChecksumVerificationSuccess)
 /**
  * @brief Test checksum verification - negative case
  */
-TEST_F(RaspTest, ChecksumVerificationFailure)
-{
+TEST_F(RaspTest, ChecksumVerificationFailure) {
   const char *data = "Verify this data";
   size_t len = strlen(data);
   uint32_t wrong_checksum = 0xDEADBEEF;
@@ -115,8 +105,7 @@ TEST_F(RaspTest, ChecksumVerificationFailure)
 /**
  * @brief Test code integrity verification
  */
-TEST_F(RaspTest, CodeIntegrityVerification)
-{
+TEST_F(RaspTest, CodeIntegrityVerification) {
   RaspStatus status = rasp_verify_code_integrity();
   EXPECT_EQ(RASP_STATUS_OK, status);
 }
@@ -127,8 +116,7 @@ TEST_F(RaspTest, CodeIntegrityVerification)
  * @brief Test debugger detection
  * Note: This test should pass when not debugging
  */
-TEST_F(RaspTest, DebuggerDetection)
-{
+TEST_F(RaspTest, DebuggerDetection) {
   bool debugger_present = rasp_detect_debugger();
   // In normal test execution, no debugger should be present
   // If running under debugger, this test may fail
@@ -144,8 +132,7 @@ TEST_F(RaspTest, DebuggerDetection)
 /**
  * @brief Test debugger monitoring
  */
-TEST_F(RaspTest, DebuggerMonitoring)
-{
+TEST_F(RaspTest, DebuggerMonitoring) {
   RaspStatus status = rasp_monitor_debugger();
   // Should pass if no debugger attached
 #ifndef NDEBUG
@@ -158,8 +145,7 @@ TEST_F(RaspTest, DebuggerMonitoring)
 /**
  * @brief Test debugger prevention
  */
-TEST_F(RaspTest, DebuggerPrevention)
-{
+TEST_F(RaspTest, DebuggerPrevention) {
   RaspStatus status = rasp_prevent_debugging();
   EXPECT_EQ(RASP_STATUS_OK, status);
 }
@@ -169,8 +155,7 @@ TEST_F(RaspTest, DebuggerPrevention)
 /**
  * @brief Test function hook detection with valid function
  */
-TEST_F(RaspTest, FunctionHookDetectionNoHook)
-{
+TEST_F(RaspTest, FunctionHookDetectionNoHook) {
   // Check our own function for hooks (should be clean)
   bool hooked = rasp_detect_function_hook((void *)rasp_detect_debugger, nullptr, 0);
   EXPECT_FALSE(hooked);
@@ -179,8 +164,7 @@ TEST_F(RaspTest, FunctionHookDetectionNoHook)
 /**
  * @brief Test function hook detection with null pointer
  */
-TEST_F(RaspTest, FunctionHookDetectionNullPointer)
-{
+TEST_F(RaspTest, FunctionHookDetectionNullPointer) {
   bool hooked = rasp_detect_function_hook(nullptr, nullptr, 0);
   EXPECT_FALSE(hooked);
 }
@@ -188,8 +172,7 @@ TEST_F(RaspTest, FunctionHookDetectionNullPointer)
 /**
  * @brief Test comprehensive hook detection
  */
-TEST_F(RaspTest, HookDetection)
-{
+TEST_F(RaspTest, HookDetection) {
   RaspStatus status = rasp_detect_hooks();
   EXPECT_EQ(RASP_STATUS_OK, status);
 }
@@ -197,8 +180,7 @@ TEST_F(RaspTest, HookDetection)
 /**
  * @brief Test IAT hook detection
  */
-TEST_F(RaspTest, IATHookDetection)
-{
+TEST_F(RaspTest, IATHookDetection) {
   bool iat_hooked = rasp_detect_iat_hook();
   EXPECT_FALSE(iat_hooked);
 }
@@ -208,8 +190,7 @@ TEST_F(RaspTest, IATHookDetection)
 /**
  * @brief Test tamper detection
  */
-TEST_F(RaspTest, TamperDetection)
-{
+TEST_F(RaspTest, TamperDetection) {
   RaspStatus status = rasp_detect_tampering();
   EXPECT_EQ(RASP_STATUS_OK, status);
 }
@@ -217,8 +198,7 @@ TEST_F(RaspTest, TamperDetection)
 /**
  * @brief Test memory verification - matching case
  */
-TEST_F(RaspTest, MemoryVerificationMatch)
-{
+TEST_F(RaspTest, MemoryVerificationMatch) {
   const char *data = "Test memory data";
   bool verified = rasp_verify_memory(data, data, strlen(data));
   EXPECT_TRUE(verified);
@@ -227,8 +207,7 @@ TEST_F(RaspTest, MemoryVerificationMatch)
 /**
  * @brief Test memory verification - mismatch case
  */
-TEST_F(RaspTest, MemoryVerificationMismatch)
-{
+TEST_F(RaspTest, MemoryVerificationMismatch) {
   const char *data1 = "Original data";
   const char *data2 = "Modified data";
   bool verified = rasp_verify_memory(data1, data2, strlen(data1));
@@ -238,8 +217,7 @@ TEST_F(RaspTest, MemoryVerificationMismatch)
 /**
  * @brief Test memory verification with null pointers
  */
-TEST_F(RaspTest, MemoryVerificationNullPointer)
-{
+TEST_F(RaspTest, MemoryVerificationNullPointer) {
   bool verified = rasp_verify_memory(nullptr, nullptr, 10);
   EXPECT_FALSE(verified);
 }
@@ -249,8 +227,7 @@ TEST_F(RaspTest, MemoryVerificationNullPointer)
 /**
  * @brief Test control flow counter initialization
  */
-TEST_F(RaspTest, ControlFlowCounterInit)
-{
+TEST_F(RaspTest, ControlFlowCounterInit) {
   uint32_t counter = rasp_init_flow_counter(0x12345678);
   // Counter should be non-zero (obfuscated)
   EXPECT_NE(0, counter);
@@ -259,8 +236,7 @@ TEST_F(RaspTest, ControlFlowCounterInit)
 /**
  * @brief Test control flow counter increment
  */
-TEST_F(RaspTest, ControlFlowCounterIncrement)
-{
+TEST_F(RaspTest, ControlFlowCounterIncrement) {
   uint32_t counter = rasp_init_flow_counter(0x100);
   uint32_t original = counter;
   rasp_increment_flow_counter(&counter, 0x100);
@@ -271,8 +247,7 @@ TEST_F(RaspTest, ControlFlowCounterIncrement)
 /**
  * @brief Test control flow counter verification - success case
  */
-TEST_F(RaspTest, ControlFlowVerificationSuccess)
-{
+TEST_F(RaspTest, ControlFlowVerificationSuccess) {
   uint32_t section_id = 0x200;
   uint32_t counter = rasp_init_flow_counter(section_id);
   // Increment twice
@@ -286,8 +261,7 @@ TEST_F(RaspTest, ControlFlowVerificationSuccess)
 /**
  * @brief Test control flow counter verification - failure case
  */
-TEST_F(RaspTest, ControlFlowVerificationFailure)
-{
+TEST_F(RaspTest, ControlFlowVerificationFailure) {
   uint32_t section_id = 0x300;
   uint32_t counter = rasp_init_flow_counter(section_id);
   rasp_increment_flow_counter(&counter, section_id);
@@ -301,8 +275,7 @@ TEST_F(RaspTest, ControlFlowVerificationFailure)
 /**
  * @brief Test insecure device detection
  */
-TEST_F(RaspTest, InsecureDeviceDetection)
-{
+TEST_F(RaspTest, InsecureDeviceDetection) {
   RaspStatus status = rasp_detect_insecure_device();
   // Should pass on normal devices
   // May fail in VM/emulator environments
@@ -311,8 +284,7 @@ TEST_F(RaspTest, InsecureDeviceDetection)
 /**
  * @brief Test emulator detection
  */
-TEST_F(RaspTest, EmulatorDetection)
-{
+TEST_F(RaspTest, EmulatorDetection) {
   bool is_emulator = rasp_detect_emulator();
   // Result depends on environment
   // Just ensure it doesn't crash
@@ -321,8 +293,7 @@ TEST_F(RaspTest, EmulatorDetection)
 /**
  * @brief Test system file verification
  */
-TEST_F(RaspTest, SystemFileVerification)
-{
+TEST_F(RaspTest, SystemFileVerification) {
   bool files_ok = rasp_verify_system_files();
   EXPECT_TRUE(files_ok);
 }
@@ -332,8 +303,7 @@ TEST_F(RaspTest, SystemFileVerification)
 /**
  * @brief Test comprehensive security check
  */
-TEST_F(RaspTest, ComprehensiveSecurityCheck)
-{
+TEST_F(RaspTest, ComprehensiveSecurityCheck) {
   RaspStatus status = rasp_perform_security_check();
   // Should pass in normal test environment
 #ifndef NDEBUG
@@ -346,8 +316,7 @@ TEST_F(RaspTest, ComprehensiveSecurityCheck)
 /**
  * @brief Test security check without initialization
  */
-TEST(RaspNoFixtureTest, SecurityCheckWithoutInit)
-{
+TEST(RaspNoFixtureTest, SecurityCheckWithoutInit) {
   // Don't initialize RASP
   RaspStatus status = rasp_perform_security_check();
   EXPECT_EQ(RASP_STATUS_INIT_FAILED, status);
@@ -358,8 +327,7 @@ TEST(RaspNoFixtureTest, SecurityCheckWithoutInit)
 /**
  * @brief Test status to string conversion
  */
-TEST_F(RaspTest, StatusToString)
-{
+TEST_F(RaspTest, StatusToString) {
   const char *str_ok = rasp_status_to_string(RASP_STATUS_OK);
   EXPECT_STREQ("OK", str_ok);
   const char *str_debugger = rasp_status_to_string(RASP_STATUS_DEBUGGER_DETECTED);
@@ -371,8 +339,7 @@ TEST_F(RaspTest, StatusToString)
 /**
  * @brief Test threat level retrieval
  */
-TEST_F(RaspTest, ThreatLevelRetrieval)
-{
+TEST_F(RaspTest, ThreatLevelRetrieval) {
   RaspThreatLevel level = rasp_get_threat_level();
   // Initially should be NONE or LOW (but in test environment, insecure device detection
   // may set it to MEDIUM, which is acceptable for tests)
@@ -384,8 +351,7 @@ TEST_F(RaspTest, ThreatLevelRetrieval)
 /**
  * @brief Test application hash calculation
  */
-TEST_F(RaspTest, DISABLED_ApplicationHashCalculation)
-{
+TEST_F(RaspTest, DISABLED_ApplicationHashCalculation) {
   uint8_t hash[32];
   RaspStatus status = rasp_calculate_app_hash(hash);
   EXPECT_EQ(RASP_STATUS_OK, status);
@@ -394,8 +360,7 @@ TEST_F(RaspTest, DISABLED_ApplicationHashCalculation)
 /**
  * @brief Test application hash calculation with null buffer
  */
-TEST_F(RaspTest, ApplicationHashCalculationNullBuffer)
-{
+TEST_F(RaspTest, ApplicationHashCalculationNullBuffer) {
   RaspStatus status = rasp_calculate_app_hash(nullptr);
   EXPECT_EQ(RASP_STATUS_INIT_FAILED, status);
 }
@@ -403,8 +368,7 @@ TEST_F(RaspTest, ApplicationHashCalculationNullBuffer)
 /**
  * @brief Test application hash verification
  */
-TEST_F(RaspTest, DISABLED_ApplicationHashVerification)
-{
+TEST_F(RaspTest, DISABLED_ApplicationHashVerification) {
   uint8_t hash[32];
   RaspStatus status = rasp_calculate_app_hash(hash);
   ASSERT_EQ(RASP_STATUS_OK, status);
@@ -416,8 +380,7 @@ TEST_F(RaspTest, DISABLED_ApplicationHashVerification)
 /**
  * @brief Test application hash verification with wrong hash
  */
-TEST_F(RaspTest, ApplicationHashVerificationWrong)
-{
+TEST_F(RaspTest, ApplicationHashVerificationWrong) {
   uint8_t wrong_hash[32];
   memset(wrong_hash, 0xFF, 32);
   RaspStatus status = rasp_verify_app_hash(wrong_hash);
@@ -428,8 +391,7 @@ TEST_F(RaspTest, ApplicationHashVerificationWrong)
 /**
  * @brief Test signature verification
  */
-TEST_F(RaspTest, SignatureVerification)
-{
+TEST_F(RaspTest, SignatureVerification) {
   RaspStatus status = rasp_verify_signature();
   EXPECT_EQ(RASP_STATUS_OK, status);
 }
@@ -439,8 +401,7 @@ TEST_F(RaspTest, SignatureVerification)
 /**
  * @brief Test obfuscated security check
  */
-TEST_F(RaspTest, ObfuscatedCheck)
-{
+TEST_F(RaspTest, ObfuscatedCheck) {
   int result = rasp_obfuscated_check();
   // Result depends on security status
   // Just ensure it executes without crashing
@@ -449,8 +410,7 @@ TEST_F(RaspTest, ObfuscatedCheck)
 /**
  * @brief Test hidden checksum verification
  */
-TEST_F(RaspTest, HiddenChecksumVerify)
-{
+TEST_F(RaspTest, HiddenChecksumVerify) {
   const char *data = "Test data";
   uint32_t checksum = rasp_calculate_checksum(data, strlen(data));
   int result = rasp_hidden_checksum_verify(data, strlen(data), checksum);
@@ -460,8 +420,7 @@ TEST_F(RaspTest, HiddenChecksumVerify)
 /**
  * @brief Test hidden checksum verification with wrong checksum
  */
-TEST_F(RaspTest, HiddenChecksumVerifyWrong)
-{
+TEST_F(RaspTest, HiddenChecksumVerifyWrong) {
   const char *data = "Test data";
   uint32_t wrong_checksum = 0x12345678;
   int result = rasp_hidden_checksum_verify(data, strlen(data), wrong_checksum);
@@ -473,10 +432,8 @@ TEST_F(RaspTest, HiddenChecksumVerifyWrong)
 /**
  * @brief Test multiple security checks in sequence
  */
-TEST_F(RaspTest, MultipleSecurityChecks)
-{
-  for (int i = 0; i < 5; i++)
-  {
+TEST_F(RaspTest, MultipleSecurityChecks) {
+  for (int i = 0; i < 5; i++) {
     RaspStatus status = rasp_perform_security_check();
 #ifndef NDEBUG
     // May have debugger in debug builds
@@ -489,8 +446,7 @@ TEST_F(RaspTest, MultipleSecurityChecks)
 /**
  * @brief Test RASP after shutdown
  */
-TEST_F(RaspTest, OperationsAfterShutdown)
-{
+TEST_F(RaspTest, OperationsAfterShutdown) {
   rasp_shutdown();
   // Operations after shutdown should handle gracefully
   EXPECT_FALSE(rasp_is_active());
@@ -505,8 +461,7 @@ TEST_F(RaspTest, OperationsAfterShutdown)
 /**
  * @brief Test tamper response with low threat level
  */
-TEST_F(RaspTest, TamperResponseLowThreat)
-{
+TEST_F(RaspTest, TamperResponseLowThreat) {
   // Low threat should not cause termination
   rasp_respond_to_tamper(RASP_THREAT_LOW);
   // If we get here, test passed (no crash)
@@ -516,8 +471,7 @@ TEST_F(RaspTest, TamperResponseLowThreat)
 /**
  * @brief Test tamper response with medium threat level
  */
-TEST_F(RaspTest, TamperResponseMediumThreat)
-{
+TEST_F(RaspTest, TamperResponseMediumThreat) {
   rasp_respond_to_tamper(RASP_THREAT_MEDIUM);
   EXPECT_TRUE(rasp_is_active());
 }
@@ -525,8 +479,7 @@ TEST_F(RaspTest, TamperResponseMediumThreat)
 /**
  * @brief Test tamper response with high threat level
  */
-TEST_F(RaspTest, TamperResponseHighThreat)
-{
+TEST_F(RaspTest, TamperResponseHighThreat) {
   rasp_respond_to_tamper(RASP_THREAT_HIGH);
   // Should clear sensitive data but not terminate in test mode
   EXPECT_TRUE(rasp_is_active());
@@ -537,8 +490,7 @@ TEST_F(RaspTest, TamperResponseHighThreat)
 /**
  * @brief Test self-healing initialization
  */
-TEST_F(RaspTest, SelfHealingInit)
-{
+TEST_F(RaspTest, SelfHealingInit) {
   bool result = rasp_self_healing_init();
   EXPECT_TRUE(result);
   rasp_self_healing_shutdown();
@@ -547,8 +499,7 @@ TEST_F(RaspTest, SelfHealingInit)
 /**
  * @brief Test self-healing double initialization
  */
-TEST_F(RaspTest, SelfHealingDoubleInit)
-{
+TEST_F(RaspTest, SelfHealingDoubleInit) {
   bool result1 = rasp_self_healing_init();
   EXPECT_TRUE(result1);
   bool result2 = rasp_self_healing_init();
@@ -559,8 +510,7 @@ TEST_F(RaspTest, SelfHealingDoubleInit)
 /**
  * @brief Test self-healing shutdown without init
  */
-TEST_F(RaspTest, SelfHealingShutdownWithoutInit)
-{
+TEST_F(RaspTest, SelfHealingShutdownWithoutInit) {
   // Should handle gracefully
   rasp_self_healing_shutdown();
   EXPECT_TRUE(true);
@@ -569,8 +519,7 @@ TEST_F(RaspTest, SelfHealingShutdownWithoutInit)
 /**
  * @brief Test backup creation
  */
-TEST_F(RaspTest, CreateBackup)
-{
+TEST_F(RaspTest, CreateBackup) {
   rasp_self_healing_init();
   const char *test_data = "Test backup data";
   bool result = rasp_create_backup(1, BACKUP_CODE_SECTION, test_data, strlen(test_data));
@@ -581,8 +530,7 @@ TEST_F(RaspTest, CreateBackup)
 /**
  * @brief Test backup creation with null data
  */
-TEST_F(RaspTest, CreateBackupNullData)
-{
+TEST_F(RaspTest, CreateBackupNullData) {
   rasp_self_healing_init();
   bool result = rasp_create_backup(1, BACKUP_CODE_SECTION, nullptr, 0);
   EXPECT_FALSE(result);
@@ -592,8 +540,7 @@ TEST_F(RaspTest, CreateBackupNullData)
 /**
  * @brief Test backup creation without init
  */
-TEST_F(RaspTest, CreateBackupWithoutInit)
-{
+TEST_F(RaspTest, CreateBackupWithoutInit) {
   const char *test_data = "Test data";
   bool result = rasp_create_backup(1, BACKUP_CODE_SECTION, test_data, strlen(test_data));
   EXPECT_FALSE(result);
@@ -602,8 +549,7 @@ TEST_F(RaspTest, CreateBackupWithoutInit)
 /**
  * @brief Test backup verification
  */
-TEST_F(RaspTest, VerifyBackup)
-{
+TEST_F(RaspTest, VerifyBackup) {
   rasp_self_healing_init();
   const char *test_data = "Verify backup test";
   rasp_create_backup(42, BACKUP_DATA_SECTION, test_data, strlen(test_data));
@@ -615,8 +561,7 @@ TEST_F(RaspTest, VerifyBackup)
 /**
  * @brief Test backup verification for non-existent backup
  */
-TEST_F(RaspTest, VerifyBackupNonExistent)
-{
+TEST_F(RaspTest, VerifyBackupNonExistent) {
   rasp_self_healing_init();
   bool valid = rasp_verify_backup(9999);
   EXPECT_FALSE(valid);
@@ -626,8 +571,7 @@ TEST_F(RaspTest, VerifyBackupNonExistent)
 /**
  * @brief Test get backup info
  */
-TEST_F(RaspTest, GetBackupInfo)
-{
+TEST_F(RaspTest, GetBackupInfo) {
   rasp_self_healing_init();
   const char *test_data = "Backup info test";
   rasp_create_backup(100, BACKUP_CONFIGURATION, test_data, strlen(test_data));
@@ -643,8 +587,7 @@ TEST_F(RaspTest, GetBackupInfo)
 /**
  * @brief Test get backup info with null output
  */
-TEST_F(RaspTest, GetBackupInfoNullOutput)
-{
+TEST_F(RaspTest, GetBackupInfoNullOutput) {
   rasp_self_healing_init();
   bool found = rasp_get_backup_info(100, nullptr);
   EXPECT_FALSE(found);
@@ -654,8 +597,7 @@ TEST_F(RaspTest, GetBackupInfoNullOutput)
 /**
  * @brief Test repair section
  */
-TEST_F(RaspTest, RepairSection)
-{
+TEST_F(RaspTest, RepairSection) {
   rasp_self_healing_init();
   char original_data[] = "Original data here";
   char target_data[32];
@@ -671,8 +613,7 @@ TEST_F(RaspTest, RepairSection)
 /**
  * @brief Test repair section without backup
  */
-TEST_F(RaspTest, RepairSectionNoBackup)
-{
+TEST_F(RaspTest, RepairSectionNoBackup) {
   rasp_self_healing_init();
   char target[32] = "test";
   RepairResult result = rasp_repair_section(9999, target);
@@ -683,8 +624,7 @@ TEST_F(RaspTest, RepairSectionNoBackup)
 /**
  * @brief Test repair section with null target
  */
-TEST_F(RaspTest, RepairSectionNullTarget)
-{
+TEST_F(RaspTest, RepairSectionNullTarget) {
   rasp_self_healing_init();
   RepairResult result = rasp_repair_section(1, nullptr);
   EXPECT_EQ(REPAIR_FAILED, result);
@@ -694,8 +634,7 @@ TEST_F(RaspTest, RepairSectionNullTarget)
 /**
  * @brief Test repair all
  */
-TEST_F(RaspTest, RepairAll)
-{
+TEST_F(RaspTest, RepairAll) {
   rasp_self_healing_init();
   uint32_t repaired_count = 0;
   RepairResult result = rasp_repair_all(&repaired_count);
@@ -707,8 +646,7 @@ TEST_F(RaspTest, RepairAll)
 /**
  * @brief Test repair all with null count
  */
-TEST_F(RaspTest, RepairAllNullCount)
-{
+TEST_F(RaspTest, RepairAllNullCount) {
   rasp_self_healing_init();
   RepairResult result = rasp_repair_all(nullptr);
   EXPECT_TRUE(result == REPAIR_NOT_NEEDED || result == REPAIR_SUCCESS || result == REPAIR_FAILED);
@@ -720,8 +658,7 @@ TEST_F(RaspTest, RepairAllNullCount)
 /**
  * @brief Test deception initialization
  */
-TEST_F(RaspTest, DeceptionInit)
-{
+TEST_F(RaspTest, DeceptionInit) {
   bool result = rasp_deception_init();
   EXPECT_TRUE(result);
   rasp_deception_shutdown();
@@ -730,8 +667,7 @@ TEST_F(RaspTest, DeceptionInit)
 /**
  * @brief Test deception double initialization
  */
-TEST_F(RaspTest, DeceptionDoubleInit)
-{
+TEST_F(RaspTest, DeceptionDoubleInit) {
   bool result1 = rasp_deception_init();
   EXPECT_TRUE(result1);
   bool result2 = rasp_deception_init();
@@ -742,8 +678,7 @@ TEST_F(RaspTest, DeceptionDoubleInit)
 /**
  * @brief Test deception shutdown without init
  */
-TEST_F(RaspTest, DeceptionShutdownWithoutInit)
-{
+TEST_F(RaspTest, DeceptionShutdownWithoutInit) {
   rasp_deception_shutdown();
   EXPECT_TRUE(true);
 }
@@ -751,8 +686,7 @@ TEST_F(RaspTest, DeceptionShutdownWithoutInit)
 /**
  * @brief Test configure deception
  */
-TEST_F(RaspTest, ConfigureDeception)
-{
+TEST_F(RaspTest, ConfigureDeception) {
   rasp_deception_init();
   bool result = rasp_configure_deception(RASP_THREAT_LOW, DECEPTION_SLOW_RESPONSE, nullptr, 0);
   EXPECT_TRUE(result);
@@ -762,8 +696,7 @@ TEST_F(RaspTest, ConfigureDeception)
 /**
  * @brief Test configure deception with fake data
  */
-TEST_F(RaspTest, ConfigureDeceptionWithFakeData)
-{
+TEST_F(RaspTest, ConfigureDeceptionWithFakeData) {
   rasp_deception_init();
   const char *fake_data = "Fake secret data";
   bool result = rasp_configure_deception(RASP_THREAT_MEDIUM, DECEPTION_FAKE_DATA, fake_data, strlen(fake_data));
@@ -774,8 +707,7 @@ TEST_F(RaspTest, ConfigureDeceptionWithFakeData)
 /**
  * @brief Test execute deception - slow response
  */
-TEST_F(RaspTest, ExecuteDeceptionSlowResponse)
-{
+TEST_F(RaspTest, ExecuteDeceptionSlowResponse) {
   rasp_deception_init();
   rasp_configure_deception(RASP_THREAT_LOW, DECEPTION_SLOW_RESPONSE, nullptr, 0);
   bool result = rasp_execute_deception(RASP_THREAT_LOW);
@@ -786,8 +718,7 @@ TEST_F(RaspTest, ExecuteDeceptionSlowResponse)
 /**
  * @brief Test execute deception - random errors
  */
-TEST_F(RaspTest, ExecuteDeceptionRandomErrors)
-{
+TEST_F(RaspTest, ExecuteDeceptionRandomErrors) {
   rasp_deception_init();
   rasp_configure_deception(RASP_THREAT_MEDIUM, DECEPTION_RANDOM_ERRORS, nullptr, 0);
   bool result = rasp_execute_deception(RASP_THREAT_MEDIUM);
@@ -798,8 +729,7 @@ TEST_F(RaspTest, ExecuteDeceptionRandomErrors)
 /**
  * @brief Test execute deception - fake data
  */
-TEST_F(RaspTest, ExecuteDeceptionFakeData)
-{
+TEST_F(RaspTest, ExecuteDeceptionFakeData) {
   rasp_deception_init();
   rasp_configure_deception(RASP_THREAT_HIGH, DECEPTION_FAKE_DATA, nullptr, 0);
   bool result = rasp_execute_deception(RASP_THREAT_HIGH);
@@ -810,8 +740,7 @@ TEST_F(RaspTest, ExecuteDeceptionFakeData)
 /**
  * @brief Test execute deception - fake success
  */
-TEST_F(RaspTest, ExecuteDeceptionFakeSuccess)
-{
+TEST_F(RaspTest, ExecuteDeceptionFakeSuccess) {
   rasp_deception_init();
   rasp_configure_deception(RASP_THREAT_LOW, DECEPTION_FAKE_SUCCESS, nullptr, 0);
   bool result = rasp_execute_deception(RASP_THREAT_LOW);
@@ -822,8 +751,7 @@ TEST_F(RaspTest, ExecuteDeceptionFakeSuccess)
 /**
  * @brief Test execute deception - infinite loop config (not actually entering loop)
  */
-TEST_F(RaspTest, ExecuteDeceptionInfiniteLoopConfig)
-{
+TEST_F(RaspTest, ExecuteDeceptionInfiniteLoopConfig) {
   rasp_deception_init();
   rasp_configure_deception(RASP_THREAT_HIGH, DECEPTION_INFINITE_LOOP, nullptr, 0);
   bool result = rasp_execute_deception(RASP_THREAT_HIGH);
@@ -834,8 +762,7 @@ TEST_F(RaspTest, ExecuteDeceptionInfiniteLoopConfig)
 /**
  * @brief Test execute deception without init
  */
-TEST_F(RaspTest, ExecuteDeceptionWithoutInit)
-{
+TEST_F(RaspTest, ExecuteDeceptionWithoutInit) {
   bool result = rasp_execute_deception(RASP_THREAT_LOW);
   EXPECT_FALSE(result);
 }
@@ -843,8 +770,7 @@ TEST_F(RaspTest, ExecuteDeceptionWithoutInit)
 /**
  * @brief Test execute deception with unconfigured level
  */
-TEST_F(RaspTest, ExecuteDeceptionUnconfiguredLevel)
-{
+TEST_F(RaspTest, ExecuteDeceptionUnconfiguredLevel) {
   rasp_deception_init();
   // Don't configure for RASP_THREAT_NONE
   bool result = rasp_execute_deception(RASP_THREAT_NONE);
@@ -857,8 +783,7 @@ TEST_F(RaspTest, ExecuteDeceptionUnconfiguredLevel)
 /**
  * @brief Test get honeypot data - key type
  */
-TEST_F(RaspTest, GetHoneypotDataKey)
-{
+TEST_F(RaspTest, GetHoneypotDataKey) {
   rasp_deception_init();
   char buffer[128];
   size_t len = rasp_get_honeypot_data("key", buffer, sizeof(buffer));
@@ -870,8 +795,7 @@ TEST_F(RaspTest, GetHoneypotDataKey)
 /**
  * @brief Test get honeypot data - token type
  */
-TEST_F(RaspTest, GetHoneypotDataToken)
-{
+TEST_F(RaspTest, GetHoneypotDataToken) {
   rasp_deception_init();
   char buffer[256];
   size_t len = rasp_get_honeypot_data("token", buffer, sizeof(buffer));
@@ -882,8 +806,7 @@ TEST_F(RaspTest, GetHoneypotDataToken)
 /**
  * @brief Test get honeypot data - password type
  */
-TEST_F(RaspTest, GetHoneypotDataPassword)
-{
+TEST_F(RaspTest, GetHoneypotDataPassword) {
   rasp_deception_init();
   char buffer[64];
   size_t len = rasp_get_honeypot_data("password", buffer, sizeof(buffer));
@@ -895,8 +818,7 @@ TEST_F(RaspTest, GetHoneypotDataPassword)
 /**
  * @brief Test get honeypot data - unknown type (random data)
  */
-TEST_F(RaspTest, GetHoneypotDataUnknown)
-{
+TEST_F(RaspTest, GetHoneypotDataUnknown) {
   rasp_deception_init();
   uint8_t buffer[64];
   memset(buffer, 0, sizeof(buffer));
@@ -908,8 +830,7 @@ TEST_F(RaspTest, GetHoneypotDataUnknown)
 /**
  * @brief Test get honeypot data with null params
  */
-TEST_F(RaspTest, GetHoneypotDataNullParams)
-{
+TEST_F(RaspTest, GetHoneypotDataNullParams) {
   rasp_deception_init();
   size_t len1 = rasp_get_honeypot_data(nullptr, nullptr, 0);
   EXPECT_EQ(0u, len1);
@@ -924,8 +845,7 @@ TEST_F(RaspTest, GetHoneypotDataNullParams)
 /**
  * @brief Test apply deterrence delay with zero failures
  */
-TEST_F(RaspTest, DeterrenceDelayZeroFailures)
-{
+TEST_F(RaspTest, DeterrenceDelayZeroFailures) {
   rasp_deception_init();
   // Should apply minimal delay
   rasp_apply_deterrence_delay(0);
@@ -936,8 +856,7 @@ TEST_F(RaspTest, DeterrenceDelayZeroFailures)
 /**
  * @brief Test apply deterrence delay with some failures
  */
-TEST_F(RaspTest, DeterrenceDelayWithFailures)
-{
+TEST_F(RaspTest, DeterrenceDelayWithFailures) {
   rasp_deception_init();
   // Small failure count for faster test
   rasp_apply_deterrence_delay(2);
@@ -950,8 +869,7 @@ TEST_F(RaspTest, DeterrenceDelayWithFailures)
 /**
  * @brief Test enhanced tamper response - low threat
  */
-TEST_F(RaspTest, EnhancedTamperResponseLow)
-{
+TEST_F(RaspTest, EnhancedTamperResponseLow) {
   rasp_self_healing_init();
   rasp_deception_init();
   bool result = rasp_enhanced_tamper_response(RASP_THREAT_LOW, "test_source");
@@ -963,8 +881,7 @@ TEST_F(RaspTest, EnhancedTamperResponseLow)
 /**
  * @brief Test enhanced tamper response - medium threat
  */
-TEST_F(RaspTest, EnhancedTamperResponseMedium)
-{
+TEST_F(RaspTest, EnhancedTamperResponseMedium) {
   rasp_self_healing_init();
   rasp_deception_init();
   bool result = rasp_enhanced_tamper_response(RASP_THREAT_MEDIUM, "medium_threat_source");
@@ -976,8 +893,7 @@ TEST_F(RaspTest, EnhancedTamperResponseMedium)
 /**
  * @brief Test enhanced tamper response - high threat
  */
-TEST_F(RaspTest, EnhancedTamperResponseHigh)
-{
+TEST_F(RaspTest, EnhancedTamperResponseHigh) {
   rasp_self_healing_init();
   rasp_deception_init();
   bool result = rasp_enhanced_tamper_response(RASP_THREAT_HIGH, "high_threat_source");
@@ -990,8 +906,7 @@ TEST_F(RaspTest, EnhancedTamperResponseHigh)
 /**
  * @brief Test enhanced tamper response with null source
  */
-TEST_F(RaspTest, EnhancedTamperResponseNullSource)
-{
+TEST_F(RaspTest, EnhancedTamperResponseNullSource) {
   rasp_self_healing_init();
   rasp_deception_init();
   bool result = rasp_enhanced_tamper_response(RASP_THREAT_LOW, nullptr);
@@ -1005,8 +920,7 @@ TEST_F(RaspTest, EnhancedTamperResponseNullSource)
 /**
  * @brief Test status to string with invalid status
  */
-TEST_F(RaspTest, StatusToStringInvalid)
-{
+TEST_F(RaspTest, StatusToStringInvalid) {
   const char *str = rasp_status_to_string((RaspStatus)999);
   EXPECT_STREQ("Invalid Status", str);
 }
@@ -1014,8 +928,7 @@ TEST_F(RaspTest, StatusToStringInvalid)
 /**
  * @brief Test checksum verification with null data
  */
-TEST_F(RaspTest, ChecksumVerificationNullData)
-{
+TEST_F(RaspTest, ChecksumVerificationNullData) {
   RaspStatus status = rasp_verify_checksum(nullptr, 10, 0x12345678);
   EXPECT_EQ(RASP_STATUS_CHECKSUM_FAILED, status);
 }
@@ -1023,8 +936,7 @@ TEST_F(RaspTest, ChecksumVerificationNullData)
 /**
  * @brief Test checksum verification with zero size
  */
-TEST_F(RaspTest, ChecksumVerificationZeroSize)
-{
+TEST_F(RaspTest, ChecksumVerificationZeroSize) {
   const char *data = "test";
   RaspStatus status = rasp_verify_checksum(data, 0, 0x12345678);
   EXPECT_EQ(RASP_STATUS_CHECKSUM_FAILED, status);
@@ -1033,8 +945,7 @@ TEST_F(RaspTest, ChecksumVerificationZeroSize)
 /**
  * @brief Test app hash verification with null hash
  */
-TEST_F(RaspTest, AppHashVerificationNullHash)
-{
+TEST_F(RaspTest, AppHashVerificationNullHash) {
   RaspStatus status = rasp_verify_app_hash(nullptr);
   EXPECT_EQ(RASP_STATUS_SIGNATURE_INVALID, status);
 }
@@ -1042,8 +953,7 @@ TEST_F(RaspTest, AppHashVerificationNullHash)
 /**
  * @brief Test increment flow counter with null pointer
  */
-TEST_F(RaspTest, IncrementFlowCounterNull)
-{
+TEST_F(RaspTest, IncrementFlowCounterNull) {
   rasp_increment_flow_counter(nullptr, 0x100);
   // Should handle gracefully without crash
   EXPECT_TRUE(true);
@@ -1052,43 +962,35 @@ TEST_F(RaspTest, IncrementFlowCounterNull)
 /**
  * @brief Test multiple backup types
  */
-TEST_F(RaspTest, MultipleBackupTypes)
-{
+TEST_F(RaspTest, MultipleBackupTypes) {
   rasp_self_healing_init();
   const char *data1 = "Code section data";
   const char *data2 = "Data section data";
   const char *data3 = "Config data";
   const char *data4 = "Critical structure";
-
   EXPECT_TRUE(rasp_create_backup(1, BACKUP_CODE_SECTION, data1, strlen(data1)));
   EXPECT_TRUE(rasp_create_backup(2, BACKUP_DATA_SECTION, data2, strlen(data2)));
   EXPECT_TRUE(rasp_create_backup(3, BACKUP_CONFIGURATION, data3, strlen(data3)));
   EXPECT_TRUE(rasp_create_backup(4, BACKUP_CRITICAL_STRUCTURES, data4, strlen(data4)));
-
   EXPECT_TRUE(rasp_verify_backup(1));
   EXPECT_TRUE(rasp_verify_backup(2));
   EXPECT_TRUE(rasp_verify_backup(3));
   EXPECT_TRUE(rasp_verify_backup(4));
-
   rasp_self_healing_shutdown();
 }
 
 /**
  * @brief Test backup update (overwrite existing)
  */
-TEST_F(RaspTest, BackupUpdate)
-{
+TEST_F(RaspTest, BackupUpdate) {
   rasp_self_healing_init();
   const char *data1 = "Original";
   const char *data2 = "Updated";
-
   EXPECT_TRUE(rasp_create_backup(50, BACKUP_CODE_SECTION, data1, strlen(data1)));
   EXPECT_TRUE(rasp_create_backup(50, BACKUP_CODE_SECTION, data2, strlen(data2)));
-
   CodeBackup backup;
   EXPECT_TRUE(rasp_get_backup_info(50, &backup));
   EXPECT_EQ(strlen(data2), backup.backup_size);
-
   rasp_self_healing_shutdown();
 }
 

@@ -28,6 +28,7 @@ nav:
     - Architecture: 'architecture.md'
     - Security: 'security.md'
     - Developers: 'developers.md'
+    - Penetration Test Plan: 'penetration_test_plan.md'
     - 'Windows Library Documentation': 'doxygenlibwin/html/index.html'
     - 'Windows Unit Test Documentation': 'doxygentestwin/html/index.html'
     - 'Windows Test Coverage': 'coveragereportlibwin/index.html'

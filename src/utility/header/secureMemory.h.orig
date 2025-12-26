@@ -23,7 +23,7 @@ extern "C" {
  * @param ptr Pointer to memory block to clear
  * @param size Size of memory block in bytes
  * @return True if successful, false on error
- * 
+ *
  * This function uses volatile pointers and compiler barriers to ensure
  * the memory clearing operation is not optimized away by the compiler.
  */
@@ -33,17 +33,17 @@ bool secure_memzero(void* ptr, size_t size);
  * @brief Securely allocates memory and initializes it to zero
  * @param size Size of memory to allocate in bytes
  * @return Pointer to allocated memory, or NULL on failure
- * 
+ *
  * Allocated memory is automatically zeroed and should be freed using
  * secure_free() to ensure secure cleanup.
  */
-void* secure_malloc(size_t size);
+void *secure_malloc(size_t size);
 
 /**
  * @brief Securely frees memory by zeroing it first
  * @param ptr Pointer to memory to free
  * @param size Size of memory block in bytes
- * 
+ *
  * This function first securely zeros the memory content before
  * calling the standard free() function.
  */
@@ -55,7 +55,7 @@ void secure_free(void* ptr, size_t size);
  * @param src Source buffer (will be zeroed after copy)
  * @param size Number of bytes to copy
  * @return True if successful, false on error
- * 
+ *
  * Copies data from source to destination and then securely
  * zeros the source buffer to prevent data leakage.
  */
@@ -67,7 +67,7 @@ bool secure_memcpy_and_zero(void* dest, void* src, size_t size);
  * @param b Second memory region
  * @param size Size to compare in bytes
  * @return 0 if equal, non-zero if different
- * 
+ *
  * This function performs constant-time comparison to prevent
  * timing-based side-channel attacks.
  */
@@ -78,7 +78,7 @@ int secure_memcmp(const void* a, const void* b, size_t size);
  * @param buffer Buffer to fill with random bytes
  * @param size Number of random bytes to generate
  * @return True if successful, false on error
- * 
+ *
  * Uses platform-specific secure random number generation.
  */
 bool secure_random_bytes(void* buffer, size_t size);
@@ -87,9 +87,9 @@ bool secure_random_bytes(void* buffer, size_t size);
  * @brief RAII-style secure string class for automatic cleanup
  */
 typedef struct {
-    char* data;        /**< Pointer to string data */
-    size_t length;     /**< Length of string */
-    size_t capacity;   /**< Allocated capacity */
+  char *data;        /**< Pointer to string data */
+  size_t length;     /**< Length of string */
+  size_t capacity;   /**< Allocated capacity */
 } SecureString;
 
 /**
@@ -97,7 +97,7 @@ typedef struct {
  * @param initial_capacity Initial capacity for the string
  * @return Pointer to SecureString, or NULL on failure
  */
-SecureString* secure_string_create(size_t initial_capacity);
+SecureString *secure_string_create(size_t initial_capacity);
 
 /**
  * @brief Sets the content of a secure string
@@ -112,7 +112,7 @@ bool secure_string_set(SecureString* str, const char* content);
  * @param str Pointer to SecureString
  * @return Pointer to string content, or NULL on error
  */
-const char* secure_string_get(const SecureString* str);
+const char *secure_string_get(const SecureString* str);
 
 /**
  * @brief Destroys a secure string and zeros its memory
@@ -124,9 +124,9 @@ void secure_string_destroy(SecureString* str);
  * @brief Secure buffer structure for handling sensitive binary data
  */
 typedef struct {
-    uint8_t* data;     /**< Pointer to buffer data */
-    size_t size;       /**< Size of buffer */
-    bool is_locked;    /**< Whether buffer is locked in memory */
+  uint8_t *data;     /**< Pointer to buffer data */
+  size_t size;       /**< Size of buffer */
+  bool is_locked;    /**< Whether buffer is locked in memory */
 } SecureBuffer;
 
 /**
@@ -135,7 +135,7 @@ typedef struct {
  * @param lock_memory Whether to lock buffer in memory (prevent swapping)
  * @return Pointer to SecureBuffer, or NULL on failure
  */
-SecureBuffer* secure_buffer_create(size_t size, bool lock_memory);
+SecureBuffer *secure_buffer_create(size_t size, bool lock_memory);
 
 /**
  * @brief Writes data to secure buffer
@@ -165,6 +165,7 @@ void secure_buffer_destroy(SecureBuffer* buffer);
 
 #ifdef __cplusplus
 }
+
 #endif
 
 #endif // SECURE_MEMORY_H

@@ -26,35 +26,35 @@ extern "C" {
 /// @enum HardwareSecurityLevel
 /// @brief Overall hardware security level assessment
 typedef enum {
-    HW_SECURITY_NONE = 0,      ///< No hardware security features detected
-    HW_SECURITY_BASIC = 1,     ///< Basic hardware security (standard PC)
-    HW_SECURITY_MODERATE = 2,  ///< Moderate security (TPM, UEFI Secure Boot)
-    HW_SECURITY_HIGH = 3,      ///< High security (HSM, verified boot)
-    HW_SECURITY_MAXIMUM = 4    ///< Maximum security (certified hardware)
+  HW_SECURITY_NONE = 0,      ///< No hardware security features detected
+  HW_SECURITY_BASIC = 1,     ///< Basic hardware security (standard PC)
+  HW_SECURITY_MODERATE = 2,  ///< Moderate security (TPM, UEFI Secure Boot)
+  HW_SECURITY_HIGH = 3,      ///< High security (HSM, verified boot)
+  HW_SECURITY_MAXIMUM = 4    ///< Maximum security (certified hardware)
 } HardwareSecurityLevel;
 
 /// @enum VirtualizationType
 /// @brief Type of virtualization detected
 typedef enum {
-    VIRT_NONE = 0,           ///< No virtualization detected
-    VIRT_VMWARE = 1,         ///< VMware detected
-    VIRT_VIRTUALBOX = 2,     ///< VirtualBox detected
-    VIRT_HYPERV = 3,         ///< Hyper-V detected
-    VIRT_KVM = 4,            ///< KVM detected
-    VIRT_QEMU = 5,           ///< QEMU detected
-    VIRT_XEN = 6,            ///< Xen detected
-    VIRT_DOCKER = 7,         ///< Docker container detected
-    VIRT_UNKNOWN = 255       ///< Unknown virtualization
+  VIRT_NONE = 0,           ///< No virtualization detected
+  VIRT_VMWARE = 1,         ///< VMware detected
+  VIRT_VIRTUALBOX = 2,     ///< VirtualBox detected
+  VIRT_HYPERV = 3,         ///< Hyper-V detected
+  VIRT_KVM = 4,            ///< KVM detected
+  VIRT_QEMU = 5,           ///< QEMU detected
+  VIRT_XEN = 6,            ///< Xen detected
+  VIRT_DOCKER = 7,         ///< Docker container detected
+  VIRT_UNKNOWN = 255       ///< Unknown virtualization
 } VirtualizationType;
 
 /// @enum DebugInterface
 /// @brief Hardware debug interface status
 typedef enum {
-    DEBUG_INTERFACE_NONE = 0,     ///< No debug interface detected
-    DEBUG_INTERFACE_JTAG = 1,     ///< JTAG debugging detected
-    DEBUG_INTERFACE_SWD = 2,      ///< SWD debugging detected
-    DEBUG_INTERFACE_UART = 3,     ///< UART console detected
-    DEBUG_INTERFACE_USB = 4       ///< USB debug interface detected
+  DEBUG_INTERFACE_NONE = 0,     ///< No debug interface detected
+  DEBUG_INTERFACE_JTAG = 1,     ///< JTAG debugging detected
+  DEBUG_INTERFACE_SWD = 2,      ///< SWD debugging detected
+  DEBUG_INTERFACE_UART = 3,     ///< UART console detected
+  DEBUG_INTERFACE_USB = 4       ///< USB debug interface detected
 } DebugInterface;
 
 // ==================== Hardware Security Status ====================
@@ -62,45 +62,45 @@ typedef enum {
 /// @struct HardwareSecurityStatus
 /// @brief Complete hardware security status
 typedef struct {
-    HardwareSecurityLevel overall_level;   ///< Overall security level
-    bool secure_boot_enabled;               ///< UEFI Secure Boot status
-    bool tpm_present;                        ///< TPM (Trusted Platform Module) present
-    uint8_t tpm_version;                     ///< TPM version (1, 2, or 0 if none)
-    bool hsm_available;                      ///< Hardware Security Module available
-    bool hardware_backed_keystore;           ///< Hardware-backed key storage
-    VirtualizationType virtualization;       ///< Virtualization type
-    bool is_emulator;                        ///< Running in emulator
-    DebugInterface debug_interface;          ///< Debug interface detected
-    bool memory_encryption_enabled;          ///< Memory encryption (AMD SME/SEV, Intel TME)
-    bool cpu_security_features;              ///< CPU security features enabled
-    uint32_t security_score;                 ///< Security score (0-100)
-    uint32_t checksum;                       ///< Integrity checksum
+  HardwareSecurityLevel overall_level;   ///< Overall security level
+  bool secure_boot_enabled;               ///< UEFI Secure Boot status
+  bool tpm_present;                        ///< TPM (Trusted Platform Module) present
+  uint8_t tpm_version;                     ///< TPM version (1, 2, or 0 if none)
+  bool hsm_available;                      ///< Hardware Security Module available
+  bool hardware_backed_keystore;           ///< Hardware-backed key storage
+  VirtualizationType virtualization;       ///< Virtualization type
+  bool is_emulator;                        ///< Running in emulator
+  DebugInterface debug_interface;          ///< Debug interface detected
+  bool memory_encryption_enabled;          ///< Memory encryption (AMD SME/SEV, Intel TME)
+  bool cpu_security_features;              ///< CPU security features enabled
+  uint32_t security_score;                 ///< Security score (0-100)
+  uint32_t checksum;                       ///< Integrity checksum
 } HardwareSecurityStatus;
 
 /// @struct CPUSecurityFeatures
 /// @brief CPU security feature status
 typedef struct {
-    bool nx_bit;                  ///< NX (No Execute) bit support
-    bool aslr_supported;          ///< ASLR support
-    bool smep;                    ///< Supervisor Mode Execution Prevention
-    bool smap;                    ///< Supervisor Mode Access Prevention
-    bool cet;                     ///< Control-flow Enforcement Technology
-    bool ibrs;                    ///< Indirect Branch Restricted Speculation
-    bool ibpb;                    ///< Indirect Branch Predictor Barrier
-    bool stibp;                   ///< Single Thread Indirect Branch Predictors
-    bool ssbd;                    ///< Speculative Store Bypass Disable
-    bool memory_tagging;          ///< Memory Tagging Extension (ARM)
+  bool nx_bit;                  ///< NX (No Execute) bit support
+  bool aslr_supported;          ///< ASLR support
+  bool smep;                    ///< Supervisor Mode Execution Prevention
+  bool smap;                    ///< Supervisor Mode Access Prevention
+  bool cet;                     ///< Control-flow Enforcement Technology
+  bool ibrs;                    ///< Indirect Branch Restricted Speculation
+  bool ibpb;                    ///< Indirect Branch Predictor Barrier
+  bool stibp;                   ///< Single Thread Indirect Branch Predictors
+  bool ssbd;                    ///< Speculative Store Bypass Disable
+  bool memory_tagging;          ///< Memory Tagging Extension (ARM)
 } CPUSecurityFeatures;
 
 /// @struct SystemFileIntegrity
 /// @brief System file integrity status
 typedef struct {
-    bool os_files_verified;       ///< OS system files verified
-    bool boot_files_verified;     ///< Boot files verified
-    bool driver_signatures_valid; ///< Driver signatures valid
-    bool security_software_active;///< Security software running
-    uint32_t last_scan_time;      ///< Last integrity scan timestamp
-    uint32_t violations_detected; ///< Number of violations
+  bool os_files_verified;       ///< OS system files verified
+  bool boot_files_verified;     ///< Boot files verified
+  bool driver_signatures_valid; ///< Driver signatures valid
+  bool security_software_active;///< Security software running
+  uint32_t last_scan_time;      ///< Last integrity scan timestamp
+  uint32_t violations_detected; ///< Number of violations
 } SystemFileIntegrity;
 
 // ==================== Detection Functions ====================
@@ -207,7 +207,7 @@ bool hardware_security_log_status(const char* output_path);
 
 #ifdef __cplusplus
 }
+
 #endif
 
 #endif // HARDWARE_SECURITY_H
-

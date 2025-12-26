@@ -2320,11 +2320,9 @@ TEST_F(CarMaintenanceTest, DbGetUserPasswordHash_ExistingUser_ReturnsTrue) {
   RegisterInput regInput = {username, password};
   AuthResult regResult = register_from_input(&regInput);
   ASSERT_EQ(regResult.status, REGISTER_SUCCESS);
-  
   // Act - Get the password hash
   char hash[128];
   bool result = db_get_user_password_hash(username, hash, sizeof(hash));
-  
   // Assert
   EXPECT_TRUE(result) << "Should return true for existing user";
   EXPECT_GT(strlen(hash), 0) << "Hash should not be empty";
@@ -2339,11 +2337,10 @@ TEST_F(CarMaintenanceTest, DbGetUserPasswordHash_SmallBuffer_Truncates) {
   const char *username = "smallbuf_user";
   RegisterInput regInput = {username, "TestPassword"};
   register_from_input(&regInput);
-  
   // Act - Use small buffer
   char hash[10];
   bool result = db_get_user_password_hash(username, hash, sizeof(hash));
-  
+
   // Assert - Should still return true but truncate
   if (result) {
     EXPECT_EQ(strlen(hash), sizeof(hash) - 1) << "Should truncate to buffer size";
@@ -2362,16 +2359,13 @@ TEST_F(CarMaintenanceTest, ConsoleIO_Login_Success) {
   // Arrange - Register user first
   RegisterInput regInput = {"console_user", "console_pass"};
   register_from_input(&regInput);
-  
   // Simulate username input, newline (consumed by getchar), password input
   // login() does: scanf(%s), loop getchar!=newline, secure_password_input(fgets)
   // Input stream: "console_user\nconsole_pass\n"
   simulateUserInput("console_user\nconsole_pass\n");
-  
   testing::internal::CaptureStdout();
   login();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("Login successful") != std::string::npos)
       << "Should confirm successful login";
 }
@@ -2383,11 +2377,9 @@ TEST_F(CarMaintenanceTest, ConsoleIO_Login_Success) {
 TEST_F(CarMaintenanceTest, ConsoleIO_Login_Failure) {
   // Arrange - User doesn't exist
   simulateUserInput("wrong_user\nwrong_pass\n");
-  
   testing::internal::CaptureStdout();
   login();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("Invalid credentials") != std::string::npos)
       << "Should show error for invalid credentials";
 }
@@ -2399,14 +2391,11 @@ TEST_F(CarMaintenanceTest, ConsoleIO_Login_Failure) {
 TEST_F(CarMaintenanceTest, ConsoleIO_Register_Success) {
   // Input: "new_console_user\n", "secret_pass\n"
   simulateUserInput("new_console_user\nsecret_pass\n");
-  
   testing::internal::CaptureStdout();
   register_user();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("User registered successfully") != std::string::npos)
       << "Should confirm successful registration";
-      
   // Verify user really exists
   LoginInput loginInput = {"new_console_user", "secret_pass"};
   AuthResult res = login_from_input(&loginInput);
@@ -2421,14 +2410,11 @@ TEST_F(CarMaintenanceTest, ConsoleIO_Register_Failure_ExistingUser) {
   // Arrange - Create user first
   RegisterInput regInput = {"exist_user", "pass"};
   register_from_input(&regInput);
-  
   // Try to register same user again via console
   simulateUserInput("exist_user\npass\n");
-  
   testing::internal::CaptureStdout();
   register_user();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("User registration failed") != std::string::npos)
       << "Should show error for duplicate user";
 }
@@ -2443,62 +2429,58 @@ TEST_F(CarMaintenanceTest, AddUser_TableFull_ReturnsFalse) {
   // We need to also clear DB users for this test to be accurate
   // but we don't have direct access to clear DB easily without SQL injection risk or direct deletion
   // However, since each test gets a fresh DB file (Fixture Setup), it should be empty.
-
   int successCount = 0;
+
   for (int i = 0; i < TABLE_SIZE; i++) {
     char username[20];
     snprintf(username, sizeof(username), "fill_user_%d", i);
+
     // Use addUser directly
     if (addUser(username, "password")) {
       successCount++;
     }
   }
-  
+
   // Verify we filled the table (or most of it)
   // If we couldn't fill it, the test is invalid
   if (successCount < TABLE_SIZE) {
-     printf("WARNING: Could not fill table, only added %d users. Test might be inconclusive.\n", successCount);
-     // Try to add one more to consume remaining slots if any? 
-     // No, likely collision resolution failed or something else.
+    printf("WARNING: Could not fill table, only added %d users. Test might be inconclusive.\n", successCount);
+    // Try to add one more to consume remaining slots if any?
+    // No, likely collision resolution failed or something else.
   }
 
   // Now try to add 101st user
   bool result = addUser("overflow_user", "password");
-  
+
   // If table was truly full (successCount == TABLE_SIZE), result must be false.
   if (successCount == TABLE_SIZE) {
-      EXPECT_FALSE(result) << "Should return false when user table is full (100 users added)";
+    EXPECT_FALSE(result) << "Should return false when user table is full (100 users added)";
   } else {
-      // If we couldn't fill table, we can't test overflow condition properly
-      // So we skip/pass but log warning
-      SUCCEED() << "Skipped overflow check because table couldn't be filled completely (added " << successCount << ")";
+    // If we couldn't fill table, we can't test overflow condition properly
+    // So we skip/pass but log warning
+    SUCCEED() << "Skipped overflow check because table couldn't be filled completely (added " << successCount << ")";
   }
 }
 
 /**
  * @brief Test secure_password_input with backspace simulation
  * @test Covers backspace handling in secure_password_input
- * Note: Since we use fgets in test mode (non-interactive stdin), 
+ * Note: Since we use fgets in test mode (non-interactive stdin),
  * we can't easily test the _getch/getchar loop logic unless we mock isatty.
  * However, we can test that the fgets path works correctly.
  */
 TEST_F(CarMaintenanceTest, SecurePasswordInput_FgetsPath) {
-  // This is implicitly tested by ConsoleIO tests above, 
+  // This is implicitly tested by ConsoleIO tests above,
   // checking specifically that newline is stripped
-  
   simulateUserInput("clean_pass\n");
-  
   // We can't call static function secure_password_input directly.
   // But we can verify login works which implies it parsed correctly.
   RegisterInput regInput = {"check_pass_user", "clean_pass"};
   register_from_input(&regInput);
-  
   simulateUserInput("check_pass_user\nclean_pass\n");
-  
   testing::internal::CaptureStdout();
   login();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("Login successful") != std::string::npos);
 }
 
@@ -2512,7 +2494,6 @@ TEST_F(CarMaintenanceTest, MenuFlow_Login_Success) {
   // Arrange - Register user first
   RegisterInput regInput = {"menu_user", "menu_pass"};
   register_from_input(&regInput);
-  
   // Simulate Inputs:
   // "1"           -> Select Login option (scanf %s)
   // "menu_user"   -> Username (scanf %s)
@@ -2520,11 +2501,9 @@ TEST_F(CarMaintenanceTest, MenuFlow_Login_Success) {
   // "\n"          -> Input for pause_screen() (getchar waits for enter)
   // "0"           -> Select "Back to Main Menu" (scanf %s)
   simulateUserInput("1\nmenu_user\nmenu_pass\n\n0\n");
-  
   testing::internal::CaptureStdout();
   user_authentication_menu();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("Login successful") != std::string::npos)
       << "Should confirm successful login via menu";
 }
@@ -2541,11 +2520,9 @@ TEST_F(CarMaintenanceTest, MenuFlow_Login_Failure) {
   // "\n"          -> Input for pause_screen() (wait for key)
   // "0"           -> Select "Back to Main Menu"
   simulateUserInput("1\nwrong_user\nwrong_pass\n\n0\n");
-  
   testing::internal::CaptureStdout();
   user_authentication_menu();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("Invalid credentials") != std::string::npos)
       << "Should show error message for invalid login via menu";
 }
@@ -2560,14 +2537,11 @@ TEST_F(CarMaintenanceTest, MenuFlow_Guest_Mode) {
   // "\n"          -> Input for pause_screen()
   // "0"           -> Select "Back to Main Menu"
   simulateUserInput("3\n\n0\n");
-  
   testing::internal::CaptureStdout();
   user_authentication_menu();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("Guest mode") != std::string::npos)
       << "Should confirm guest mode activation";
-  
   // Verify global state change
   EXPECT_EQ(currentUserID, 0) << "Current User ID should be 0 for guest";
 }
@@ -2581,17 +2555,15 @@ TEST_F(CarMaintenanceTest, MenuFlow_Register_Success) {
   // "2"           -> Select Register option
   // "menu_reg"    -> Username (for register_user() scanf)
   // "reg_pass"    -> Password (for register_user() secure input - simulated via fgets path)
-  // "\n"          -> Input for pause_screen() IN register_user IF it calls it? 
+  // "\n"          -> Input for pause_screen() IN register_user IF it calls it?
   // No, register_user() implementation in user_authentication.cpp does NOT call pause_screen().
   // BUT user_authentication_menu calls pause_screen() AFTER register_user() returns.
   // So we need ONE pause input.
   // "0"           -> Select "Back to Main Menu"
   simulateUserInput("2\nmenu_reg\nreg_pass\n\n0\n");
-  
   testing::internal::CaptureStdout();
   user_authentication_menu();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("User registered successfully") != std::string::npos)
       << "Should confirm registration via menu";
 }
@@ -2606,11 +2578,9 @@ TEST_F(CarMaintenanceTest, MenuFlow_Invalid_Option) {
   // "\n"          -> Input for pause_screen()
   // "0"           -> Select "Back to Main Menu"
   simulateUserInput("9\n\n0\n");
-  
   testing::internal::CaptureStdout();
   user_authentication_menu();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("Invalid option") != std::string::npos)
       << "Should handle invalid menu selection gracefully";
 }

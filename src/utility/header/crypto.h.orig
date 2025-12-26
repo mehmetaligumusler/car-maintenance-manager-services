@@ -38,18 +38,18 @@ extern "C" {
  * @brief AES encryption/decryption context
  */
 typedef struct {
-    uint8_t key[AES_256_KEY_SIZE];    /**< Encryption key */
-    uint8_t iv[AES_BLOCK_SIZE];       /**< Initialization vector */
-    uint32_t key_size;                /**< Key size in bytes */
+  uint8_t key[AES_256_KEY_SIZE];    /**< Encryption key */
+  uint8_t iv[AES_BLOCK_SIZE];       /**< Initialization vector */
+  uint32_t key_size;                /**< Key size in bytes */
 } AESContext;
 
 /**
  * @brief Hash context for cryptographic hashing
  */
 typedef struct {
-    uint8_t hash[SHA256_HASH_SIZE];   /**< Computed hash */
-    bool is_finalized;                /**< Whether hash is finalized */
-    void* internal_ctx;               /**< Internal hash context */
+  uint8_t hash[SHA256_HASH_SIZE];   /**< Computed hash */
+  bool is_finalized;                /**< Whether hash is finalized */
+  void *internal_ctx;               /**< Internal hash context */
 } HashContext;
 
 /**
@@ -70,7 +70,7 @@ void crypto_cleanup();
  * @param key_size Key size (16, 24, or 32 bytes for AES-128/192/256)
  * @return Pointer to AESContext, or NULL on failure
  */
-AESContext* aes_context_create(uint32_t key_size);
+AESContext *aes_context_create(uint32_t key_size);
 
 /**
  * @brief Creates AES context from existing key and IV
@@ -79,7 +79,7 @@ AESContext* aes_context_create(uint32_t key_size);
  * @param iv Initialization vector (16 bytes)
  * @return Pointer to AESContext, or NULL on failure
  */
-AESContext* aes_context_create_from_key(const uint8_t* key, uint32_t key_size, const uint8_t* iv);
+AESContext *aes_context_create_from_key(const uint8_t* key, uint32_t key_size, const uint8_t* iv);
 
 /**
  * @brief Destroys an AES context and securely clears memory
@@ -97,7 +97,7 @@ void aes_context_destroy(AESContext* ctx);
  * @return Length of encrypted data, or 0 on error
  */
 size_t aes_encrypt_cbc(const AESContext* ctx, const uint8_t* plaintext, size_t plaintext_len,
-                       uint8_t* ciphertext, size_t ciphertext_len);
+                       uint8_t *ciphertext, size_t ciphertext_len);
 
 /**
  * @brief Decrypts data using AES-CBC mode
@@ -109,7 +109,7 @@ size_t aes_encrypt_cbc(const AESContext* ctx, const uint8_t* plaintext, size_t p
  * @return Length of decrypted data, or 0 on error
  */
 size_t aes_decrypt_cbc(const AESContext* ctx, const uint8_t* ciphertext, size_t ciphertext_len,
-                       uint8_t* plaintext, size_t plaintext_len);
+                       uint8_t *plaintext, size_t plaintext_len);
 
 /**
  * @brief Encrypts a string and returns base64-encoded result
@@ -119,8 +119,8 @@ size_t aes_decrypt_cbc(const AESContext* ctx, const uint8_t* ciphertext, size_t 
  * @param output_size Size of output buffer
  * @return True if successful, false on error
  */
-bool aes_encrypt_string(const AESContext* ctx, const char* plaintext_str, 
-                       char* output, size_t output_size);
+bool aes_encrypt_string(const AESContext* ctx, const char* plaintext_str,
+                        char *output, size_t output_size);
 
 /**
  * @brief Decrypts a base64-encoded string
@@ -131,7 +131,7 @@ bool aes_encrypt_string(const AESContext* ctx, const char* plaintext_str,
  * @return True if successful, false on error
  */
 bool aes_decrypt_string(const AESContext* ctx, const char* ciphertext_b64,
-                       char* output, size_t output_size);
+                        char *output, size_t output_size);
 
 // ==================== Hashing ====================
 
@@ -139,7 +139,7 @@ bool aes_decrypt_string(const AESContext* ctx, const char* ciphertext_b64,
  * @brief Creates a new hash context
  * @return Pointer to HashContext, or NULL on failure
  */
-HashContext* hash_context_create();
+HashContext *hash_context_create();
 
 /**
  * @brief Updates hash with new data
@@ -202,9 +202,9 @@ bool sha256_hash_string(const char* str, uint8_t* hash);
  * @return True if successful, false on error
  */
 bool pbkdf2_derive_key(const char* password, size_t password_len,
-                      const uint8_t* salt, size_t salt_len,
-                      uint32_t iterations, size_t key_len,
-                      uint8_t* derived_key);
+                       const uint8_t *salt, size_t salt_len,
+                       uint32_t iterations, size_t key_len,
+                       uint8_t *derived_key);
 
 /**
  * @brief Generates a random salt for key derivation
@@ -285,10 +285,10 @@ bool hex_to_binary(const char* hex_str, uint8_t* output, size_t output_size, siz
 
 /**
  * @brief RSA key pair structure for asymmetric encryption and digital signatures
- * 
+ *
  * Contains both public and private key components for RSA operations.
  * Implements simplified RSA for educational purposes with key sizes up to 4096 bits.
- * 
+ *
  * Key Components:
  * - n: Modulus (public) - n = p * q
  * - e: Public exponent (typically 65537)
@@ -297,65 +297,65 @@ bool hex_to_binary(const char* hex_str, uint8_t* output, size_t output_size, siz
  * - dp, dq, qinv: CRT optimization values
  */
 typedef struct {
-    uint8_t n[RSA_MAX_MODULUS_SIZE];      /**< Modulus (n = p * q) */
-    uint8_t e[4];                          /**< Public exponent (usually 65537) */
-    uint8_t d[RSA_MAX_MODULUS_SIZE];      /**< Private exponent */
-    uint8_t p[RSA_MAX_MODULUS_SIZE / 2];  /**< First prime factor */
-    uint8_t q[RSA_MAX_MODULUS_SIZE / 2];  /**< Second prime factor */
-    uint8_t dp[RSA_MAX_MODULUS_SIZE / 2]; /**< d mod (p-1) for CRT */
-    uint8_t dq[RSA_MAX_MODULUS_SIZE / 2]; /**< d mod (q-1) for CRT */
-    uint8_t qinv[RSA_MAX_MODULUS_SIZE / 2]; /**< q^-1 mod p for CRT */
-    uint32_t key_bits;                     /**< Key size in bits (2048 or 4096) */
-    uint32_t modulus_bytes;               /**< Modulus size in bytes */
-    bool has_private_key;                  /**< Whether private key components are present */
-    bool is_initialized;                   /**< Whether key is properly initialized */
+  uint8_t n[RSA_MAX_MODULUS_SIZE];      /**< Modulus (n = p * q) */
+  uint8_t e[4];                          /**< Public exponent (usually 65537) */
+  uint8_t d[RSA_MAX_MODULUS_SIZE];      /**< Private exponent */
+  uint8_t p[RSA_MAX_MODULUS_SIZE / 2];  /**< First prime factor */
+  uint8_t q[RSA_MAX_MODULUS_SIZE / 2];  /**< Second prime factor */
+  uint8_t dp[RSA_MAX_MODULUS_SIZE / 2]; /**< d mod (p-1) for CRT */
+  uint8_t dq[RSA_MAX_MODULUS_SIZE / 2]; /**< d mod (q-1) for CRT */
+  uint8_t qinv[RSA_MAX_MODULUS_SIZE / 2]; /**< q^-1 mod p for CRT */
+  uint32_t key_bits;                     /**< Key size in bits (2048 or 4096) */
+  uint32_t modulus_bytes;               /**< Modulus size in bytes */
+  bool has_private_key;                  /**< Whether private key components are present */
+  bool is_initialized;                   /**< Whether key is properly initialized */
 } RSAKeyPair;
 
 /**
  * @brief RSA public key structure (for encryption and signature verification)
  */
 typedef struct {
-    uint8_t n[RSA_MAX_MODULUS_SIZE];      /**< Modulus */
-    uint8_t e[4];                          /**< Public exponent */
-    uint32_t key_bits;                     /**< Key size in bits */
-    uint32_t modulus_bytes;               /**< Modulus size in bytes */
-    bool is_initialized;                   /**< Whether key is properly initialized */
+  uint8_t n[RSA_MAX_MODULUS_SIZE];      /**< Modulus */
+  uint8_t e[4];                          /**< Public exponent */
+  uint32_t key_bits;                     /**< Key size in bits */
+  uint32_t modulus_bytes;               /**< Modulus size in bytes */
+  bool is_initialized;                   /**< Whether key is properly initialized */
 } RSAPublicKey;
 
 /**
  * @brief Digital signature algorithm enumeration
  */
 typedef enum {
-    SIGNATURE_ALG_RSA_SHA256 = 1,   /**< RSA with SHA-256 */
-    SIGNATURE_ALG_RSA_SHA384 = 2,   /**< RSA with SHA-384 */
-    SIGNATURE_ALG_RSA_SHA512 = 3,   /**< RSA with SHA-512 */
-    SIGNATURE_ALG_HMAC_SHA256 = 10  /**< HMAC-SHA256 (symmetric) */
+  SIGNATURE_ALG_RSA_SHA256 = 1,   /**< RSA with SHA-256 */
+  SIGNATURE_ALG_RSA_SHA384 = 2,   /**< RSA with SHA-384 */
+  SIGNATURE_ALG_RSA_SHA512 = 3,   /**< RSA with SHA-512 */
+  SIGNATURE_ALG_HMAC_SHA256 = 10  /**< HMAC-SHA256 (symmetric) */
 } SignatureAlgorithm;
 
 /**
  * @brief Digital signature structure
- * 
+ *
  * Contains the signature bytes and metadata about the signature algorithm.
  */
 typedef struct {
-    uint8_t signature[MAX_SIGNATURE_SIZE]; /**< Signature bytes */
-    uint32_t signature_len;                /**< Actual signature length */
-    SignatureAlgorithm algorithm;          /**< Signature algorithm used */
-    bool is_valid;                         /**< Signature validity flag */
+  uint8_t signature[MAX_SIGNATURE_SIZE]; /**< Signature bytes */
+  uint32_t signature_len;                /**< Actual signature length */
+  SignatureAlgorithm algorithm;          /**< Signature algorithm used */
+  bool is_valid;                         /**< Signature validity flag */
 } DigitalSignature;
 
 /**
  * @brief HMAC-SHA256 context for incremental computation
- * 
+ *
  * Implements HMAC according to RFC 2104:
  * HMAC(K,m) = H((K' ⊕ opad) || H((K' ⊕ ipad) || m))
  */
 typedef struct {
-    uint8_t key[SHA256_BLOCK_SIZE];       /**< Padded key (K') */
-    uint8_t o_key_pad[SHA256_BLOCK_SIZE]; /**< Outer key pad (K' ⊕ opad) */
-    uint8_t i_key_pad[SHA256_BLOCK_SIZE]; /**< Inner key pad (K' ⊕ ipad) */
-    HashContext* inner_hash;               /**< Inner hash context */
-    bool is_initialized;                   /**< Initialization status */
+  uint8_t key[SHA256_BLOCK_SIZE];       /**< Padded key (K') */
+  uint8_t o_key_pad[SHA256_BLOCK_SIZE]; /**< Outer key pad (K' ⊕ opad) */
+  uint8_t i_key_pad[SHA256_BLOCK_SIZE]; /**< Inner key pad (K' ⊕ ipad) */
+  HashContext *inner_hash;               /**< Inner hash context */
+  bool is_initialized;                   /**< Initialization status */
 } HMACContext;
 
 // ==================== RSA Functions ====================
@@ -365,7 +365,7 @@ typedef struct {
  * @param key_pair Pointer to RSAKeyPair structure to store the generated key
  * @param key_bits Key size in bits (2048 or 4096)
  * @return True if successful, false on error
- * 
+ *
  * Generates a cryptographically secure RSA key pair using random prime generation.
  * Uses public exponent e = 65537 (0x10001) for efficiency and security.
  */
@@ -387,13 +387,13 @@ bool rsa_get_public_key(const RSAKeyPair* key_pair, RSAPublicKey* public_key);
  * @param ciphertext Output buffer for encrypted data
  * @param ciphertext_size Size of output buffer (should be >= modulus_bytes)
  * @return Length of encrypted data, or 0 on error
- * 
+ *
  * Encryption formula: C = M^e mod n
  * Maximum plaintext size: key_size_bytes - 11 (PKCS#1 v1.5 padding overhead)
  */
-size_t rsa_encrypt(const RSAPublicKey* public_key, 
-                   const uint8_t* plaintext, size_t plaintext_len,
-                   uint8_t* ciphertext, size_t ciphertext_size);
+size_t rsa_encrypt(const RSAPublicKey* public_key,
+                   const uint8_t *plaintext, size_t plaintext_len,
+                   uint8_t *ciphertext, size_t ciphertext_size);
 
 /**
  * @brief Decrypts data using RSA private key
@@ -403,12 +403,12 @@ size_t rsa_encrypt(const RSAPublicKey* public_key,
  * @param plaintext Output buffer for decrypted data
  * @param plaintext_size Size of output buffer
  * @return Length of decrypted data, or 0 on error
- * 
+ *
  * Decryption formula: M = C^d mod n
  */
 size_t rsa_decrypt(const RSAKeyPair* key_pair,
-                   const uint8_t* ciphertext, size_t ciphertext_len,
-                   uint8_t* plaintext, size_t plaintext_size);
+                   const uint8_t *ciphertext, size_t ciphertext_len,
+                   uint8_t *plaintext, size_t plaintext_size);
 
 /**
  * @brief Signs data using RSA private key (PKCS#1 v1.5 signature)
@@ -417,14 +417,14 @@ size_t rsa_decrypt(const RSAKeyPair* key_pair,
  * @param data_len Length of data
  * @param signature Output signature structure
  * @return True if successful, false on error
- * 
+ *
  * Signature process:
  * 1. Hash the data using SHA-256
  * 2. Apply PKCS#1 v1.5 signature padding
  * 3. Compute S = padded_hash^d mod n
  */
 bool rsa_sign(const RSAKeyPair* key_pair,
-              const uint8_t* data, size_t data_len,
+              const uint8_t *data, size_t data_len,
               DigitalSignature* signature);
 
 /**
@@ -434,14 +434,14 @@ bool rsa_sign(const RSAKeyPair* key_pair,
  * @param data_len Length of data
  * @param signature Signature to verify
  * @return True if signature is valid, false otherwise
- * 
+ *
  * Verification process:
  * 1. Compute M = S^e mod n
  * 2. Verify PKCS#1 v1.5 padding
  * 3. Extract hash and compare with computed hash of data
  */
 bool rsa_verify(const RSAPublicKey* public_key,
-                const uint8_t* data, size_t data_len,
+                const uint8_t *data, size_t data_len,
                 const DigitalSignature* signature);
 
 /**
@@ -457,8 +457,8 @@ void rsa_keypair_destroy(RSAKeyPair* key_pair);
  * @param pem_size Size of output buffer
  * @return True if successful, false on error
  */
-bool rsa_export_public_key_pem(const RSAPublicKey* public_key, 
-                               char* pem_output, size_t pem_size);
+bool rsa_export_public_key_pem(const RSAPublicKey* public_key,
+                               char *pem_output, size_t pem_size);
 
 /**
  * @brief Imports RSA public key from PEM format
@@ -475,12 +475,12 @@ bool rsa_import_public_key_pem(const char* pem_input, RSAPublicKey* public_key);
  * @param key HMAC key (any length, will be processed)
  * @param key_len Length of key
  * @return Pointer to HMACContext, or NULL on failure
- * 
+ *
  * Key processing:
  * - If key > 64 bytes: key = SHA256(key)
  * - If key < 64 bytes: pad with zeros
  */
-HMACContext* hmac_sha256_create(const uint8_t* key, size_t key_len);
+HMACContext *hmac_sha256_create(const uint8_t* key, size_t key_len);
 
 /**
  * @brief Updates HMAC with more data
@@ -513,7 +513,7 @@ void hmac_sha256_destroy(HMACContext* ctx);
  * @param data_len Length of data
  * @param hmac Output buffer for HMAC (32 bytes)
  * @return True if successful, false on error
- * 
+ *
  * Formula: HMAC(K,m) = H((K' ⊕ opad) || H((K' ⊕ ipad) || m))
  * Where:
  * - K' is the key padded to block size
@@ -521,8 +521,8 @@ void hmac_sha256_destroy(HMACContext* ctx);
  * - ipad = 0x36 repeated 64 times
  */
 bool hmac_sha256(const uint8_t* key, size_t key_len,
-                 const uint8_t* data, size_t data_len,
-                 uint8_t* hmac);
+                 const uint8_t *data, size_t data_len,
+                 uint8_t *hmac);
 
 /**
  * @brief Verifies HMAC-SHA256 in constant time
@@ -532,12 +532,12 @@ bool hmac_sha256(const uint8_t* key, size_t key_len,
  * @param data_len Length of data
  * @param expected_hmac Expected HMAC value (32 bytes)
  * @return True if HMAC matches, false otherwise
- * 
+ *
  * Uses constant-time comparison to prevent timing attacks.
  */
 bool hmac_sha256_verify(const uint8_t* key, size_t key_len,
-                        const uint8_t* data, size_t data_len,
-                        const uint8_t* expected_hmac);
+                        const uint8_t *data, size_t data_len,
+                        const uint8_t *expected_hmac);
 
 // ==================== Combined Digital Signature ====================
 
@@ -552,8 +552,8 @@ bool hmac_sha256_verify(const uint8_t* key, size_t key_len,
  * @return True if successful, false on error
  */
 bool digital_sign(SignatureAlgorithm algorithm,
-                  const void* key_or_keypair, size_t key_len,
-                  const uint8_t* data, size_t data_len,
+                  const void *key_or_keypair, size_t key_len,
+                  const uint8_t *data, size_t data_len,
                   DigitalSignature* signature);
 
 /**
@@ -567,8 +567,8 @@ bool digital_sign(SignatureAlgorithm algorithm,
  * @return True if signature is valid, false otherwise
  */
 bool digital_verify(SignatureAlgorithm algorithm,
-                    const void* key_or_pubkey, size_t key_len,
-                    const uint8_t* data, size_t data_len,
+                    const void *key_or_pubkey, size_t key_len,
+                    const uint8_t *data, size_t data_len,
                     const DigitalSignature* signature);
 
 // ==================== Self-Test Functions ====================
@@ -605,6 +605,7 @@ bool crypto_self_test_all();
 
 #ifdef __cplusplus
 }
+
 #endif
 
 #endif // CRYPTO_H

@@ -60,83 +60,83 @@ class SecurityTest;
 
 /**
  * @brief Helper class to redirect stdin for testing console input functions
- * 
+ *
  * This class allows testing of functions that use scanf() by redirecting
  * stdin to a file containing simulated user input.
  */
 class StdinRedirector {
-private:
-    FILE* original_stdin;
-    const char* input_file;
-    
-public:
-    /**
-     * @brief Constructor - redirects stdin to a test input file
-     * @param input_content The simulated user input
-     */
-    StdinRedirector(const char* input_content) {
-        input_file = "test_stdin_redirect.txt";
-        
-        // Write input to file
-        FILE* f = fopen(input_file, "w");
-        if (f) {
-            fprintf(f, "%s", input_content);
-            fclose(f);
-        }
-        
-        // Save original stdin and redirect
-        original_stdin = stdin;
-        freopen(input_file, "r", stdin);
+ private:
+  FILE *original_stdin;
+  const char *input_file;
+
+ public:
+  /**
+   * @brief Constructor - redirects stdin to a test input file
+   * @param input_content The simulated user input
+   */
+  StdinRedirector(const char* input_content) {
+    input_file = "test_stdin_redirect.txt";
+    // Write input to file
+    FILE* f = fopen(input_file, "w");
+
+    if (f) {
+      fprintf(f, "%s", input_content);
+      fclose(f);
     }
-    
-    /**
-     * @brief Destructor - restores original stdin
-     */
-    ~StdinRedirector() {
-        // Restore stdin
+
+    // Save original stdin and redirect
+    original_stdin = stdin;
+    freopen(input_file, "r", stdin);
+  }
+
+  /**
+   * @brief Destructor - restores original stdin
+   */
+  ~StdinRedirector() {
+    // Restore stdin
 #ifdef _WIN32
-        freopen("CON", "r", stdin);
+    freopen("CON", "r", stdin);
 #else
-        freopen("/dev/tty", "r", stdin);
+    freopen("/dev/tty", "r", stdin);
 #endif
-        // Clean up test input file
-        remove(input_file);
-    }
+    // Clean up test input file
+    remove(input_file);
+  }
 };
 
 /**
  * @brief Helper class to suppress stdout during tests
- * 
+ *
  * This class redirects stdout to NULL to suppress console output
  * during test execution.
  */
 class StdoutSuppressor {
-private:
-    FILE* original_stdout;
-    
-public:
-    /**
-     * @brief Constructor - redirects stdout to NULL
-     */
-    StdoutSuppressor() {
-        original_stdout = stdout;
+ private:
+  FILE *original_stdout;
+
+ public:
+  /**
+   * @brief Constructor - redirects stdout to NULL
+   */
+  StdoutSuppressor() {
+    original_stdout = stdout;
 #ifdef _WIN32
-        freopen("NUL", "w", stdout);
+    freopen("NUL", "w", stdout);
 #else
-        freopen("/dev/null", "w", stdout);
+    freopen("/dev/null", "w", stdout);
 #endif
-    }
-    
-    /**
-     * @brief Destructor - restores original stdout
-     */
-    ~StdoutSuppressor() {
+  }
+
+  /**
+   * @brief Destructor - restores original stdout
+   */
+  ~StdoutSuppressor() {
 #ifdef _WIN32
-        freopen("CON", "w", stdout);
+    freopen("CON", "w", stdout);
 #else
-        freopen("/dev/tty", "w", stdout);
+    freopen("/dev/tty", "w", stdout);
 #endif
-    }
+  }
 };
 
 #endif // TEST_COMMON_H

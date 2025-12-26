@@ -1,21 +1,21 @@
 ﻿/**
  * @file fuel_test.cpp
  * @brief Unit tests for fuel efficiency tracking
- * 
+ *
  * Test Coverage:
  * - Add fuel record
  * - Load fuel records
  * - Generate fuel efficiency report
  * - Database operations
  * - Calculations
- * 
+ *
  * TEST ISOLATION RULES:
  * 1. Each test is completely INDEPENDENT
  * 2. No test depends on another test's output
  * 3. Each test has its own database (via fixture)
  * 4. Global state is reset before/after each test
  * 5. Tests can run in ANY order
- * 
+ *
  * Target: 20+ comprehensive tests
  */
 
@@ -127,6 +127,7 @@ TEST_F(CarMaintenanceTest, Fuel_Load_EmptyDatabase_ReturnsZero) {
     double distance;
     double fuel;
   };
+
   MockFuelRecord records[10];
   // Act
   int count = db_load_fuel_records(records, 10);
@@ -148,6 +149,7 @@ TEST_F(CarMaintenanceTest, Fuel_Load_AfterAdding_ReturnsCorrectCount) {
     double distance;
     double fuel;
   };
+
   MockFuelRecord records[10];
   // Act
   int count = db_load_fuel_records(records, 10);
@@ -164,14 +166,18 @@ TEST_F(CarMaintenanceTest, Fuel_Load_SmallBuffer_NoOverflow) {
   for (int i = 1; i <= 10; i++) {
     db_add_fuel_record(100.0, 5.0);
   }
+
   struct MockFuelRecord {
     int id;
     double distance;
     double fuel;
   };
+
   MockFuelRecord records[3]; // Only 3 slots
+
   // Act
   int count = db_load_fuel_records(records, 3);
+
   // Assert
   EXPECT_LE(count, 3) << "Should not exceed buffer size";
 }
@@ -327,6 +333,7 @@ TEST_F(CarMaintenanceTest, Fuel_LoadAndCalculate_VerifyData) {
     double distance;
     double fuel;
   };
+
   MockFuelRecord records[10];
   // Act
   int count = db_load_fuel_records(records, 10);
@@ -336,6 +343,7 @@ TEST_F(CarMaintenanceTest, Fuel_LoadAndCalculate_VerifyData) {
   double total_fuel = records[0].fuel + records[1].fuel;
   EXPECT_DOUBLE_EQ(total_distance, 300.0) << "Total distance should be 300";
   EXPECT_DOUBLE_EQ(total_fuel, 15.0) << "Total fuel should be 15";
+
   if (total_fuel > 0) {
     double efficiency = total_distance / total_fuel;
     EXPECT_DOUBLE_EQ(efficiency, 20.0) << "Efficiency should be 20 km/L";
@@ -359,6 +367,7 @@ TEST_F(CarMaintenanceTest, Fuel_LoadVerifyFields_Correct) {
     double distance;
     double fuel;
   };
+
   MockFuelRecord records[10];
   // Act
   int count = db_load_fuel_records(records, 10);
@@ -384,13 +393,16 @@ TEST_F(CarMaintenanceTest, Fuel_CalculateTotalDistance_Correct) {
     double distance;
     double fuel;
   };
+
   MockFuelRecord records[10];
   int count = db_load_fuel_records(records, 10);
   // Act
   double total_distance = 0.0;
+
   for (int i = 0; i < count; i++) {
     total_distance += records[i].distance;
   }
+
   // Assert
   EXPECT_DOUBLE_EQ(total_distance, 450.0) << "Total distance should be 450.0";
 }
@@ -409,13 +421,16 @@ TEST_F(CarMaintenanceTest, Fuel_CalculateTotalFuel_Correct) {
     double distance;
     double fuel;
   };
+
   MockFuelRecord records[10];
   int count = db_load_fuel_records(records, 10);
   // Act
   double total_fuel = 0.0;
+
   for (int i = 0; i < count; i++) {
     total_fuel += records[i].fuel;  // FIX: Was adding distance instead of fuel
   }
+
   // Assert
   EXPECT_DOUBLE_EQ(total_fuel, 22.5) << "Total fuel should be 22.5";
 }
@@ -434,15 +449,18 @@ TEST_F(CarMaintenanceTest, Fuel_CalculateAverageEfficiency_Correct) {
     double distance;
     double fuel;
   };
+
   MockFuelRecord records[10];
   int count = db_load_fuel_records(records, 10);
   // Act
   double total_distance = 0.0;
   double total_fuel = 0.0;
+
   for (int i = 0; i < count; i++) {
     total_distance += records[i].distance;
     total_fuel += records[i].fuel;
   }
+
   double efficiency = total_distance / total_fuel;
   // Assert
   EXPECT_DOUBLE_EQ(efficiency, 20.0) << "Average efficiency should be 20 km/L";
@@ -462,15 +480,18 @@ TEST_F(CarMaintenanceTest, Fuel_VariedEfficiency_CalculatesCorrect) {
     double distance;
     double fuel;
   };
+
   MockFuelRecord records[10];
   int count = db_load_fuel_records(records, 10);
   // Act
   double total_distance = 0.0;
   double total_fuel = 0.0;
+
   for (int i = 0; i < count; i++) {
     total_distance += records[i].distance;
     total_fuel += records[i].fuel;
   }
+
   double avg_efficiency = total_distance / total_fuel;
   // Assert
   EXPECT_DOUBLE_EQ(avg_efficiency, 20.0) << "Average should be 20 km/L";
@@ -490,18 +511,22 @@ TEST_F(CarMaintenanceTest, Fuel_FindBestEfficiency_Correct) {
     double distance;
     double fuel;
   };
+
   MockFuelRecord records[10];
   int count = db_load_fuel_records(records, 10);
   // Act
   double best_efficiency = 0.0;
+
   for (int i = 0; i < count; i++) {
     if (records[i].fuel > 0) {
       double eff = records[i].distance / records[i].fuel;
+
       if (eff > best_efficiency) {
         best_efficiency = eff;
       }
     }
   }
+
   // Assert
   EXPECT_DOUBLE_EQ(best_efficiency, 25.0) << "Best efficiency should be 25 km/L";
 }
@@ -520,18 +545,22 @@ TEST_F(CarMaintenanceTest, Fuel_FindWorstEfficiency_Correct) {
     double distance;
     double fuel;
   };
+
   MockFuelRecord records[10];
   int count = db_load_fuel_records(records, 10);
   // Act
   double worst_efficiency = 999999.0;
+
   for (int i = 0; i < count; i++) {
     if (records[i].fuel > 0) {
       double eff = records[i].distance / records[i].fuel;
+
       if (eff < worst_efficiency) {
         worst_efficiency = eff;
       }
     }
   }
+
   // Assert
   EXPECT_DOUBLE_EQ(worst_efficiency, 15.0) << "Worst efficiency should be 15 km/L";
 }
@@ -548,6 +577,7 @@ TEST_F(CarMaintenanceTest, Fuel_HighPrecisionValues_Preserved) {
     double distance;
     double fuel;
   };
+
   MockFuelRecord records[10];
   // Act
   int count = db_load_fuel_records(records, 10);
@@ -586,19 +616,23 @@ TEST_F(CarMaintenanceTest, Fuel_CountAboveThreshold_Correct) {
     double distance;
     double fuel;
   };
+
   MockFuelRecord records[10];
   int count = db_load_fuel_records(records, 10);
   // Act
   int above_threshold = 0;
   double threshold = 22.0;
+
   for (int i = 0; i < count; i++) {
     if (records[i].fuel > 0) {
       double eff = records[i].distance / records[i].fuel;
+
       if (eff > threshold) {
         above_threshold++;
       }
     }
   }
+
   // Assert
   EXPECT_EQ(above_threshold, 2) << "2 records above 22 km/L threshold";
 }
@@ -677,15 +711,12 @@ TEST_F(CarMaintenanceTest, Fuel_AddFuelRecord_WithStdinRedirection_Succeeds) {
   // Arrange - Load existing records first to populate fuelRecords array
   db_add_fuel_record(100.0, 5.0);
   load_fuel_records_from_file();
-  
   // Simulate user input for add_fuel_record: distance and fuel
   simulateUserInput("150.5\n7.25\n");
-  
   // Act - Suppress stdout to avoid console clutter
   testing::internal::CaptureStdout();
   add_fuel_record();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert - Should contain success message
   EXPECT_TRUE(output.find("Fuel record added successfully") != std::string::npos ||
               output.find("added") != std::string::npos)
@@ -699,12 +730,10 @@ TEST_F(CarMaintenanceTest, Fuel_AddFuelRecord_WithStdinRedirection_Succeeds) {
 TEST_F(CarMaintenanceTest, Fuel_AddFuelRecord_ZeroValues_Succeeds) {
   // Arrange
   simulateUserInput("0.0\n0.0\n");
-  
   // Act
   testing::internal::CaptureStdout();
   add_fuel_record();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("Fuel record added successfully") != std::string::npos ||
               output.find("added") != std::string::npos)
@@ -719,18 +748,15 @@ TEST_F(CarMaintenanceTest, Fuel_AddFuelRecord_DatabaseClosed_HandlesGracefully) 
   // Arrange - Close database to force failure
   close_database();
   simulateUserInput("100.0\n5.0\n");
-  
   // Act
   testing::internal::CaptureStdout();
   add_fuel_record();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert - Should show failure message or handle gracefully
   // The function returns early if db_add_fuel_record returns < 0
   EXPECT_TRUE(output.find("Failed to add fuel record") != std::string::npos ||
               output.length() > 0)
       << "add_fuel_record should handle database failure";
-  
   // Restore database for cleanup
   init_database(test_db_name.c_str());
 }
@@ -745,12 +771,10 @@ TEST_F(CarMaintenanceTest, Fuel_GenerateReport_WithRecords_ShowsReport) {
   db_add_fuel_record(200.0, 10.0);  // 20 km/L
   db_add_fuel_record(150.0, 7.5);   // 20 km/L
   load_fuel_records_from_file();
-  
   // Act
   testing::internal::CaptureStdout();
   generate_fuel_efficiency_report();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("Fuel Efficiency Report") != std::string::npos)
       << "Report header should be present";
@@ -769,12 +793,10 @@ TEST_F(CarMaintenanceTest, Fuel_GenerateReport_WithRecords_ShowsReport) {
 TEST_F(CarMaintenanceTest, Fuel_GenerateReport_NoRecords_ShowsEmptyMessage) {
   // Arrange - Ensure no records loaded
   secure_clear_fuel_records();
-  
   // Act
   testing::internal::CaptureStdout();
   generate_fuel_efficiency_report();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("No fuel records available") != std::string::npos)
       << "Should show no records message";
@@ -791,10 +813,8 @@ TEST_F(CarMaintenanceTest, Fuel_LoadFromFile_MultipleRecords_SetsMaxId) {
   db_add_fuel_record(300.0, 15.0);
   db_add_fuel_record(400.0, 20.0);
   db_add_fuel_record(500.0, 25.0);
-  
   // Act - Load and process records
   load_fuel_records_from_file();
-  
   // Assert
   SUCCEED() << "load_fuel_records_from_file processed multiple records with maxId tracking";
 }
@@ -809,15 +829,12 @@ TEST_F(CarMaintenanceTest, Fuel_AddThenReport_FullWorkflow) {
   testing::internal::CaptureStdout();
   add_fuel_record();
   testing::internal::GetCapturedStdout();
-  
   // Load records
   load_fuel_records_from_file();
-  
   // Generate report
   testing::internal::CaptureStdout();
   generate_fuel_efficiency_report();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("Fuel Efficiency Report") != std::string::npos)
       << "Report should be generated after adding record";
@@ -831,10 +848,8 @@ TEST_F(CarMaintenanceTest, Fuel_SaveToFile_DeprecatedNoCrash) {
   // Arrange - Add some records first
   db_add_fuel_record(100.0, 5.0);
   load_fuel_records_from_file();
-  
   // Act
   save_fuel_records_to_file();
-  
   // Assert
   SUCCEED() << "save_fuel_records_to_file (deprecated) completed";
 }
@@ -846,12 +861,10 @@ TEST_F(CarMaintenanceTest, Fuel_SaveToFile_DeprecatedNoCrash) {
 TEST_F(CarMaintenanceTest, Fuel_AddFuelRecord_LargeDecimalValues_Succeeds) {
   // Arrange
   simulateUserInput("12345.6789\n987.654\n");
-  
   // Act
   testing::internal::CaptureStdout();
   add_fuel_record();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("Fuel record added successfully") != std::string::npos ||
               output.find("added") != std::string::npos)
@@ -868,19 +881,16 @@ TEST_F(CarMaintenanceTest, Fuel_AddFuelRecord_Sequential_AllSucceed) {
   testing::internal::CaptureStdout();
   add_fuel_record();
   std::string output1 = testing::internal::GetCapturedStdout();
-  
   // Add second record
   simulateUserInput("200.0\n10.0\n");
   testing::internal::CaptureStdout();
   add_fuel_record();
   std::string output2 = testing::internal::GetCapturedStdout();
-  
   // Add third record
   simulateUserInput("150.0\n7.5\n");
   testing::internal::CaptureStdout();
   add_fuel_record();
   std::string output3 = testing::internal::GetCapturedStdout();
-  
   // Assert all succeeded
   EXPECT_TRUE(output1.find("added") != std::string::npos);
   EXPECT_TRUE(output2.find("added") != std::string::npos);
@@ -895,12 +905,10 @@ TEST_F(CarMaintenanceTest, Fuel_GenerateReport_SingleRecord_ShowsReport) {
   // Arrange
   db_add_fuel_record(100.0, 5.0);
   load_fuel_records_from_file();
-  
   // Act
   testing::internal::CaptureStdout();
   generate_fuel_efficiency_report();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("Total Distance: 100.00") != std::string::npos)
       << "Should show 100 km distance";
@@ -918,18 +926,14 @@ TEST_F(CarMaintenanceTest, Fuel_LoadClearLoad_StateResetCorrect) {
   // Arrange - Add and load
   db_add_fuel_record(100.0, 5.0);
   load_fuel_records_from_file();
-  
   // Act - Clear state
   secure_clear_fuel_records();
-  
   // Load again
   load_fuel_records_from_file();
-  
   // Generate report to verify state
   testing::internal::CaptureStdout();
   generate_fuel_efficiency_report();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert - Should show data after reload
   EXPECT_TRUE(output.find("Fuel Efficiency Report") != std::string::npos ||
               output.find("Total Distance") != std::string::npos)

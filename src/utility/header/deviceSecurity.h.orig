@@ -37,35 +37,35 @@ extern "C" {
  * @brief Device information structure
  */
 typedef struct {
-    char device_fingerprint[MAX_DEVICE_FINGERPRINT_SIZE];  ///< Unique device fingerprint
-    char hardware_id[MAX_HARDWARE_ID_SIZE];               ///< Hardware identifier
-    char os_version[MAX_VERSION_STRING_SIZE];             ///< Operating system version
-    char cpu_arch[MAX_VERSION_STRING_SIZE];               ///< CPU architecture
-    uint64_t memory_size;                                  ///< Total system memory
-    bool is_authorized;                                    ///< Device authorization status
+  char device_fingerprint[MAX_DEVICE_FINGERPRINT_SIZE];  ///< Unique device fingerprint
+  char hardware_id[MAX_HARDWARE_ID_SIZE];               ///< Hardware identifier
+  char os_version[MAX_VERSION_STRING_SIZE];             ///< Operating system version
+  char cpu_arch[MAX_VERSION_STRING_SIZE];               ///< CPU architecture
+  uint64_t memory_size;                                  ///< Total system memory
+  bool is_authorized;                                    ///< Device authorization status
 } DeviceInfo;
 
 /**
  * @brief Version information structure
  */
 typedef struct {
-    uint8_t major;     ///< Major version number
-    uint8_t minor;     ///< Minor version number  
-    uint8_t patch;     ///< Patch version number
-    char version_string[MAX_VERSION_STRING_SIZE];  ///< Full version string
-    bool is_supported; ///< Version support status
+  uint8_t major;     ///< Major version number
+  uint8_t minor;     ///< Minor version number
+  uint8_t patch;     ///< Patch version number
+  char version_string[MAX_VERSION_STRING_SIZE];  ///< Full version string
+  bool is_supported; ///< Version support status
 } VersionInfo;
 
 /**
  * @brief Session information for secure transmission
  */
 typedef struct {
-    char session_id[65];           ///< Session identifier (hex string)
-    uint8_t session_key[32];       ///< AES-256 session key
-    uint8_t session_hmac_key[32];  ///< HMAC key for integrity
-    uint64_t session_start_time;   ///< Session creation timestamp
-    uint64_t session_expire_time;  ///< Session expiration timestamp
-    bool is_active;                ///< Session active status
+  char session_id[65];           ///< Session identifier (hex string)
+  uint8_t session_key[32];       ///< AES-256 session key
+  uint8_t session_hmac_key[32];  ///< HMAC key for integrity
+  uint64_t session_start_time;   ///< Session creation timestamp
+  uint64_t session_expire_time;  ///< Session expiration timestamp
+  bool is_active;                ///< Session active status
 } SessionInfo;
 
 // Device Security Functions
@@ -152,8 +152,8 @@ bool terminate_session(SessionInfo* session_info);
  * @return True if successful, false on error
  */
 bool encrypt_transmission_payload(const SessionInfo* session_info,
-                                 const uint8_t* plaintext, size_t plaintext_len,
-                                 uint8_t* ciphertext, size_t* ciphertext_len);
+                                  const uint8_t *plaintext, size_t plaintext_len,
+                                  uint8_t *ciphertext, size_t *ciphertext_len);
 
 /**
  * @brief Decrypt payload from secure transmission
@@ -165,8 +165,8 @@ bool encrypt_transmission_payload(const SessionInfo* session_info,
  * @return True if successful, false on error
  */
 bool decrypt_transmission_payload(const SessionInfo* session_info,
-                                 const uint8_t* ciphertext, size_t ciphertext_len,
-                                 uint8_t* plaintext, size_t* plaintext_len);
+                                  const uint8_t *ciphertext, size_t ciphertext_len,
+                                  uint8_t *plaintext, size_t *plaintext_len);
 
 /**
  * @brief Generate HMAC for data integrity verification
@@ -177,8 +177,8 @@ bool decrypt_transmission_payload(const SessionInfo* session_info,
  * @return True if successful, false on error
  */
 bool generate_transmission_hmac(const SessionInfo* session_info,
-                               const uint8_t* data, size_t data_len,
-                               uint8_t* hmac);
+                                const uint8_t *data, size_t data_len,
+                                uint8_t *hmac);
 
 /**
  * @brief Verify HMAC for data integrity
@@ -189,8 +189,8 @@ bool generate_transmission_hmac(const SessionInfo* session_info,
  * @return True if HMAC is valid, false if invalid
  */
 bool verify_transmission_hmac(const SessionInfo* session_info,
-                             const uint8_t* data, size_t data_len,
-                             const uint8_t* expected_hmac);
+                              const uint8_t *data, size_t data_len,
+                              const uint8_t *expected_hmac);
 
 /**
  * @brief Clean up device security resources
@@ -199,6 +199,7 @@ void device_security_cleanup();
 
 #ifdef __cplusplus
 }
+
 #endif
 
 #endif // DEVICE_SECURITY_H

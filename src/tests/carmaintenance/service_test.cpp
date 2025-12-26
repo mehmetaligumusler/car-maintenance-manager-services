@@ -1468,33 +1468,30 @@ TEST_F(CarMaintenanceTest, DeleteService_MiddleElement_CausesArrayShift) {
   ServiceInput input1 = {"2024-01-01", "First", "Shop1", 10.0};
   ServiceInput input2 = {"2024-02-01", "Second", "Shop2", 20.0};
   ServiceInput input3 = {"2024-03-01", "Third", "Shop3", 30.0};
-  
   ServiceResult r1 = log_service_from_input(&input1);
   ServiceResult r2 = log_service_from_input(&input2);
   ServiceResult r3 = log_service_from_input(&input3);
-  
   ASSERT_EQ(r1.status, SERVICE_SUCCESS);
   ASSERT_EQ(r2.status, SERVICE_SUCCESS);
   ASSERT_EQ(r3.status, SERVICE_SUCCESS);
-  
   // Act - Delete middle one (second)
   ServiceDeleteInput deleteInput = {r2.service_id};
   ServiceResult deleteResult = delete_service_from_input(&deleteInput);
-  
   // Assert
   EXPECT_EQ(deleteResult.status, SERVICE_SUCCESS);
-  
   // Verify remaining services
   TestServiceEntry services[10];
   int count = db_load_services(services, 10);
   EXPECT_EQ(count, 2) << "Should have 2 services remaining";
-  
   // Verify first and third remain
   bool foundFirst = false, foundThird = false;
+
   for (int i = 0; i < count; i++) {
     if (services[i].id == r1.service_id) foundFirst = true;
+
     if (services[i].id == r3.service_id) foundThird = true;
   }
+
   EXPECT_TRUE(foundFirst) << "First service should remain";
   EXPECT_TRUE(foundThird) << "Third service should remain";
 }
@@ -1509,24 +1506,19 @@ TEST_F(CarMaintenanceTest, DeleteService_FirstElement_ShiftsAll) {
   ServiceInput input2 = {"2024-02-01", "Second", "Shop2", 20.0};
   ServiceInput input3 = {"2024-03-01", "Third", "Shop3", 30.0};
   ServiceInput input4 = {"2024-04-01", "Fourth", "Shop4", 40.0};
-  
   ServiceResult r1 = log_service_from_input(&input1);
   ServiceResult r2 = log_service_from_input(&input2);
   ServiceResult r3 = log_service_from_input(&input3);
   ServiceResult r4 = log_service_from_input(&input4);
-  
   ASSERT_EQ(r1.status, SERVICE_SUCCESS);
   ASSERT_EQ(r2.status, SERVICE_SUCCESS);
   ASSERT_EQ(r3.status, SERVICE_SUCCESS);
   ASSERT_EQ(r4.status, SERVICE_SUCCESS);
-  
   // Act - Delete first
   ServiceDeleteInput deleteInput = {r1.service_id};
   ServiceResult deleteResult = delete_service_from_input(&deleteInput);
-  
   // Assert
   EXPECT_EQ(deleteResult.status, SERVICE_SUCCESS);
-  
   TestServiceEntry services[10];
   int count = db_load_services(services, 10);
   EXPECT_EQ(count, 3) << "Should have 3 services remaining";
@@ -1539,6 +1531,7 @@ TEST_F(CarMaintenanceTest, DeleteService_FirstElement_ShiftsAll) {
 TEST_F(CarMaintenanceTest, DeleteService_AllElements_OneByOne) {
   // Arrange - Add services
   std::vector<int> ids;
+
   for (int i = 0; i < 5; i++) {
     char date[15], type[20], provider[20];
     snprintf(date, sizeof(date), "2024-%02d-01", i + 1);
@@ -1549,7 +1542,7 @@ TEST_F(CarMaintenanceTest, DeleteService_AllElements_OneByOne) {
     ASSERT_EQ(result.status, SERVICE_SUCCESS);
     ids.push_back(result.service_id);
   }
-  
+
   // Act - Delete all in reverse order (not from end)
   for (size_t i = 0; i < ids.size(); i++) {
     ServiceDeleteInput deleteInput = {ids[i]};
@@ -1574,11 +1567,9 @@ TEST_F(CarMaintenanceTest, DeleteService_AllElements_OneByOne) {
 TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_EmptyDate_ShowsError) {
   // Simulate empty date input (just a newline)
   simulateUserInput("\n");
-  
   testing::internal::CaptureStdout();
   log_service();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("Invalid service date") != std::string::npos)
       << "Should show error for empty date";
 }
@@ -1590,11 +1581,9 @@ TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_EmptyDate_ShowsError) {
 TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_EmptyType_ShowsError) {
   // Date, then empty type
   simulateUserInput("2024-01-01\n\n");
-  
   testing::internal::CaptureStdout();
   log_service();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("Invalid service type") != std::string::npos)
       << "Should show error for empty type";
 }
@@ -1606,11 +1595,9 @@ TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_EmptyType_ShowsError) {
 TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_EmptyProvider_ShowsError) {
   // Date, Type, then empty provider
   simulateUserInput("2024-01-01\nRepair\n\n");
-  
   testing::internal::CaptureStdout();
   log_service();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("Invalid service provider") != std::string::npos)
       << "Should show error for empty provider";
 }
@@ -1622,11 +1609,9 @@ TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_EmptyProvider_ShowsError)
 TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_EmptyCost_ShowsError) {
   // Date, Type, Provider, then empty cost
   simulateUserInput("2024-01-01\nRepair\nMechanic\n\n");
-  
   testing::internal::CaptureStdout();
   log_service();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("Invalid service cost") != std::string::npos)
       << "Should show error for empty cost";
 }
@@ -1638,11 +1623,9 @@ TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_EmptyCost_ShowsError) {
 TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_InvalidCostFormat_ShowsError) {
   // Date, Type, Provider, then letters for cost
   simulateUserInput("2024-01-01\nRepair\nMechanic\nNotAMoney\n");
-  
   testing::internal::CaptureStdout();
   log_service();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("Invalid service cost") != std::string::npos)
       << "Should show error for alphanumeric cost";
 }
@@ -1654,11 +1637,9 @@ TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_InvalidCostFormat_ShowsEr
 TEST_F(CarMaintenanceTest, ServiceConsoleIO_LogService_CostWithGarbage_ShowsError) {
   // Date, Type, Provider, then cost with letters at end
   simulateUserInput("2024-01-01\nRepair\nMechanic\n100abc\n");
-  
   testing::internal::CaptureStdout();
   log_service();
   std::string output = testing::internal::GetCapturedStdout();
-  
   EXPECT_TRUE(output.find("Invalid service cost") != std::string::npos)
       << "Should show error for cost with trailing garbage";
 }
@@ -1679,22 +1660,18 @@ TEST_F(CarMaintenanceTest, Service_ListFull_ReturnsError) {
     char date[15];
     snprintf(date, sizeof(date), "2024-01-%02d", (i % 30) + 1);
     ServiceInput input = {date, "Type", "Provider", 10.0};
-    
     // Silence output during bulk add
     testing::internal::CaptureStdout();
     ServiceResult result = log_service_from_input(&input);
     std::string out = testing::internal::GetCapturedStdout();
-    
     EXPECT_EQ(result.status, SERVICE_SUCCESS) << "Should succeed adding service " << i;
   }
-  
+
   // Act - Try to add 101st service
   ServiceInput overflowInput = {"2024-12-31", "Overflow", "OverflowShop", 99.9};
-  
   testing::internal::CaptureStdout(); // Capture secure log output
   ServiceResult result = log_service_from_input(&overflowInput);
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_EQ(result.status, SERVICE_FULL);
   EXPECT_NE(std::string(result.error_msg).find("full"), std::string::npos);
@@ -1710,14 +1687,12 @@ TEST_F(CarMaintenanceTest, ServiceConsoleIO_ListFull_ShowsError) {
     ServiceInput input = {"2024-01-01", "Fill", "Fill", 1.0};
     log_service_from_input(&input);
   }
-  
+
   // Act - Try to add via console
   simulateUserInput("2025-01-01\nNewType\nNewShop\n50.0\n");
-  
   testing::internal::CaptureStdout();
   log_service();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("history is full") != std::string::npos)
       << "Should show full history error message";
@@ -1735,17 +1710,14 @@ TEST_F(CarMaintenanceTest, Service_LogService_DatabaseClosed_HandlesGracefully) 
   // Arrange - Close database to force failure
   close_database();
   simulateUserInput("2024-12-15\nOilChange\nTestShop\n50.0\n");
-  
   // Act
   testing::internal::CaptureStdout();
   log_service();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert - Should show failure message or handle gracefully
   EXPECT_TRUE(output.find("Failed to add service") != std::string::npos ||
               output.length() > 0)
       << "log_service should handle database failure";
-  
   // Restore database for cleanup
   init_database(test_db_name.c_str());
 }
@@ -1758,15 +1730,12 @@ TEST_F(CarMaintenanceTest, Service_EditService_NotFound_ShowsError) {
   // Arrange - Add a service but search for different ID
   db_add_service("2024-12-15", "Test", "Shop", 50.0);
   load_service_history();
-  
   // Enter non-existent ID, then fake edit data
   simulateUserInput("99999\nNewType\nNewProvider\n100.0\n");
-  
   // Act
   testing::internal::CaptureStdout();
   edit_service_entry();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("not found") != std::string::npos)
       << "Should show service not found message";
@@ -1780,17 +1749,14 @@ TEST_F(CarMaintenanceTest, Service_EditService_ValidId_Succeeds) {
   // Arrange - Add a service
   int id = db_add_service("2024-12-15", "Original", "OldShop", 50.0);
   load_service_history();
-  
   // Enter the actual ID and new data
   char input[100];
   snprintf(input, sizeof(input), "%d\nUpdatedType\nNewShop\n99.99\n", id);
   simulateUserInput(input);
-  
   // Act
   testing::internal::CaptureStdout();
   edit_service_entry();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("updated successfully") != std::string::npos)
       << "Should show success message for valid edit";
@@ -1804,16 +1770,13 @@ TEST_F(CarMaintenanceTest, Service_DeleteService_NotInMemory_HandlesGracefully) 
   // Arrange - Add to DB but don't load to memory
   int id = db_add_service("2024-12-15", "Test", "Shop", 50.0);
   // Don't call load_service_history() - memory is empty
-  
   char input[32];
   snprintf(input, sizeof(input), "%d\n", id);
   simulateUserInput(input);
-  
   // Act
   testing::internal::CaptureStdout();
   delete_service_entry();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert - Should handle gracefully (delete from DB but not find in memory)
   EXPECT_TRUE(output.find("deleted successfully") != std::string::npos ||
               output.length() > 0)
@@ -1830,21 +1793,17 @@ TEST_F(CarMaintenanceTest, Service_DeleteService_MiddleElement_ShiftsArray) {
   int middleId = db_add_service("2024-02-01", "Middle", "Shop2", 20.0);
   db_add_service("2024-03-01", "Third", "Shop3", 30.0);
   load_service_history();
-  
   // Delete the middle one
   char input[32];
   snprintf(input, sizeof(input), "%d\n", middleId);
   simulateUserInput(input);
-  
   // Act
   testing::internal::CaptureStdout();
   delete_service_entry();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("deleted successfully") != std::string::npos)
       << "Middle service should be deleted successfully";
-  
   // Verify DB now has 2 entries
   TestServiceEntry services[10];
   int count = db_load_services(services, 10);
@@ -1859,20 +1818,16 @@ TEST_F(CarMaintenanceTest, Service_DeleteService_SingleEntry_Succeeds) {
   // Arrange - Add single service
   int id = db_add_service("2024-12-15", "OnlyOne", "SingleShop", 75.0);
   load_service_history();
-  
   char input[32];
   snprintf(input, sizeof(input), "%d\n", id);
   simulateUserInput(input);
-  
   // Act
   testing::internal::CaptureStdout();
   delete_service_entry();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("deleted successfully") != std::string::npos)
       << "Single service deletion should succeed";
-  
   // Verify DB is empty
   TestServiceEntry services[10];
   int count = db_load_services(services, 10);
@@ -1886,12 +1841,10 @@ TEST_F(CarMaintenanceTest, Service_DeleteService_SingleEntry_Succeeds) {
 TEST_F(CarMaintenanceTest, Service_LogService_LongType_Truncates) {
   // Arrange - Type longer than 19 characters to trigger truncation
   simulateUserInput("2024-12-15\nVeryLongServiceTypeName123\nShop\n50.0\n");
-  
   // Act
   testing::internal::CaptureStdout();
   log_service();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert - Should succeed with truncation
   EXPECT_TRUE(output.find("logged successfully") != std::string::npos)
       << "Long type should be truncated and accepted";
@@ -1904,12 +1857,10 @@ TEST_F(CarMaintenanceTest, Service_LogService_LongType_Truncates) {
 TEST_F(CarMaintenanceTest, Service_LogService_LongProvider_Truncates) {
   // Arrange - Provider longer than 19 characters
   simulateUserInput("2024-12-15\nOilChange\nVeryLongProviderNameHere123\n50.0\n");
-  
   // Act
   testing::internal::CaptureStdout();
   log_service();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("logged successfully") != std::string::npos)
       << "Long provider should be truncated and accepted";
@@ -1922,12 +1873,10 @@ TEST_F(CarMaintenanceTest, Service_LogService_LongProvider_Truncates) {
 TEST_F(CarMaintenanceTest, Service_LogService_InvalidCostFormat_ShowsError) {
   // Arrange - Invalid cost format (text instead of number)
   simulateUserInput("2024-12-15\nOilChange\nTestShop\nabc123\n");
-  
   // Act
   testing::internal::CaptureStdout();
   log_service();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("Invalid service cost") != std::string::npos)
       << "Invalid cost format should show error";
@@ -1941,25 +1890,20 @@ TEST_F(CarMaintenanceTest, Service_DeleteService_DatabaseClosed_HandlesGracefull
   // Arrange - Add service first
   int id = db_add_service("2024-12-15", "Test", "Shop", 50.0);
   load_service_history();
-  
   // Close database to force failure
   close_database();
-  
   char input[32];
   snprintf(input, sizeof(input), "%d\n", id);
   simulateUserInput(input);
-  
   // Act
   testing::internal::CaptureStdout();
   delete_service_entry();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert - Should show failure message
   EXPECT_TRUE(output.find("not found") != std::string::npos ||
               output.find("failed") != std::string::npos ||
               output.length() > 0)
       << "delete_service_entry should handle database failure";
-  
   // Restore database for cleanup
   init_database(test_db_name.c_str());
 }
@@ -1972,25 +1916,20 @@ TEST_F(CarMaintenanceTest, Service_EditService_DatabaseClosed_HandlesGracefully)
   // Arrange - Add service and load
   int id = db_add_service("2024-12-15", "Test", "Shop", 50.0);
   load_service_history();
-  
   // Close database to force update failure
   close_database();
-  
   char input[100];
   snprintf(input, sizeof(input), "%d\nNewType\nNewProvider\n100.0\n", id);
   simulateUserInput(input);
-  
   // Act
   testing::internal::CaptureStdout();
   edit_service_entry();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert - Should show failure message
   EXPECT_TRUE(output.find("Failed to update") != std::string::npos ||
               output.find("not found") != std::string::npos ||
               output.length() > 0)
       << "edit_service_entry should handle database failure";
-  
   // Restore database for cleanup
   init_database(test_db_name.c_str());
 }
@@ -2002,10 +1941,8 @@ TEST_F(CarMaintenanceTest, Service_EditService_DatabaseClosed_HandlesGracefully)
 TEST_F(CarMaintenanceTest, Service_LogServiceWithData_ValidData_Succeeds) {
   // Act
   int result = log_service_with_data("2024-12-15", "TestType", "TestProvider", 99.99);
-  
   // Assert
   EXPECT_EQ(result, SERVICE_SUCCESS) << "log_service_with_data should succeed with valid data";
-  
   // Verify in database
   TestServiceEntry services[10];
   int count = db_load_services(services, 10);
@@ -2022,21 +1959,17 @@ TEST_F(CarMaintenanceTest, Service_DeleteService_FirstElement_ShiftsCorrectly) {
   db_add_service("2024-02-01", "Second", "Shop2", 20.0);
   db_add_service("2024-03-01", "Third", "Shop3", 30.0);
   load_service_history();
-  
   // Delete the first one
   char input[32];
   snprintf(input, sizeof(input), "%d\n", firstId);
   simulateUserInput(input);
-  
   // Act
   testing::internal::CaptureStdout();
   delete_service_entry();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("deleted successfully") != std::string::npos)
       << "First service should be deleted successfully";
-  
   // Verify 2 remaining
   TestServiceEntry services[10];
   int count = db_load_services(services, 10);
@@ -2053,21 +1986,17 @@ TEST_F(CarMaintenanceTest, Service_DeleteService_LastElement_NoShift) {
   db_add_service("2024-02-01", "Second", "Shop2", 20.0);
   int lastId = db_add_service("2024-03-01", "Third", "Shop3", 30.0);
   load_service_history();
-  
   // Delete the last one
   char input[32];
   snprintf(input, sizeof(input), "%d\n", lastId);
   simulateUserInput(input);
-  
   // Act
   testing::internal::CaptureStdout();
   delete_service_entry();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("deleted successfully") != std::string::npos)
       << "Last service should be deleted successfully";
-  
   // Verify 2 remaining
   TestServiceEntry services[10];
   int count = db_load_services(services, 10);
@@ -2081,16 +2010,13 @@ TEST_F(CarMaintenanceTest, Service_DeleteService_LastElement_NoShift) {
 TEST_F(CarMaintenanceTest, Service_LogService_FullValidPath_Succeeds) {
   // Arrange
   simulateUserInput("2024-12-25\nHolidayService\nXmasShop\n199.99\n");
-  
   // Act
   testing::internal::CaptureStdout();
   log_service();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("logged successfully") != std::string::npos)
       << "Complete valid input should succeed";
-  
   // Verify in database
   TestServiceEntry services[10];
   int count = db_load_services(services, 10);

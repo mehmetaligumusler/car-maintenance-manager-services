@@ -131,6 +131,7 @@ TEST_F(CarMaintenanceTest, Component_Load_EmptyDatabase_ReturnsZero) {
     char name[50];
     char status[20];
   };
+
   MockComponent components[10];
   // Act
   int count = db_load_components(components, 10);
@@ -152,6 +153,7 @@ TEST_F(CarMaintenanceTest, Component_Load_AfterAdding_ReturnsCorrectCount) {
     char name[50];
     char status[20];
   };
+
   MockComponent components[10];
   // Act
   int count = db_load_components(components, 10);
@@ -187,14 +189,18 @@ TEST_F(CarMaintenanceTest, Component_Load_SmallBuffer_NoOverflow) {
     sprintf(name, "Component%d", i);
     db_add_component(name, "Status");
   }
+
   struct MockComponent {
     int id;
     char name[50];
     char status[20];
   };
+
   MockComponent components[3]; // Only 3 slots
+
   // Act
   int count = db_load_components(components, 3);
+
   // Assert
   EXPECT_LE(count, 3) << "Should not exceed buffer size";
 }
@@ -360,6 +366,7 @@ TEST_F(CarMaintenanceTest, Component_LoadVerifyFields_Correct) {
     char name[50];
     char status[20];
   };
+
   MockComponent components[10];
   // Act
   int count = db_load_components(components, 10);
@@ -416,6 +423,7 @@ TEST_F(CarMaintenanceTest, Component_ComplexOperations_FinalStateCorrect) {
     char name[50];
     char status[20];
   };
+
   MockComponent components[10];
   // Act
   int count = db_load_components(components, 10);
@@ -504,16 +512,21 @@ TEST_F(CarMaintenanceTest, Component_LoadVerifyUniqueIds_AllUnique) {
     sprintf(name, "Part%d", i);
     db_add_component(name, "Good");
   }
+
   struct MockComponent {
     int id;
     char name[50];
     char status[20];
   };
+
   MockComponent components[20];
+
   // Act
   int count = db_load_components(components, 20);
+
   // Assert
   ASSERT_EQ(count, 10);
+
   for (int i = 0; i < count; i++) {
     for (int j = i + 1; j < count; j++) {
       EXPECT_NE(components[i].id, components[j].id) << "IDs must be unique";
@@ -554,14 +567,18 @@ TEST_F(CarMaintenanceTest, Component_AddManyLoadFew_ReturnsCorrectCount) {
     sprintf(name, "Comp%d", i);
     db_add_component(name, "Active");
   }
+
   struct MockComponent {
     int id;
     char name[50];
     char status[20];
   };
+
   MockComponent components[5]; // Only load 5
+
   // Act
   int count = db_load_components(components, 5);
+
   // Assert
   EXPECT_EQ(count, 5) << "Should return only buffer size";
 }
@@ -685,7 +702,7 @@ TEST_F(CarMaintenanceTest, Component_ViewEmpty_DisplaysNoComponents) {
   // Assert - Should show "No components available" message
   EXPECT_TRUE(output.find("No components") != std::string::npos ||
               output.find("no components") != std::string::npos)
-    << "Should display no components message";
+      << "Should display no components message";
 }
 
 /**
@@ -716,21 +733,19 @@ TEST_F(CarMaintenanceTest, Component_AddViaConsole_Multiple) {
   // Arrange & Act - Add first component
   simulateUserInput("Part1\nGood\n");
   add_component_status();
-  
   // Add second component
   simulateUserInput("Part2\nFair\n");
   add_component_status();
-  
   // Add third component
   simulateUserInput("Part3\nPoor\n");
   add_component_status();
-  
   // Assert - Verify components were added
   struct MockComponent {
     int id;
     char name[50];
     char status[20];
   };
+
   MockComponent components[10];
   int count = db_load_components(components, 10);
   EXPECT_EQ(count, 3) << "Should have 3 components";
@@ -744,19 +759,16 @@ TEST_F(CarMaintenanceTest, Component_FullWorkflow_AddUpdateView) {
   // Add component
   simulateUserInput("Workflow\nInitial\n");
   add_component_status();
-  
   // Update component
   simulateUserInput("Workflow\nUpdated\n");
   update_component_status();
-  
   // View components
   testing::internal::CaptureStdout();
   view_component_status();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert
   EXPECT_TRUE(output.find("Workflow") != std::string::npos)
-    << "Should display the added component";
+      << "Should display the added component";
 }
 
 /**
@@ -767,20 +779,17 @@ TEST_F(CarMaintenanceTest, Component_DeleteThenView_ShowsEmpty) {
   // Arrange - Add a component
   db_add_component("ToDelete", "Good");
   load_components_from_file();
-  
   // Delete the component
   simulateUserInput("ToDelete\n");
   delete_component_status();
-  
   // View - should show no components (or not show the deleted one)
   testing::internal::CaptureStdout();
   view_component_status();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert - "ToDelete" should not appear or list should be empty
   EXPECT_TRUE(output.find("ToDelete") == std::string::npos ||
               output.find("No components") != std::string::npos)
-    << "Deleted component should not appear";
+      << "Deleted component should not appear";
 }
 
 // ============================================================================
@@ -797,7 +806,6 @@ TEST_F(CarMaintenanceTest, Component_Delete_MiddleElement_ShiftsArray) {
   db_add_component("Middle", "Fair");
   db_add_component("Last", "Excellent");
   load_components_from_file();
-  
   // Verify 3 components loaded
   testing::internal::CaptureStdout();
   view_component_status();
@@ -805,11 +813,9 @@ TEST_F(CarMaintenanceTest, Component_Delete_MiddleElement_ShiftsArray) {
   EXPECT_TRUE(before.find("First") != std::string::npos);
   EXPECT_TRUE(before.find("Middle") != std::string::npos);
   EXPECT_TRUE(before.find("Last") != std::string::npos);
-  
   // Act - Delete middle component
   simulateUserInput("Middle\n");
   delete_component_status();
-  
   // Assert - View remaining components
   testing::internal::CaptureStdout();
   view_component_status();
@@ -830,11 +836,9 @@ TEST_F(CarMaintenanceTest, Component_Delete_FirstElement_ShiftsAll) {
   db_add_component("C_Third", "Status3");
   db_add_component("D_Fourth", "Status4");
   load_components_from_file();
-  
   // Act - Delete first
   simulateUserInput("A_First\n");
   delete_component_status();
-  
   // Assert
   testing::internal::CaptureStdout();
   view_component_status();
@@ -855,7 +859,6 @@ TEST_F(CarMaintenanceTest, Component_Delete_AllOneByOne_AllRemoved) {
   db_add_component("Del2", "Status");
   db_add_component("Del3", "Status");
   load_components_from_file();
-  
   // Act - Delete all one by one
   simulateUserInput("Del1\n");
   delete_component_status();
@@ -863,13 +866,12 @@ TEST_F(CarMaintenanceTest, Component_Delete_AllOneByOne_AllRemoved) {
   delete_component_status();
   simulateUserInput("Del3\n");
   delete_component_status();
-  
   // Assert - Should show no components
   testing::internal::CaptureStdout();
   view_component_status();
   std::string output = testing::internal::GetCapturedStdout();
   EXPECT_TRUE(output.find("No components") != std::string::npos)
-    << "All components should be deleted";
+      << "All components should be deleted";
 }
 
 /**
@@ -880,17 +882,15 @@ TEST_F(CarMaintenanceTest, Component_Update_InMemory_ChangesStatus) {
   // Arrange - Add and load component
   db_add_component("UpdateMe", "Initial");
   load_components_from_file();
-  
   // Act - Update the component
   simulateUserInput("UpdateMe\nNew_Status\n");
   update_component_status();
-  
   // Assert - Check in view
   testing::internal::CaptureStdout();
   view_component_status();
   std::string output = testing::internal::GetCapturedStdout();
   EXPECT_TRUE(output.find("New_Status") != std::string::npos)
-    << "Updated status should appear";
+      << "Updated status should appear";
 }
 
 /**
@@ -903,11 +903,9 @@ TEST_F(CarMaintenanceTest, Component_Update_MultipleComponents_FindsCorrectOne) 
   db_add_component("Target2", "Old2");
   db_add_component("Target3", "Old3");
   load_components_from_file();
-  
   // Act - Update middle one
   simulateUserInput("Target2\nUpdated2\n");
   update_component_status();
-  
   // Assert
   testing::internal::CaptureStdout();
   view_component_status();
@@ -925,17 +923,15 @@ TEST_F(CarMaintenanceTest, Component_Delete_NonExistentInMemory_HandlesGracefull
   // Arrange - Add components then try to delete non-existent
   db_add_component("Exists", "Good");
   load_components_from_file();
-  
   // Act - Try to delete non-existent
   simulateUserInput("DoesNotExist\n");
   testing::internal::CaptureStdout();
   delete_component_status();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert - Should handle gracefully
   // Output will contain the prompt "Enter component name to delete: "
   // It won't contain success message or specific error if DB delete returns true (which SQLite does for non-existent)
-  EXPECT_TRUE(output.find("Enter component name") != std::string::npos) 
+  EXPECT_TRUE(output.find("Enter component name") != std::string::npos)
       << "Should prompt for input and run without crash";
 }
 
@@ -947,13 +943,11 @@ TEST_F(CarMaintenanceTest, Component_Update_NonExistentInMemory_HandlesGracefull
   // Arrange
   db_add_component("RealComp", "Good");
   load_components_from_file();
-  
   // Act - Try to update non-existent
   simulateUserInput("FakeComp\nNewStatus\n");
   testing::internal::CaptureStdout();
   update_component_status();
   std::string output = testing::internal::GetCapturedStdout();
-  
   // Assert - Should handle gracefully
   // Check that original component is unchanged
   testing::internal::CaptureStdout();
@@ -971,10 +965,8 @@ TEST_F(CarMaintenanceTest, Component_LoadFromFile_PopulatesMemory) {
   db_add_component("LoadTest1", "Status1");
   db_add_component("LoadTest2", "Status2");
   db_add_component("LoadTest3", "Status3");
-  
   // Act - Load from database
   load_components_from_file();
-  
   // Assert - View should show all
   testing::internal::CaptureStdout();
   view_component_status();

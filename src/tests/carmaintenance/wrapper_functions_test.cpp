@@ -1,23 +1,23 @@
 /**
  * @file wrapper_functions_test.cpp
  * @brief Tests for console I/O wrapper functions (non-I/O parts)
- * 
+ *
  * These tests focus on the database and logic operations within
  * wrapper functions, bypassing the console I/O parts.
- * 
+ *
  * Target Functions:
  * - view_component_status()
  * - view_expenses()
  * - generate_expense_report()
  * - generate_fuel_efficiency_report()
- * 
+ *
  * TEST ISOLATION RULES:
  * 1. Each test is completely INDEPENDENT
  * 2. No test depends on another test's output
  * 3. Each test has its own database (via fixture)
  * 4. Global state is reset before/after each test
  * 5. Tests can run in ANY order
- * 
+ *
  * Coverage Target: +10-15% for each file
  */
 
@@ -66,6 +66,7 @@ TEST_F(CarMaintenanceTest, WrapperComponent_ViewMany_LoadsAll) {
     sprintf(name, "Component%d", i);
     db_add_component(name, "Active");
   }
+
   load_components_from_file();
   // Act
   view_component_status();

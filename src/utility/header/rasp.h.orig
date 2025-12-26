@@ -54,16 +54,16 @@ extern "C" {
  * @brief RASP operation status codes
  */
 typedef enum {
-    RASP_STATUS_OK = 0,              ///< No threat detected
-    RASP_STATUS_DEBUGGER_DETECTED,   ///< Debugger is attached
-    RASP_STATUS_HOOK_DETECTED,       ///< Function hook detected
-    RASP_STATUS_TAMPER_DETECTED,     ///< Code tampering detected
-    RASP_STATUS_CHECKSUM_FAILED,     ///< Checksum verification failed
-    RASP_STATUS_SIGNATURE_INVALID,   ///< Signature validation failed
-    RASP_STATUS_INSECURE_DEVICE,     ///< Device security compromised
-    RASP_STATUS_CONTROL_FLOW_ERROR,  ///< Control flow integrity violation
-    RASP_STATUS_INIT_FAILED,         ///< Initialization failed
-    RASP_STATUS_UNKNOWN_ERROR        ///< Unknown error occurred
+  RASP_STATUS_OK = 0,              ///< No threat detected
+  RASP_STATUS_DEBUGGER_DETECTED,   ///< Debugger is attached
+  RASP_STATUS_HOOK_DETECTED,       ///< Function hook detected
+  RASP_STATUS_TAMPER_DETECTED,     ///< Code tampering detected
+  RASP_STATUS_CHECKSUM_FAILED,     ///< Checksum verification failed
+  RASP_STATUS_SIGNATURE_INVALID,   ///< Signature validation failed
+  RASP_STATUS_INSECURE_DEVICE,     ///< Device security compromised
+  RASP_STATUS_CONTROL_FLOW_ERROR,  ///< Control flow integrity violation
+  RASP_STATUS_INIT_FAILED,         ///< Initialization failed
+  RASP_STATUS_UNKNOWN_ERROR        ///< Unknown error occurred
 } RaspStatus;
 
 /**
@@ -71,11 +71,11 @@ typedef enum {
  * @brief Severity level of detected threats
  */
 typedef enum {
-    RASP_THREAT_NONE = 0,    ///< No threat
-    RASP_THREAT_LOW = 1,     ///< Low severity threat
-    RASP_THREAT_MEDIUM = 2,  ///< Medium severity threat
-    RASP_THREAT_HIGH = 3,    ///< High severity threat
-    RASP_THREAT_CRITICAL = 4 ///< Critical threat, immediate action required
+  RASP_THREAT_NONE = 0,    ///< No threat
+  RASP_THREAT_LOW = 1,     ///< Low severity threat
+  RASP_THREAT_MEDIUM = 2,  ///< Medium severity threat
+  RASP_THREAT_HIGH = 3,    ///< High severity threat
+  RASP_THREAT_CRITICAL = 4 ///< Critical threat, immediate action required
 } RaspThreatLevel;
 
 // ==================== Initialization ====================
@@ -369,7 +369,7 @@ RaspStatus rasp_perform_security_check(void);
  * @param status RASP status code
  * @return Human-readable status description
  */
-const char* rasp_status_to_string(RaspStatus status);
+const char *rasp_status_to_string(RaspStatus status);
 
 /**
  * @brief Get current threat level
@@ -411,11 +411,11 @@ int rasp_hidden_checksum_verify(const void *data, size_t size, uint32_t expected
  * @brief Result of self-healing repair operation
  */
 typedef enum {
-    REPAIR_SUCCESS = 0,           ///< Repair completed successfully
-    REPAIR_PARTIAL,               ///< Some components repaired, others failed
-    REPAIR_FAILED,                ///< Repair failed
-    REPAIR_NOT_NEEDED,            ///< No repair needed
-    REPAIR_BACKUP_NOT_FOUND       ///< Backup data not available
+  REPAIR_SUCCESS = 0,           ///< Repair completed successfully
+  REPAIR_PARTIAL,               ///< Some components repaired, others failed
+  REPAIR_FAILED,                ///< Repair failed
+  REPAIR_NOT_NEEDED,            ///< No repair needed
+  REPAIR_BACKUP_NOT_FOUND       ///< Backup data not available
 } RepairResult;
 
 /**
@@ -423,10 +423,10 @@ typedef enum {
  * @brief Type of backup for self-healing
  */
 typedef enum {
-    BACKUP_CODE_SECTION = 0,      ///< Backup of code section
-    BACKUP_DATA_SECTION,          ///< Backup of data section
-    BACKUP_CONFIGURATION,         ///< Backup of configuration
-    BACKUP_CRITICAL_STRUCTURES    ///< Backup of critical data structures
+  BACKUP_CODE_SECTION = 0,      ///< Backup of code section
+  BACKUP_DATA_SECTION,          ///< Backup of data section
+  BACKUP_CONFIGURATION,         ///< Backup of configuration
+  BACKUP_CRITICAL_STRUCTURES    ///< Backup of critical data structures
 } BackupType;
 
 /**
@@ -434,13 +434,13 @@ typedef enum {
  * @brief Structure to store encrypted code backup
  */
 typedef struct {
-    uint32_t section_id;          ///< Section identifier
-    BackupType type;              ///< Backup type
-    void* backup_data;            ///< Encrypted backup data
-    size_t backup_size;           ///< Size of backup
-    uint32_t original_checksum;   ///< Checksum of original data
-    uint8_t encryption_key[32];   ///< Key for backup encryption
-    bool is_valid;                ///< Backup validity flag
+  uint32_t section_id;          ///< Section identifier
+  BackupType type;              ///< Backup type
+  void *backup_data;            ///< Encrypted backup data
+  size_t backup_size;           ///< Size of backup
+  uint32_t original_checksum;   ///< Checksum of original data
+  uint8_t encryption_key[32];   ///< Key for backup encryption
+  bool is_valid;                ///< Backup validity flag
 } CodeBackup;
 
 /**
@@ -456,19 +456,19 @@ void rasp_self_healing_shutdown(void);
 
 /**
  * @brief Create backup of critical code section
- * 
+ *
  * @param section_id Unique section identifier
  * @param type Type of backup
  * @param data Pointer to data to backup
  * @param size Size of data
  * @return True if backup created successfully
  */
-bool rasp_create_backup(uint32_t section_id, BackupType type, 
-                        const void* data, size_t size);
+bool rasp_create_backup(uint32_t section_id, BackupType type,
+                        const void *data, size_t size);
 
 /**
  * @brief Attempt to repair tampered code section
- * 
+ *
  * @param section_id Section identifier to repair
  * @param target_address Address where to restore data
  * @return RepairResult indicating outcome
@@ -477,7 +477,7 @@ RepairResult rasp_repair_section(uint32_t section_id, void* target_address);
 
 /**
  * @brief Attempt to repair all detected tampering
- * 
+ *
  * @param repaired_count Output count of successfully repaired sections
  * @return RepairResult indicating overall outcome
  */
@@ -485,7 +485,7 @@ RepairResult rasp_repair_all(uint32_t* repaired_count);
 
 /**
  * @brief Verify backup integrity
- * 
+ *
  * @param section_id Section identifier
  * @return True if backup is valid and uncorrupted
  */
@@ -493,7 +493,7 @@ bool rasp_verify_backup(uint32_t section_id);
 
 /**
  * @brief Get backup status for a section
- * 
+ *
  * @param section_id Section identifier
  * @param backup Output pointer for backup info
  * @return True if backup exists
@@ -507,13 +507,13 @@ bool rasp_get_backup_info(uint32_t section_id, CodeBackup* backup);
  * @brief Types of deception responses
  */
 typedef enum {
-    DECEPTION_NONE = 0,           ///< No deception
-    DECEPTION_FAKE_DATA,          ///< Return fake/honeypot data
-    DECEPTION_SLOW_RESPONSE,      ///< Artificially slow down responses
-    DECEPTION_RANDOM_ERRORS,      ///< Return random error codes
-    DECEPTION_FAKE_SUCCESS,       ///< Pretend operation succeeded
-    DECEPTION_INFINITE_LOOP,      ///< Trap attacker in infinite loop
-    DECEPTION_CRASH_DELAY         ///< Delayed crash to hide detection
+  DECEPTION_NONE = 0,           ///< No deception
+  DECEPTION_FAKE_DATA,          ///< Return fake/honeypot data
+  DECEPTION_SLOW_RESPONSE,      ///< Artificially slow down responses
+  DECEPTION_RANDOM_ERRORS,      ///< Return random error codes
+  DECEPTION_FAKE_SUCCESS,       ///< Pretend operation succeeded
+  DECEPTION_INFINITE_LOOP,      ///< Trap attacker in infinite loop
+  DECEPTION_CRASH_DELAY         ///< Delayed crash to hide detection
 } DeceptionType;
 
 /**
@@ -521,12 +521,12 @@ typedef enum {
  * @brief Configured deception response
  */
 typedef struct {
-    RaspThreatLevel trigger_level;    ///< Threat level that triggers this response
-    DeceptionType type;               ///< Type of deception to apply
-    uint32_t duration_ms;             ///< Duration in milliseconds (if applicable)
-    void* fake_data;                  ///< Fake data to return (if applicable)
-    size_t fake_data_size;            ///< Size of fake data
-    bool is_active;                   ///< Response active flag
+  RaspThreatLevel trigger_level;    ///< Threat level that triggers this response
+  DeceptionType type;               ///< Type of deception to apply
+  uint32_t duration_ms;             ///< Duration in milliseconds (if applicable)
+  void *fake_data;                  ///< Fake data to return (if applicable)
+  size_t fake_data_size;            ///< Size of fake data
+  bool is_active;                   ///< Response active flag
 } DeceptionResponse;
 
 /**
@@ -542,7 +542,7 @@ void rasp_deception_shutdown(void);
 
 /**
  * @brief Configure deception response for threat level
- * 
+ *
  * @param trigger_level Threat level that triggers response
  * @param type Type of deception
  * @param fake_data Fake data to return (can be NULL)
@@ -551,12 +551,12 @@ void rasp_deception_shutdown(void);
  */
 bool rasp_configure_deception(RaspThreatLevel trigger_level,
                               DeceptionType type,
-                              const void* fake_data,
+                              const void *fake_data,
                               size_t fake_data_size);
 
 /**
  * @brief Execute deception response based on current threat level
- * 
+ *
  * @param threat_level Current threat level
  * @return True if deception was applied
  */
@@ -564,43 +564,44 @@ bool rasp_execute_deception(RaspThreatLevel threat_level);
 
 /**
  * @brief Get fake/honeypot data for attackers
- * 
+ *
  * @param data_type Type of data requested
  * @param buffer Output buffer for fake data
  * @param buffer_size Size of output buffer
  * @return Size of data written, 0 if not configured
  */
-size_t rasp_get_honeypot_data(const char* data_type, 
-                              void* buffer, size_t buffer_size);
+size_t rasp_get_honeypot_data(const char* data_type,
+                              void *buffer, size_t buffer_size);
 
 /**
  * @brief Apply deterrence delay
- * 
+ *
  * Introduces artificial delay to slow down automated attacks.
  * Delay increases exponentially with consecutive failures.
- * 
+ *
  * @param failure_count Number of consecutive failures
  */
 void rasp_apply_deterrence_delay(uint32_t failure_count);
 
 /**
  * @brief Enhanced tamper response with deception
- * 
+ *
  * Takes action when tampering is detected, including:
  * - Self-healing attempt
  * - Deception activation
  * - Deterrence measures
  * - Optional termination
- * 
+ *
  * @param threat_level Severity of detected threat
  * @param source_info Description of tamper source
  * @return True if situation was handled (app can continue)
  */
 bool rasp_enhanced_tamper_response(RaspThreatLevel threat_level,
-                                   const char* source_info);
+                                   const char *source_info);
 
 #ifdef __cplusplus
 }
+
 #endif
 
 #endif // RASP_H
