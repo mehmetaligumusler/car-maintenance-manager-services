@@ -4559,9 +4559,3 @@ TEST_F(CryptoTest, DISABLED_RSAVerifyFakeCoverageTest) {
 }
 
 // Main function is provided by gtest_main library (linked in CMakeLists.txt)
-
-
-
-
-
-
