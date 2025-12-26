@@ -18,42 +18,66 @@
  * SIMULATED HSM STORAGE
  * ============================================================================ */
 
-/// Maximum stored objects
+/** @brief Maximum number of stored objects per slot */
 #define MAX_STORED_OBJECTS 64
 
-/// Simulated key storage
+/**
+ * @brief Simulated key storage object
+ * @details Represents a cryptographic object stored in the simulated HSM
+ */
 typedef struct {
-  HSM_OBJECT_HANDLE handle;
-  HSMKeyAttributes attrs;
-  uint8_t key_data[512];  // Key material
-  size_t key_data_len;
-  bool in_use;
+  HSM_OBJECT_HANDLE handle;   /**< @brief Unique object handle */
+  HSMKeyAttributes attrs;     /**< @brief Object attributes */
+  uint8_t key_data[512];      /**< @brief Key material storage */
+  size_t key_data_len;        /**< @brief Actual key data length */
+  bool in_use;                /**< @brief Whether this slot is in use */
 } StoredObject;
 
-/// Simulated slot data
+/**
+ * @brief Simulated slot data structure
+ * @details Represents a virtual HSM slot with token and object storage
+ */
 typedef struct {
-  bool initialized;
-  char token_label[HSM_MAX_LABEL_LEN + 1];
-  char so_pin[HSM_MAX_PIN_LEN + 1];
-  char user_pin[HSM_MAX_PIN_LEN + 1];
-  bool user_pin_initialized;
-  StoredObject objects[MAX_STORED_OBJECTS];
-  uint32_t object_count;
+  bool initialized;                           /**< @brief Whether slot has a token */
+  char token_label[HSM_MAX_LABEL_LEN + 1];   /**< @brief Token label */
+  char so_pin[HSM_MAX_PIN_LEN + 1];          /**< @brief Security Officer PIN */
+  char user_pin[HSM_MAX_PIN_LEN + 1];        /**< @brief User PIN */
+  bool user_pin_initialized;                  /**< @brief Whether user PIN is set */
+  StoredObject objects[MAX_STORED_OBJECTS];  /**< @brief Stored objects array */
+  uint32_t object_count;                      /**< @brief Number of objects in slot */
 } SimulatedSlot;
 
-/// Global state
+/**
+ * @defgroup GlobalHSMState Global HSM State Variables
+ * @brief Internal state for the simulated HSM
+ * @{
+ */
+/** @brief Array of simulated HSM slots */
 static SimulatedSlot g_slots[HSM_MAX_SLOTS];
+/** @brief Counter for generating unique object handles */
 static uint32_t g_next_handle = 1;
+/** @brief Flag indicating whether HSM is globally initialized */
 static bool g_hsm_initialized = false;
+/** @} */
 
 /* ============================================================================
  * HELPER FUNCTIONS
  * ============================================================================ */
 
+/**
+ * @brief Gets the next unique object handle
+ * @return The next available handle value
+ */
 static uint32_t get_next_handle(void) {
   return g_next_handle++;
 }
 
+/**
+ * @brief Finds an object in a slot by handle
+ * @param slot Pointer to the slot to search
+ * @param handle Object handle to find
+ * @return Pointer to the object if found, NULL otherwise
+ */
 static StoredObject *find_object(SimulatedSlot* slot, HSM_OBJECT_HANDLE handle) {
   for (uint32_t i = 0; i < MAX_STORED_OBJECTS; i++) {
     if (slot->objects[i].in_use && slot->objects[i].handle == handle) {
@@ -64,6 +88,11 @@ static StoredObject *find_object(SimulatedSlot* slot, HSM_OBJECT_HANDLE handle) 
   return NULL;
 }
 
+/**
+ * @brief Allocates a new object in a slot
+ * @param slot Pointer to the slot to allocate in
+ * @return Pointer to the allocated object, NULL if no space available
+ */
 static StoredObject *allocate_object(SimulatedSlot* slot) {
   for (uint32_t i = 0; i < MAX_STORED_OBJECTS; i++) {
     if (!slot->objects[i].in_use) {
@@ -77,6 +106,11 @@ static StoredObject *allocate_object(SimulatedSlot* slot) {
   return NULL;
 }
 
+/**
+ * @brief Generates random bytes for key material
+ * @param buffer Output buffer for random bytes
+ * @param len Number of bytes to generate
+ */
 static void generate_random_bytes(uint8_t* buffer, size_t len) {
   for (size_t i = 0; i < len; i++) {
     buffer[i] = (uint8_t)(rand() % 256);

@@ -152,14 +152,9 @@ static bool init_whitebox_encryption() {
 
   if (key_seed == nullptr) {
     // Fallback to direct string if protection fails
-    if (!sha256_hash_string("CarMaintenance_WHITEBOX_KEY_v1", whitebox_key_full)) {
-      return false;
-    }
+    if (!sha256_hash_string("CarMaintenance_WHITEBOX_KEY_v1", whitebox_key_full)) { return false; }
   } else {
-    if (!sha256_hash_string(key_seed, whitebox_key_full)) {
-      secure_free(key_seed, strlen(key_seed) + 1);
-      return false;
-    }
+    if (!sha256_hash_string(key_seed, whitebox_key_full)) { secure_free(key_seed, strlen(key_seed) + 1); return false; }
 
     secure_memzero(key_seed, strlen(key_seed));
     secure_free(key_seed, strlen(key_seed) + 1);
@@ -170,9 +165,7 @@ static bool init_whitebox_encryption() {
   // Securely clear key material
   secure_memzero(whitebox_key_full, sizeof(whitebox_key_full));
 
-  if (db_whitebox_ctx == nullptr) {
-    return false;
-  }
+  if (db_whitebox_ctx == nullptr) { return false; }
 
   return true;
 }
@@ -190,23 +183,16 @@ static bool init_multilayer_encryption() {
   uint8_t whitebox_key[SHA256_HASH_SIZE];
   uint8_t standard_key[SHA256_HASH_SIZE];
 
-  if (!sha256_hash_string("CarMaintenance_MULTILAYER_WB_KEY_v1", whitebox_key)) {
-    return false;
-  }
+  if (!sha256_hash_string("CarMaintenance_MULTILAYER_WB_KEY_v1", whitebox_key)) { return false; }
 
-  if (!sha256_hash_string("CarMaintenance_MULTILAYER_STD_KEY_v1", standard_key)) {
-    secure_memzero(whitebox_key, sizeof(whitebox_key));
-    return false;
-  }
+  if (!sha256_hash_string("CarMaintenance_MULTILAYER_STD_KEY_v1", standard_key)) { secure_memzero(whitebox_key, sizeof(whitebox_key)); return false; }
 
   db_multilayer_ctx = multi_layer_create_context(whitebox_key, standard_key,
                       LAYER_WHITEBOX_AES | LAYER_STANDARD_AES);
   secure_memzero(whitebox_key, sizeof(whitebox_key));
   secure_memzero(standard_key, sizeof(standard_key));
 
-  if (db_multilayer_ctx == nullptr) {
-    return false;
-  }
+  if (db_multilayer_ctx == nullptr) { return false; }
 
   return true;
 }
@@ -237,23 +223,16 @@ static void cleanup_multilayer_encryption() {
  */
 static bool init_db_encryption() {
   if (db_encryption_ctx == nullptr) {
-    if (!crypto_init()) {
-      return false;
-    }
+    if (!crypto_init()) { return false; }
 
     // Derive a deterministic AES-256 key and IV so that data remains decryptable across restarts
     uint8_t derived_key[AES_256_KEY_SIZE];
     uint8_t iv_hash[SHA256_HASH_SIZE];
     uint8_t derived_iv[AES_BLOCK_SIZE];
 
-    if (!sha256_hash_string("CarMaintenance_DB_MASTER_KEY_v1", derived_key)) {
-      return false;
-    }
+    if (!sha256_hash_string("CarMaintenance_DB_MASTER_KEY_v1", derived_key)) { return false; }
 
-    if (!sha256_hash_string("CarMaintenance_DB_IV_v1", iv_hash)) {
-      secure_memzero(derived_key, sizeof(derived_key));
-      return false;
-    }
+    if (!sha256_hash_string("CarMaintenance_DB_IV_v1", iv_hash)) { secure_memzero(derived_key, sizeof(derived_key)); return false; }
 
     // Use first 16 bytes of iv_hash as IV
     memcpy(derived_iv, iv_hash, AES_BLOCK_SIZE);
@@ -263,9 +242,7 @@ static bool init_db_encryption() {
     secure_memzero(iv_hash, sizeof(iv_hash));
     secure_memzero(derived_iv, sizeof(derived_iv));
 
-    if (db_encryption_ctx == nullptr) {
-      return false;
-    }
+    if (db_encryption_ctx == nullptr) { return false; }
   }
 
   // Initialize Whitebox AES for enhanced protection (non-critical)
@@ -299,13 +276,9 @@ static void cleanup_db_encryption() {
  * @return True if successful, false on error
  */
 static bool encrypt_for_database(const char *plaintext, char *encrypted_output, size_t output_size) {
-  if (plaintext == nullptr || encrypted_output == nullptr) {
-    return false;
-  }
+  if (plaintext == nullptr || encrypted_output == nullptr) { return false; }
 
-  if (!init_db_encryption()) {
-    return false;
-  }
+  if (!init_db_encryption()) { return false; }
 
   return aes_encrypt_string(db_encryption_ctx, plaintext, encrypted_output, output_size);
 }
@@ -318,13 +291,9 @@ static bool encrypt_for_database(const char *plaintext, char *encrypted_output, 
  * @return True if successful, false on error
  */
 static bool decrypt_from_database(const char *encrypted_data, char *decrypted_output, size_t output_size) {
-  if (encrypted_data == nullptr || decrypted_output == nullptr) {
-    return false;
-  }
+  if (encrypted_data == nullptr || decrypted_output == nullptr) { return false; }
 
-  if (!init_db_encryption()) {
-    return false;
-  }
+  if (!init_db_encryption()) { return false; }
 
   return aes_decrypt_string(db_encryption_ctx, encrypted_data, decrypted_output, output_size);
 }

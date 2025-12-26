@@ -87,52 +87,11 @@ static size_t secure_password_input(char *password, size_t max_length) {
 
   size_t pos = 0;
 #ifdef _WIN32
-  // Windows implementation using _getch()
-  int ch;
-
-  while ((ch = _getch()) != '\r' && ch != '\n') {
-    if (ch == '\b' && pos > 0) {
-      // Backspace
-      pos--;
-      printf("\b \b");
-    } else if (ch != '\b' && pos < max_length - 1) {
-      password[pos++] = (char)ch;
-      printf("*");
-    }
-  }
-
+  int ch; while ((ch = _getch()) != '\r' && ch != '\n') { if (ch == '\b' && pos > 0) { pos--; printf("\b \b"); } else if (ch != '\b' && pos < max_length - 1) { password[pos++] = (char)ch; printf("*"); } }
 #else
-  // Unix/Linux/macOS implementation using termios
-  struct termios old_term, new_term;
-  // Get current terminal settings
-  tcgetattr(STDIN_FILENO, &old_term);
-  new_term = old_term;
-  // Disable echo
-  new_term.c_lflag &= ~(ECHO | ICANON);
-  tcsetattr(STDIN_FILENO, TCSANOW, &new_term);
-  int ch;
-
-  while ((ch = getchar()) != '\n' && ch != '\r' && ch != EOF) {
-    if (ch == 127 || ch == '\b') {
-      // Backspace or DEL
-      if (pos > 0) {
-        pos--;
-        printf("\b \b");
-        fflush(stdout);
-      }
-    } else if (pos < max_length - 1) {
-      password[pos++] = (char)ch;
-      printf("*");
-      fflush(stdout);
-    }
-  }
-
-  // Restore terminal settings
-  tcsetattr(STDIN_FILENO, TCSANOW, &old_term);
+  struct termios old_term, new_term; tcgetattr(STDIN_FILENO, &old_term); new_term = old_term; new_term.c_lflag &= ~(ECHO | ICANON); tcsetattr(STDIN_FILENO, TCSANOW, &new_term); int ch; while ((ch = getchar()) != '\n' && ch != '\r' && ch != EOF) { if (ch == 127 || ch == '\b') { if (pos > 0) { pos--; printf("\b \b"); fflush(stdout); } } else if (pos < max_length - 1) { password[pos++] = (char)ch; printf("*"); fflush(stdout); } } tcsetattr(STDIN_FILENO, TCSANOW, &old_term);
 #endif
-  password[pos] = '\0';
-  printf("\n");
-  return pos;
+  password[pos] = '\0'; printf("\n"); return pos;
 }
 
 /**
@@ -140,35 +99,22 @@ static size_t secure_password_input(char *password, size_t max_length) {
  * @return True if successful, false on error (non-critical)
  */
 static bool init_auth_hsm() {
-  if (auth_hsm_initialized) {
-    return true;
-  }
+  if (auth_hsm_initialized) { return true; }
 
   // Allocate HSM context
   auth_hsm_context = static_cast<HSMContext *>(secure_malloc(sizeof(HSMContext)));
 
-  if (auth_hsm_context == nullptr) {
-    return false;
-  }
+  if (auth_hsm_context == nullptr) { return false; }
 
   // Initialize HSM
   HSM_RV rv = hsm_init(auth_hsm_context, nullptr);
 
-  if (rv != HSM_OK) {
-    secure_free(auth_hsm_context, sizeof(HSMContext));
-    auth_hsm_context = nullptr;
-    return false;
-  }
+  if (rv != HSM_OK) { secure_free(auth_hsm_context, sizeof(HSMContext)); auth_hsm_context = nullptr; return false; }
 
   // Open session
   rv = hsm_open_session(auth_hsm_context, 0, HSM_SESSION_RW_SESSION, &auth_hsm_session);
 
-  if (rv != HSM_OK) {
-    hsm_finalize(auth_hsm_context);
-    secure_free(auth_hsm_context, sizeof(HSMContext));
-    auth_hsm_context = nullptr;
-    return false;
-  }
+  if (rv != HSM_OK) { hsm_finalize(auth_hsm_context); secure_free(auth_hsm_context, sizeof(HSMContext)); auth_hsm_context = nullptr; return false; }
 
   // Generate or load master key for password encryption
   HSMKeyAttributes key_attrs;
@@ -196,34 +142,17 @@ static bool init_auth_hsm() {
     return false;
   }
 
-  auth_hsm_initialized = true;
-  return true;
+  auth_hsm_initialized = true; return true;
 }
 
 /**
  * @brief Cleans up HSM resources for authentication
  */
 static void cleanup_auth_hsm() {
-  if (!auth_hsm_initialized) {
-    return;
-  }
-
-  if (auth_master_key_handle != HSM_INVALID_HANDLE) {
-    hsm_destroy_object(auth_hsm_context, auth_hsm_session, auth_master_key_handle);
-    auth_master_key_handle = HSM_INVALID_HANDLE;
-  }
-
-  if (auth_hsm_session != HSM_INVALID_HANDLE) {
-    hsm_close_session(auth_hsm_context, auth_hsm_session);
-    auth_hsm_session = HSM_INVALID_HANDLE;
-  }
-
-  if (auth_hsm_context != nullptr) {
-    hsm_finalize(auth_hsm_context);
-    secure_free(auth_hsm_context, sizeof(HSMContext));
-    auth_hsm_context = nullptr;
-  }
-
+  if (!auth_hsm_initialized) { return; }
+  if (auth_master_key_handle != HSM_INVALID_HANDLE) { hsm_destroy_object(auth_hsm_context, auth_hsm_session, auth_master_key_handle); auth_master_key_handle = HSM_INVALID_HANDLE; }
+  if (auth_hsm_session != HSM_INVALID_HANDLE) { hsm_close_session(auth_hsm_context, auth_hsm_session); auth_hsm_session = HSM_INVALID_HANDLE; }
+  if (auth_hsm_context != nullptr) { hsm_finalize(auth_hsm_context); secure_free(auth_hsm_context, sizeof(HSMContext)); auth_hsm_context = nullptr; }
   auth_hsm_initialized = false;
 }
 
@@ -232,9 +161,7 @@ static void cleanup_auth_hsm() {
  * @return True if successful, false on error
  */
 static bool init_password_security() {
-  if (!crypto_init()) {
-    return false;
-  }
+  if (!crypto_init()) { return false; }
 
   if (!salt_initialized) {
     // Use a fixed salt for testing - in production, this should be per-user or random but stored
@@ -248,9 +175,7 @@ static bool init_password_security() {
   if (password_encryption_ctx == nullptr) {
     password_encryption_ctx = aes_context_create(AES_256_KEY_SIZE);
 
-    if (password_encryption_ctx == nullptr) {
-      return false;
-    }
+    if (password_encryption_ctx == nullptr) { return false; }
   }
 
   // Initialize HSM for secure key storage (optional - non-critical)
@@ -497,36 +422,10 @@ bool authenticateUser_internal(User *userTable, size_t tableSize,
   OBFUSCATED_FUNCTION_ENTRY();
   // RASP: Comprehensive security check before authentication
   OBFUSCATED_IF(rasp_is_active()) {
-    // Check 1: Debugger detection
-    RaspStatus security_status = rasp_monitor_debugger();
-    OBFUSCATED_IF(security_status != RASP_STATUS_OK) {
-      SECURE_LOG_ERROR("SECURITY THREAT: Debugger detected during authentication!\n");
-      rasp_respond_to_tamper(RASP_THREAT_HIGH);
-      return OBFUSCATE_BOOL_RETURN(false);
-    }
-
-    // Check 2: Emulator detection (prevent automated attacks)
-    OBFUSCATED_IF(rasp_detect_emulator()) {
-      SECURE_LOG_ERROR("SECURITY THREAT: Emulator detected during authentication!\n");
-      rasp_respond_to_tamper(RASP_THREAT_MEDIUM);
-      return OBFUSCATE_BOOL_RETURN(false);
-    }
-
-    // Check 3: Code integrity verification
-    security_status = rasp_verify_code_integrity();
-    OBFUSCATED_IF(security_status != RASP_STATUS_OK) {
-      SECURE_LOG_ERROR("SECURITY THREAT: Code integrity violation detected!\n");
-      rasp_respond_to_tamper(RASP_THREAT_CRITICAL);
-      return OBFUSCATE_BOOL_RETURN(false);
-    }
-
-    // Check 4: Insecure device detection
-    security_status = rasp_detect_insecure_device();
-    OBFUSCATED_IF(security_status != RASP_STATUS_OK) {
-      SECURE_LOG_ERROR("SECURITY WARNING: Running on potentially insecure device!\n");
-      // Log but don't block - just increase threat level
-      rasp_respond_to_tamper(RASP_THREAT_LOW);
-    }
+    RaspStatus security_status = rasp_monitor_debugger(); OBFUSCATED_IF(security_status != RASP_STATUS_OK) { SECURE_LOG_ERROR("SECURITY THREAT: Debugger detected during authentication!\n"); rasp_respond_to_tamper(RASP_THREAT_HIGH); return OBFUSCATE_BOOL_RETURN(false); }
+    OBFUSCATED_IF(rasp_detect_emulator()) { SECURE_LOG_ERROR("SECURITY THREAT: Emulator detected during authentication!\n"); rasp_respond_to_tamper(RASP_THREAT_MEDIUM); return OBFUSCATE_BOOL_RETURN(false); }
+    security_status = rasp_verify_code_integrity(); OBFUSCATED_IF(security_status != RASP_STATUS_OK) { SECURE_LOG_ERROR("SECURITY THREAT: Code integrity violation detected!\n"); rasp_respond_to_tamper(RASP_THREAT_CRITICAL); return OBFUSCATE_BOOL_RETURN(false); }
+    security_status = rasp_detect_insecure_device(); OBFUSCATED_IF(security_status != RASP_STATUS_OK) { SECURE_LOG_ERROR("SECURITY WARNING: Running on potentially insecure device!\n"); rasp_respond_to_tamper(RASP_THREAT_LOW); }
   }
 
   // Null check with opaque predicate
@@ -599,13 +498,7 @@ int login_with_credentials(const char *username, const char *password) {
   AuthResult result = login_from_input(&input);
 
   // Print message for backward compatibility
-  if (result.status == LOGIN_SUCCESS) {
-    printf("Login successful.\n");
-  } else if (result.status == LOGIN_MEMORY_ERROR) {
-    printf("Memory allocation failed.\n");
-  } else {
-    printf("Invalid credentials.\n");
-  }
+  if (result.status == LOGIN_SUCCESS) { printf("Login successful.\n"); } else if (result.status == LOGIN_MEMORY_ERROR) { printf("Memory allocation failed.\n"); } else { printf("Invalid credentials.\n"); }
 
   return result.status;
 }
@@ -657,17 +550,7 @@ void register_user() {
   SecureString *username_str = secure_string_create(30);
   SecureString *password_str = secure_string_create(30);
 
-  if (username_str == nullptr || password_str == nullptr) {
-    printf("Memory allocation failed.\n");
-
-    if (username_str)
-      secure_string_destroy(username_str);
-
-    if (password_str)
-      secure_string_destroy(password_str);
-
-    return;
-  }
+  if (username_str == nullptr || password_str == nullptr) { printf("Memory allocation failed.\n"); if (username_str) secure_string_destroy(username_str); if (password_str) secure_string_destroy(password_str); return; }
 
   char temp_username[30], temp_password[30];
   printf("Username: ");
@@ -799,18 +682,7 @@ AuthResult login_from_input(const LoginInput *input) {
   // Use secure strings for sensitive data
   SecureString *username_str = secure_string_create(30);
   SecureString *password_str = secure_string_create(30);
-  OBFUSCATED_IF(username_str == NULL || password_str == NULL) {
-    if (username_str)
-      secure_string_destroy(username_str);
-
-    if (password_str)
-      secure_string_destroy(password_str);
-
-    result.status = LOGIN_MEMORY_ERROR;
-    strncpy(result.error_msg, "Memory allocation failed", sizeof(result.error_msg) - 1);
-    OBFUSCATED_FUNCTION_EXIT();
-    return result;
-  }
+  OBFUSCATED_IF(username_str == NULL || password_str == NULL) { if (username_str) secure_string_destroy(username_str); if (password_str) secure_string_destroy(password_str); result.status = LOGIN_MEMORY_ERROR; strncpy(result.error_msg, "Memory allocation failed", sizeof(result.error_msg) - 1); OBFUSCATED_FUNCTION_EXIT(); return result; }
 
   // Set secure strings
   secure_string_set(username_str, input->username);
@@ -876,18 +748,7 @@ AuthResult register_from_input(const RegisterInput *input) {
   // Use secure strings for sensitive data
   SecureString *username_str = secure_string_create(30);
   SecureString *password_str = secure_string_create(30);
-  OBFUSCATED_IF(username_str == NULL || password_str == NULL) {
-    if (username_str)
-      secure_string_destroy(username_str);
-
-    if (password_str)
-      secure_string_destroy(password_str);
-
-    result.status = LOGIN_MEMORY_ERROR;
-    strncpy(result.error_msg, "Memory allocation failed", sizeof(result.error_msg) - 1);
-    OBFUSCATED_FUNCTION_EXIT();
-    return result;
-  }
+  OBFUSCATED_IF(username_str == NULL || password_str == NULL) { if (username_str) secure_string_destroy(username_str); if (password_str) secure_string_destroy(password_str); result.status = LOGIN_MEMORY_ERROR; strncpy(result.error_msg, "Memory allocation failed", sizeof(result.error_msg) - 1); OBFUSCATED_FUNCTION_EXIT(); return result; }
 
   // Set secure strings
   secure_string_set(username_str, input->username);

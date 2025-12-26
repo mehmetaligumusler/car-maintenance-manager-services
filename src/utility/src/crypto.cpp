@@ -70,20 +70,12 @@ AESContext *aes_context_create(uint32_t key_size) {
 
   AESContext* ctx = static_cast<AESContext *>(secure_malloc(sizeof(AESContext)));
 
-  if ((ctx == nullptr) && OPAQUE_TRUE_SYSTEM()) {
-    INSERT_DEAD_CODE(ctx = (AESContext*)malloc(1));
-    return nullptr;
-  }
+  if ((ctx == nullptr) && OPAQUE_TRUE_SYSTEM()) { INSERT_DEAD_CODE(ctx = (AESContext*)malloc(1)); return nullptr; }
 
   ctx->key_size = key_size;
   DUMMY_OPERATION(ctx->key_size);
   // Generate random key and IV
-  OBFUSCATED_IF (!secure_random_bytes(ctx->key, key_size) ||
-                 !secure_random_bytes(ctx->iv, AES_BLOCK_SIZE)) {
-    secure_free(ctx, sizeof(AESContext));
-    FAKE_COMPUTATION(key_size);
-    return nullptr;
-  }
+  OBFUSCATED_IF (!secure_random_bytes(ctx->key, key_size) || !secure_random_bytes(ctx->iv, AES_BLOCK_SIZE)) { secure_free(ctx, sizeof(AESContext)); FAKE_COMPUTATION(key_size); return nullptr; }
 
   OBFUSCATED_FUNCTION_EXIT();
   return ctx;
@@ -107,9 +99,7 @@ AESContext *aes_context_create_from_key(const uint8_t* key, uint32_t key_size, c
 
   AESContext* ctx = static_cast<AESContext *>(secure_malloc(sizeof(AESContext)));
 
-  if (ctx == nullptr) {
-    return nullptr;
-  }
+  if (ctx == nullptr) { return nullptr; }
 
   ctx->key_size = key_size;
   memcpy(ctx->key, key, key_size);
@@ -208,9 +198,7 @@ bool aes_encrypt_string(const AESContext* ctx, const char* plaintext_str,
   size_t buffer_size = 4 + str_len;
   uint8_t *buffer = static_cast<uint8_t *>(secure_malloc(buffer_size));
 
-  if (buffer == nullptr) {
-    return false;
-  }
+  if (buffer == nullptr) { return false; }
 
   // Store original length at the beginning (4 bytes)
   buffer[0] = (str_len >> 24) & 0xFF;
@@ -221,10 +209,7 @@ bool aes_encrypt_string(const AESContext* ctx, const char* plaintext_str,
   memcpy(buffer + 4, plaintext_str, str_len);
   uint8_t *ciphertext = static_cast<uint8_t *>(secure_malloc(buffer_size));
 
-  if (ciphertext == nullptr) {
-    secure_free(buffer, buffer_size);
-    return false;
-  }
+  if (ciphertext == nullptr) { secure_free(buffer, buffer_size); return false; }
 
   size_t encrypted_len = aes_encrypt_cbc(ctx, buffer, buffer_size, ciphertext, buffer_size);
   bool result = false;
@@ -256,9 +241,7 @@ bool aes_decrypt_string(const AESContext* ctx, const char* ciphertext_b64,
   size_t max_decoded_len = (b64_len * 3) / 4 + 1;
   uint8_t *decoded = static_cast<uint8_t *>(secure_malloc(max_decoded_len));
 
-  if (decoded == nullptr) {
-    return false;
-  }
+  if (decoded == nullptr) { return false; }
 
   size_t decoded_len;
   bool result = false;
@@ -306,17 +289,12 @@ struct SimpleHashContext {
 HashContext *hash_context_create() {
   HashContext* ctx = static_cast<HashContext *>(secure_malloc(sizeof(HashContext)));
 
-  if (ctx == nullptr) {
-    return nullptr;
-  }
+  if (ctx == nullptr) { return nullptr; }
 
   ctx->is_finalized = false;
   ctx->internal_ctx = secure_malloc(sizeof(SimpleHashContext));
 
-  if (ctx->internal_ctx == nullptr) {
-    secure_free(ctx, sizeof(HashContext));
-    return nullptr;
-  }
+  if (ctx->internal_ctx == nullptr) { secure_free(ctx, sizeof(HashContext)); return nullptr; }
 
   // Initialize simple hash state
   SimpleHashContext* simple_ctx = static_cast<SimpleHashContext *>(ctx->internal_ctx);
@@ -423,9 +401,7 @@ void hash_context_destroy(HashContext* ctx) {
 bool sha256_hash(const uint8_t* data, size_t data_len, uint8_t* hash) {
   HashContext* ctx = hash_context_create();
 
-  if (ctx == nullptr) {
-    return false;
-  }
+  if (ctx == nullptr) { return false; }
 
   bool result = hash_update(ctx, data, data_len) &&
                 hash_finalize(ctx) &&
@@ -475,9 +451,7 @@ bool pbkdf2_derive_key(const char* password, size_t password_len,
   size_t combined_len = password_len + salt_len;
   uint8_t *combined = static_cast<uint8_t *>(secure_malloc(combined_len));
 
-  if (combined == nullptr) {
-    return false;
-  }
+  if (combined == nullptr) { return false; }
 
   memcpy(combined, password, password_len);
   memcpy(combined + password_len, salt, salt_len);
@@ -485,10 +459,7 @@ bool pbkdf2_derive_key(const char* password, size_t password_len,
   memcpy(temp_hash, combined, combined_len < SHA256_HASH_SIZE ? combined_len : SHA256_HASH_SIZE);
 
   for (uint32_t i = 0; i < iterations; ++i) {
-    if (!sha256_hash(temp_hash, SHA256_HASH_SIZE, temp_hash)) {
-      secure_free(combined, combined_len);
-      return false;
-    }
+    if (!sha256_hash(temp_hash, SHA256_HASH_SIZE, temp_hash)) { secure_free(combined, combined_len); return false; }
   }
 
   // Copy result
@@ -694,19 +665,14 @@ HMACContext *hmac_sha256_create(const uint8_t* key, size_t key_len) {
 
   HMACContext* ctx = static_cast<HMACContext *>(secure_malloc(sizeof(HMACContext)));
 
-  if (ctx == nullptr) {
-    return nullptr;
-  }
+  if (ctx == nullptr) { return nullptr; }
 
   secure_memzero(ctx, sizeof(HMACContext));
 
   // Process key according to RFC 2104
   if (key_len > SHA256_BLOCK_SIZE) {
     // Key is too long, hash it first
-    if (!sha256_hash(key, key_len, ctx->key)) {
-      secure_free(ctx, sizeof(HMACContext));
-      return nullptr;
-    }
+    if (!sha256_hash(key, key_len, ctx->key)) { secure_free(ctx, sizeof(HMACContext)); return nullptr; }
 
     // Pad remaining bytes with zeros (already done by secure_memzero)
   } else {
@@ -724,17 +690,10 @@ HMACContext *hmac_sha256_create(const uint8_t* key, size_t key_len) {
   // Create inner hash context: H(K' XOR ipad || message)
   ctx->inner_hash = hash_context_create();
 
-  if (ctx->inner_hash == nullptr) {
-    secure_free(ctx, sizeof(HMACContext));
-    return nullptr;
-  }
+  if (ctx->inner_hash == nullptr) { secure_free(ctx, sizeof(HMACContext)); return nullptr; }
 
   // Start with inner key pad
-  if (!hash_update(ctx->inner_hash, ctx->i_key_pad, SHA256_BLOCK_SIZE)) {
-    hash_context_destroy(ctx->inner_hash);
-    secure_free(ctx, sizeof(HMACContext));
-    return nullptr;
-  }
+  if (!hash_update(ctx->inner_hash, ctx->i_key_pad, SHA256_BLOCK_SIZE)) { hash_context_destroy(ctx->inner_hash); secure_free(ctx, sizeof(HMACContext)); return nullptr; }
 
   ctx->is_initialized = true;
   return ctx;
@@ -815,9 +774,7 @@ bool hmac_sha256(const uint8_t* key, size_t key_len,
 
   HMACContext* ctx = hmac_sha256_create(key, key_len);
 
-  if (ctx == nullptr) {
-    return false;
-  }
+  if (ctx == nullptr) { return false; }
 
   bool result = hmac_sha256_update(ctx, data, data_len) &&
                 hmac_sha256_final(ctx, hmac);
@@ -837,9 +794,7 @@ bool hmac_sha256_verify(const uint8_t* key, size_t key_len,
 
   uint8_t computed_hmac[HMAC_SHA256_SIZE];
 
-  if (!hmac_sha256(key, key_len, data, data_len, computed_hmac)) {
-    return false;
-  }
+  if (!hmac_sha256(key, key_len, data, data_len, computed_hmac)) { return false; }
 
   // Constant-time comparison to prevent timing attacks
   int result = secure_memcmp(computed_hmac, expected_hmac, HMAC_SHA256_SIZE);
@@ -889,25 +844,7 @@ static void bignum_from_uint32(BigNum* num, uint32_t value) {
 /**
  * @brief Set BigNum from byte array
  */
-static void bignum_from_bytes(BigNum* num, const uint8_t* bytes, size_t len) {
-  bignum_zero(num);
-
-  if (len > RSA_MAX_MODULUS_SIZE) {
-    len = RSA_MAX_MODULUS_SIZE;
-  }
-
-  // Copy in little-endian format
-  for (size_t i = 0; i < len; i++) {
-    num->data[i] = bytes[len - 1 - i];
-  }
-
-  num->len = len;
-
-  // Trim leading zeros
-  while (num->len > 1 && num->data[num->len - 1] == 0) {
-    num->len--;
-  }
-}
+static void bignum_from_bytes(BigNum* num, const uint8_t* bytes, size_t len) { bignum_zero(num); if (len > RSA_MAX_MODULUS_SIZE) { len = RSA_MAX_MODULUS_SIZE; } for (size_t i = 0; i < len; i++) { num->data[i] = bytes[len - 1 - i]; } num->len = len; while (num->len > 1 && num->data[num->len - 1] == 0) { num->len--; } }
 
 /**
  * @brief Convert BigNum to byte array
@@ -925,19 +862,7 @@ static void bignum_to_bytes(const BigNum* num, uint8_t* bytes, size_t len) {
  * @brief Compare two BigNums
  * @return -1 if a < b, 0 if a == b, 1 if a > b
  */
-static int bignum_compare(const BigNum* a, const BigNum* b) {
-  if (a->len > b->len) return 1;
-
-  if (a->len < b->len) return -1;
-
-  for (size_t i = a->len; i > 0; i--) {
-    if (a->data[i-1] > b->data[i-1]) return 1;
-
-    if (a->data[i-1] < b->data[i-1]) return -1;
-  }
-
-  return 0;
-}
+static int bignum_compare(const BigNum* a, const BigNum* b) { if (a->len > b->len) return 1; if (a->len < b->len) return -1; for (size_t i = a->len; i > 0; i--) { if (a->data[i-1] > b->data[i-1]) return 1; if (a->data[i-1] < b->data[i-1]) return -1; } return 0; }
 
 /**
  * @brief Add two BigNums: result = a + b
@@ -967,30 +892,7 @@ static void bignum_add(BigNum* result, const BigNum* a, const BigNum* b) {
 /**
  * @brief Subtract two BigNums: result = a - b (assumes a >= b)
  */
-static void bignum_sub(BigNum* result, const BigNum* a, const BigNum* b) {
-  int16_t borrow = 0;
-
-  for (size_t i = 0; i < a->len; i++) {
-    int16_t diff = a->data[i] - borrow;
-
-    if (i < b->len) diff -= b->data[i];
-
-    if (diff < 0) {
-      diff += 256;
-      borrow = 1;
-    } else {
-      borrow = 0;
-    }
-
-    result->data[i] = diff & 0xFF;
-  }
-
-  result->len = a->len;
-
-  while (result->len > 1 && result->data[result->len - 1] == 0) {
-    result->len--;
-  }
-}
+static void bignum_sub(BigNum* result, const BigNum* a, const BigNum* b) { int16_t borrow = 0; for (size_t i = 0; i < a->len; i++) { int16_t diff = a->data[i] - borrow; if (i < b->len) diff -= b->data[i]; if (diff < 0) { diff += 256; borrow = 1; } else { borrow = 0; } result->data[i] = diff & 0xFF; } result->len = a->len; while (result->len > 1 && result->data[result->len - 1] == 0) { result->len--; } }
 
 /**
  * @brief Multiply two BigNums: result = a * b
@@ -1024,45 +926,13 @@ static void bignum_mul(BigNum* result, const BigNum* a, const BigNum* b) {
 /**
  * @brief Modular reduction: result = a mod n
  */
-static void bignum_mod(BigNum* result, const BigNum* a, const BigNum* n) {
-  BigNum temp;
-  memcpy(&temp, a, sizeof(BigNum));
-
-  while (bignum_compare(&temp, n) >= 0) {
-    bignum_sub(&temp, &temp, n);
-  }
-
-  memcpy(result, &temp, sizeof(BigNum));
-}
+static void bignum_mod(BigNum* result, const BigNum* a, const BigNum* n) { BigNum temp; memcpy(&temp, a, sizeof(BigNum)); while (bignum_compare(&temp, n) >= 0) { bignum_sub(&temp, &temp, n); } memcpy(result, &temp, sizeof(BigNum)); }
 
 /**
  * @brief Modular exponentiation: result = base^exp mod mod
  * Uses square-and-multiply algorithm
  */
-static void bignum_mod_exp(BigNum* result, const BigNum* base,
-                           const BigNum* exp, const BigNum* mod) {
-  BigNum r, b, temp;
-  bignum_from_uint32(&r, 1);
-  memcpy(&b, base, sizeof(BigNum));
-
-  // Process each bit of the exponent
-  for (size_t i = 0; i < exp->len * 8; i++) {
-    size_t byte_idx = i / 8;
-    size_t bit_idx = i % 8;
-
-    if (exp->data[byte_idx] & (1 << bit_idx)) {
-      // r = r * b mod n
-      bignum_mul(&temp, &r, &b);
-      bignum_mod(&r, &temp, mod);
-    }
-
-    // b = b * b mod n
-    bignum_mul(&temp, &b, &b);
-    bignum_mod(&b, &temp, mod);
-  }
-
-  memcpy(result, &r, sizeof(BigNum));
-}
+static void bignum_mod_exp(BigNum* result, const BigNum* base, const BigNum* exp, const BigNum* mod) { BigNum r, b, temp; bignum_from_uint32(&r, 1); memcpy(&b, base, sizeof(BigNum)); for (size_t i = 0; i < exp->len * 8; i++) { size_t byte_idx = i / 8; size_t bit_idx = i % 8; if (exp->data[byte_idx] & (1 << bit_idx)) { bignum_mul(&temp, &r, &b); bignum_mod(&r, &temp, mod); } bignum_mul(&temp, &b, &b); bignum_mod(&b, &temp, mod); } memcpy(result, &r, sizeof(BigNum)); }
 
 /**
  * @brief Generates a random number of specified bit length
@@ -1072,9 +942,7 @@ static bool generate_random_bignum(BigNum* num, size_t bits) {
 
   if (bytes > RSA_MAX_MODULUS_SIZE) return false;
 
-  if (!secure_random_bytes(num->data, bytes)) {
-    return false;
-  }
+  if (!secure_random_bytes(num->data, bytes)) { return false; }
 
   // Ensure MSB is set (to get the right bit length)
   num->data[bytes - 1] |= 0x80;
@@ -1128,20 +996,10 @@ static bool generate_prime(BigNum* prime, size_t bits) {
   int max_attempts = 1000;
 
   while (max_attempts-- > 0) {
-    if (!generate_random_bignum(prime, bits)) {
-      return false;
-    }
-
-    if (is_probably_prime(prime)) {
-      return true;
-    }
-
-    // Try next odd number
-    BigNum two;
-    bignum_from_uint32(&two, 2);
-    bignum_add(prime, prime, &two);
+    if (!generate_random_bignum(prime, bits)) { return false; }
+    if (is_probably_prime(prime)) { return true; }
+    BigNum two; bignum_from_uint32(&two, 2); bignum_add(prime, prime, &two);
   }
-
   return false;
 }
 
@@ -1166,9 +1024,7 @@ bool rsa_generate_keypair(RSAKeyPair* key_pair, uint32_t key_bits) {
   BigNum p, q, n, phi, e_bn, d;
 
   // Generate two distinct primes p and q
-  if (!generate_prime(&p, prime_bits) || !generate_prime(&q, prime_bits)) {
-    return false;
-  }
+  if (!generate_prime(&p, prime_bits) || !generate_prime(&q, prime_bits)) { return false; }
 
   // Compute n = p * q
   bignum_mul(&n, &p, &q);
